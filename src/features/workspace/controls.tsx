@@ -75,6 +75,39 @@ export function HelpDialog({
       className="ws-dialog"
     >
       <Shortcuts />
+      <div className="help-topics">
+        {[
+          [
+            "Getting started",
+            "Select PaperTrade to explore the bundled TypeScript snapshots. Return to Dashboard to clear selection.",
+          ],
+          [
+            "Imports and privacy",
+            "GitHub addresses and ZIP metadata are validated locally. Files are never uploaded or extracted. Only interface preferences persist.",
+          ],
+          [
+            "Architecture",
+            "Choose a view and search for a node. Select it to inspect callers. List view provides keyboard-accessible evidence. Dashed lines indicate inferences.",
+          ],
+          [
+            "Code Explorer",
+            "Open a file, select a symbol or enter a line number and press Enter. Use arrows on panel dividers to resize. Tab leaves the read-only editor.",
+          ],
+          [
+            "Impact and tests",
+            "Analyze a symbol or compare A and B. Follow paths to their evidence. Recommendations cannot guarantee correctness. Run the full suite separately.",
+          ],
+          [
+            "Demo limitations",
+            "The graph is hand-authored. No live AI, authentication, imports, test execution or runtime coverage.",
+          ],
+        ].map(([label, body]) => (
+          <details key={label}>
+            <summary>{label}</summary>
+            <p>{body}</p>
+          </details>
+        ))}
+      </div>
       <p className="ws-note">
         In the command palette, use ↑ and ↓ to move and Enter to choose a command.
       </p>

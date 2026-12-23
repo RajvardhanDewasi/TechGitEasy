@@ -20,6 +20,15 @@ On 2026-12-23 all 13 Vitest checks passed across four files. They cover configur
 
 Cancellation timing is simulated in the component suite. This run does not establish large-input performance, full accessibility, cross-browser support or deployment behavior. Screenshots under `test-results/` are local artifacts.
 
+## Phase 2 workspace checks
+
+To reuse a running local development preview on 127.0.0.1 port 3000, set `$env:E2E_PREVIEW = "1"` before the development browser command. The default remains an isolated server. Production always uses 3211 after a build. Run the two suites in sequence because they share the test output directory.
+
+- [Fixture tests](../tests/unit/sample.test.ts) check source sites, cycle and expected reachability. [Layout tests](../tests/unit/layout.test.ts) check both orientations for node collisions in each revision. [Change tests](../tests/unit/change.test.ts) separate file paths, symbols, deletions and priority. [Document checks](../tests/unit/documents.test.ts) inspect both versions and the guard score.
+- [Validation tests](../tests/unit/import.test.ts) include canonical URLs, traversal, encoded separators and decimal ZIP bounds. [Integration cases](../tests/integration/frontend.test.tsx) check the validation announcement, clear action and inference citation.
+- [Browser workflows](../tests/e2e/frontend.spec.ts) visit all 15 workspace pages at 375, 390, 768, 1024, 1280, 1440 and 1920 px. Screenshots in `playwright-report/ui-*.png` include desktop, light and phone variants. The report print test hides navigation and writes `demo-print.pdf`. Browser checks include the graph list, touch tree, Monaco, path depth, sample responses, keyboard report export, downloaded content, preferences and an invalid source key. Existing tests retain landing and worker coverage.
+- Results and exclusions are in [progress](PROGRESS.md). These tests do not evaluate production parsing, coverage collection or remote ownership.
+
 ## Future evaluation
 
 **Planned tests, no full repository measurements.** The first expected results are [manual labels](REFERENCE_FIXTURE.md). Maintain the answer key independently of analyzer output. Phase 0 verifies documents only. Record actual outcomes in [progress](PROGRESS.md).

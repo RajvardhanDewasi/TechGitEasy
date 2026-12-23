@@ -47,6 +47,13 @@ Verified stable versions from the npm manifests against Next 16.5.3, React 19.3.
 - **ADR-23 · Adopt.** Resolve the public demo from the URL. A second stored selection could disagree with browser history. Global pages clear context, unavailable IDs offer recovery and repository commands prompt for a sample when necessary. Only the reviewed sample slug can open demo content. Private source and repository names remain outside URLs.
 - **ADR-24 · Adopt.** Reuse the local Radix and cmdk controls and the existing theme provider. Store only `expanded` or `collapsed` in `techgiteasy-sidebar`, with a memory fallback if browser storage is unavailable. Responsive defaults apply until a preference is chosen. The mobile drawer never writes a desktop width. Guest Mode has no identity backend, import processing or external requests. No package was added.
 
+## Phase 2D–2H adoption · 2026-12-23
+
+- **ADR-25 · Adopt.** Use two reviewed sample snapshots as the frontend adapter. The frozen fixture takes precedence over suggested extra trading routes and files. Direct evidence, inferred edges and unresolved expressions remain separate. Loaders accept only the public sample key. Import validation reads strings, file names and sizes only.
+- **ADR-26 · Adopt.** [React Flow](https://github.com/xyflow/xyflow) `@xyflow/react` 12.12.1 and [Dagre](https://github.com/dagrejs/dagre) `@dagrejs/dagre` 3.1.5 provide the canvas and automatic layout. Both packages declare MIT. The pinned React Flow peer range includes React and React DOM 19. Keep attribution visible. Dagre runs on the small sample only. Reconsider a layout worker and grouping for large graphs.
+- **ADR-27 · Adopt.** [Monaco Editor](https://github.com/microsoft/monaco-editor) 0.58.0, MIT, uses the local ESM editor entry with a small token grammar, no CDN or language service. Upstream does not support mobile browsers. Offer a mobile line viewer and desktop text mode. Dispose editor and model on replacement. The production build and browser tests exercise the installed entry with Next and strict TypeScript.
+- **ADR-28 · Adopt.** All three packages run locally without accounts, usage quotas or paid services. Checked official npm version, license and peer metadata and installed package manifests. Preserve their LICENSE files and Monaco ThirdPartyNotices.txt in redistributions. The lockfile pins transitive packages. No remote assistant requests, sample execution or new persistent repository data.
+
 ## Decisions
 
 | ID and state | Decision and rationale | Alternative considered | Cost, risk and check |

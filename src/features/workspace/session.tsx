@@ -1,0 +1,40 @@
+"use client";
+import { createContext, useEffect, useState, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import { views, demoHref } from "./routes";
+type Visit = { title: string; href: string; time: string };
+export const Session = createContext({
+  visits: [] as Visit[],
+  reports: [] as string[],
+  record: (() => {}) as (name: string) => void,
+  clear: () => {},
+});
+export function SessionProvider({ children }: { children: ReactNode }) {
+  const path = usePathname();
+  const [visits, save] = useState<Visit[]>([]);
+  const [reports, generate] = useState<string[]>([]);
+  useEffect(() => {
+    const view = views.find((v) => demoHref(v.id) === path);
+    if (!view) return;
+    const timer = setTimeout(() => {
+      const time = new Date().toLocaleTimeString();
+      save((list) => [{ title: view.label, href: path, time }, ...list].slice(0, 6));
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [path]);
+  return (
+    <Session.Provider
+      value={{
+        visits,
+        reports,
+        record: (name) => generate([name, ...reports].slice(0, 8)),
+        clear: () => {
+          save([]);
+          generate([]);
+        },
+      }}
+    >
+      {children}
+    </Session.Provider>
+  );
+}

@@ -1,7 +1,8 @@
 import { defineConfig } from "@playwright/test";
 
 const production = process.env.E2E_PRODUCTION === "1";
-const port = production ? 3211 : 3210;
+const preview = !production && process.env.E2E_PREVIEW === "1";
+const port = production ? 3211 : preview ? 3000 : 3210;
 const baseURL = `http://127.0.0.1:${port}`;
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -12,6 +13,6 @@ export default defineConfig({
     command: `npm run ${production ? "start" : "dev"} -- --hostname 127.0.0.1 --port ${port}`,
     url: baseURL,
     timeout: 120000,
-    reuseExistingServer: false,
+    reuseExistingServer: preview,
   },
 });

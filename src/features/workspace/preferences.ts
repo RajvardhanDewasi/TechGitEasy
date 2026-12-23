@@ -56,3 +56,13 @@ export function workspaceShortcut(event: ShortcutEvent, editing: boolean) {
       return null;
   }
 }
+
+export function resetSidebar() {
+  try {
+    localStorage.removeItem(key);
+    fallback = undefined;
+  } catch {
+    fallback = window.matchMedia(tablet).matches;
+  }
+  window.dispatchEvent(new Event("workspace-sidebar"));
+}

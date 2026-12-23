@@ -1,0 +1,135 @@
+"use client";
+import { useState, useContext } from "react";
+import { useTheme } from "next-themes";
+import { appConfig } from "@/config/app";
+import { Logo } from "@/components/logo";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { Switch, Select } from "@/components/ui/fields";
+import { PageHeader } from "./common";
+import { globalPages } from "./routes";
+import { Session } from "./session";
+import { useCollapsed, toggleCollapsed, resetSidebar } from "./preferences";
+import { useOptions, saveOptions } from "./options";
+export function SettingsPage() {
+  const { setTheme } = useTheme();
+  const collapsed = useCollapsed(),
+    prefs = useOptions(),
+    session = useContext(Session);
+  const [notice, announce] = useState("");
+  function flag(
+    key: "wrap" | "lines" | "mini" | "labels" | "map" | "reduce" | "motion" | "dense",
+    label: string,
+  ) {
+    return (
+      <Switch
+        checked={prefs[key]}
+        onChange={() => saveOptions({ ...prefs, [key]: !prefs[key] })}
+      >
+        {label}
+      </Switch>
+    );
+  }
+  function choice(key: "size" | "theme" | "layout", label: string, values: string[]) {
+    return (
+      <label className="bar">
+        {label}
+        <Select
+          value={prefs[key]}
+          onChange={(e) => saveOptions({ ...prefs, [key]: e.target.value })}
+        >
+          {values.map((x) => (
+            <option key={x}>{x}</option>
+          ))}
+        </Select>
+      </label>
+    );
+  }
+  return (
+    <div className="ws-page lab">
+      <PageHeader
+        page={globalPages.settings}
+        description="Personalize this browser’s workspace."
+      />
+      <section className="ws-setting">
+        <h2>Appearance</h2>
+        <div className="bar">
+          <ThemeToggle />
+          <Switch checked={collapsed} onChange={toggleCollapsed}>
+            Collapsed sidebar
+          </Switch>
+          {flag("dense", "Compact spacing")}
+          {flag("reduce", "Reduce motion")}
+        </div>
+      </section>
+      <section className="ws-setting">
+        <h2>Editor</h2>
+        <div className="stack">
+          <div className="bar">
+            {choice("size", "Font size", ["12", "14", "16", "18", "20"])}
+            {choice("theme", "Editor theme", ["Workspace", "Light", "Dark"])}
+          </div>
+          <div className="bar">
+            {flag("wrap", "Word wrap")}
+            {flag("lines", "Line numbers")}
+            {flag("mini", "Editor minimap")}
+          </div>
+          <p>Editor theme and minimap apply to desktop Monaco.</p>
+        </div>
+      </section>
+      <section className="ws-setting">
+        <h2>Architecture</h2>
+        <div className="bar">
+          {choice("layout", "Default layout", ["Vertical", "Horizontal"])}
+          {flag("labels", "Edge labels")}
+          {flag("map", "Minimap")}
+          {flag("motion", "Animate zoom")}
+        </div>
+      </section>
+      <section className="ws-setting">
+        <h2>AI and privacy</h2>
+        <p>
+          Gemini is disconnected. Questions stay on this page. Usage limits will require a
+          configured service.
+        </p>
+      </section>
+      <section className="ws-setting">
+        <h2>Local storage</h2>
+        <div className="stack">
+          <p>
+            Theme, sidebar, editor and graph preferences stay in this browser. Activity and
+            reports live in memory.
+          </p>
+          <div className="bar">
+            <button
+              className="pill"
+              onClick={() => {
+                session.clear();
+                saveOptions();
+                announce("Cleared demo activity, report history and tool preferences.");
+              }}
+            >
+              Clear demo preferences
+            </button>
+            <button
+              className="pill"
+              onClick={() => {
+                saveOptions();
+                resetSidebar();
+                setTheme("dark");
+                announce("Workspace preferences reset. Session activity is unchanged.");
+              }}
+            >
+              Reset workspace preferences
+            </button>
+          </div>
+          <p role="status">{notice}</p>
+        </div>
+      </section>
+      <section className="ws-setting">
+        <h2>About</h2>
+        <Logo />
+        <p>v{appConfig.version} · Rajvardhan Dewasi’s B.Tech capstone · Guest Mode</p>
+      </section>
+    </div>
+  );
+}

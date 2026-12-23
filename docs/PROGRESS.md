@@ -1,6 +1,6 @@
 # Project progress
 
-**Current checkpoint · Phase 2C completed, 2026-12-23.** Phase 2 remains open. Phase 2D awaits explicit instruction. The public home, guest workspace and worker sandbox are operational locally. No external integrations or deployment are configured.
+**Current checkpoint · Phase 2 completed, 2026-12-23.** Subphases 2A through 2H are verified for Guest Mode. Phase 3 awaits explicit instruction. The public home, guest workspace and worker sandbox are operational locally. No external integrations or deployment are configured.
 
 ## Phase register
 
@@ -8,7 +8,7 @@
 |---|---|---|
 | 0 | Planning and architecture | Complete |
 | 1 | Project initialization and technical foundation | Complete |
-| 2 | UI/UX and design system | In progress · 2A, 2B and 2C complete |
+| 2 | UI/UX and design system | Complete · 2A–2H in Guest Mode |
 | 3 | Local storage, authentication and database | Pending |
 | 4 | Repository ingestion | Pending |
 | 5 | AST parsing and semantic analysis | Pending |
@@ -112,11 +112,11 @@ Explicit scope was the brand, reusable UI library and development-only review su
 - [x] **Phase 2A** — Brand identity and reusable design system
 - [x] **Phase 2B** — Public landing page and interactive hero experience
 - [x] **Phase 2C** — Application workspace and navigation
-- [ ] **Phase 2D** — Repository dashboard and import interface
-- [ ] **Phase 2E** — Architecture graph and code explorer interface
-- [ ] **Phase 2F** — AI assistant and impact analysis interface
-- [ ] **Phase 2G** — Remaining application pages and settings
-- [ ] **Phase 2H** — Responsive refinement, accessibility and interaction polish
+- [x] **Phase 2D** — Repository dashboard and import interface
+- [x] **Phase 2E** — Architecture graph and code explorer interface
+- [x] **Phase 2F** — AI assistant and impact analysis interface
+- [x] **Phase 2G** — Remaining application pages and settings
+- [x] **Phase 2H** — Responsive refinement, accessibility and interaction polish
 
 ### Work and decisions
 
@@ -189,6 +189,64 @@ Chrome checks covered 375, 390, 768, 1024, 1280, 1440 and 1920 px. The dashboard
 
 **Limitations.** Chrome used emulated mobile viewports. Other engines, physical devices and assistive technology remain unverified. Only the bundled sample is available. Command search covers actions. Repository imports, storage, production analysis, graph and editor tools, symbol search, authentication and live AI remain future work. No deployment, commit or push.
 
-**Next action.** Wait for explicit authorization for Phase 2D, the repository dashboard and import interface.
+**Phase 2C handoff.** The shell was ready for the repository dashboard and import interface.
 
 Suggested commit — `feat(workspace): add guest navigation, repository context and command palette`
+
+## Combined frontend cycle · starting at `be899aa`
+
+Explicit instructions authorize 2D through 2H in sequence, with a checkpoint at each boundary. Phase 3 remains separate. The Phase 2C shell is intact. Plan and evidence targets follow.
+
+- Shared data first. [PaperTrade adapter](../src/analysis/sample/repository.ts) reuses public A excerpts. The focused fixture test passed for file counts 15/14, imports and calls 12/11, the isolated cycle and the six consumers including the inferred component. Keep the one registered endpoint, three unresolved sites and zero added files in the frozen comparison.
+- 2D — dashboard, repository browser, local validation and overview. Reject malformed URLs and oversized ZIP metadata.
+- 2E — graph, source and dependency inspection. Follow an edge to its source.
+- 2F — assistant, impact and ranking. Verify old and new evidence independently.
+- 2G — quality, API, exports, preferences and help. Inspect generated content.
+- 2H — integrated browser workflows, responsive review and release checks.
+
+### Phase 2D checkpoint
+
+Implemented the guest dashboard, in-memory visits, repository search, sorting and views, GitHub/ref and ZIP metadata checks, and snapshot overview. Typecheck, lint and 33 Vitest tests passed. The focused Chrome workflow passed after targeting the clear button precisely and allowing optional reuse of the existing local preview. No sentinel left the browser in that check. There is only one project to sort. Import processing is unavailable by design.
+
+### Phase 2E checkpoint
+
+Added lazy React Flow and Dagre, Monaco with local read-only tokens, a mobile line viewer, file and symbol search, adjustable panels, relationship filters and directional paths. Typecheck, lint and all 33 Vitest tests passed. Chrome selected a function, opened its declaration, changed and closed tabs, jumped to line 7, traced the route and returned to the graph. Browser sizing review follows in 2H.
+
+### Phase 2F checkpoint
+
+Added prewritten local Q&A with source citations, impact graphs and paths, side-by-side A/B comparison, per-version rankings and checklist export. Typecheck, lint and 35 Vitest tests passed including deletion, alias paths and A/B ordering. Chrome verified unsupported questions, citation → line 4 → impact → test export, then compared snapshots and found the two direct B tests. No runtime coverage, test execution or provider calls.
+
+### Phase 2G checkpoint
+
+Implemented quality and API inspection, six structural document types, five report categories, Markdown/JSON downloads, print layout, settings and help. Typecheck, lint and 37 Vitest tests passed. Chrome filtered findings and endpoints, opened evidence, checked downloaded Markdown and JSON, reloaded preferences and verified Monaco text size and missing-key recovery. PDF and visual checks follow in 2H.
+
+### Phase 2H checkpoint
+
+Reviewed desktop, light and emulated phone screenshots of all 15 destinations. Refined label sizing and contrast, resized the canvas on viewport changes, supplied explicit dimensions to restore the minimap and packed disconnected components into rows. Both graph orientations passed a collision test on the A and B inventories. Added touch source and graph list flows, keyboard export, focus return, responsive checks, tool preferences and reduced motion. The focused local keyboard check opened the overview with focus on main, returned to the dashboard link and reached Repositories on Tab. All five graph modes rendered and dragging changed a measured node position.
+
+The final production build produced 21 static pages. The 2,782,284-byte Monaco implementation and 233,666-byte graph chunk were absent from the initial HTML references checked for home, dashboard and repository routes. Development inspection found no requests named for Monaco, Dagre or React Flow while on the dashboard. These bundle checks do not measure production latency.
+
+### Changed files
+
+- `package.json`, `package-lock.json`, `playwright.config.ts`, `src/config/app.ts` and `src/components/landing/sample.ts`. The original landing projection now lives under `src/analysis/sample` and is re-exported.
+- [Data and calculations](../src/analysis/sample) — `repository`, `projection`, `paths`, `change`, `quality` and `documents`.
+- [App routes](../src/app/workspace) — layout, tool styles, dynamic view dispatcher entry and settings route. [Workspace feature](../src/features/workspace) — common controls, session, pages, importer, validation, overview, links, tools, repository page, architecture, layout, canvas, code, Monaco, dependencies, assistant, impact, tests, quality, API, publications, settings, options, preferences, help and shell.
+- Added `frontend.spec.ts`, `frontend.test.tsx` and unit tests for sample, import, change, documents and layout. Updated README, architecture, design system, decisions, testing, reference fixture, roadmap and progress. Created the [frontend handoff](FRONTEND_HANDOFF.md).
+
+### Final verification · 2026-12-23
+
+| Local check | Outcome |
+|---|---|
+| `npm run lint`, `npm run typecheck`, `npm run format:check` | Passed |
+| `npm run test` | 40 passed across 15 files |
+| `npm run build` | Passed, including all 11 PaperTrade destinations |
+| `npm run test:e2e` with installed Chrome and `E2E_PREVIEW=1` | 24 development tests passed |
+| `npm run test:e2e` with installed Chrome and `E2E_PRODUCTION=1` | 22 production tests passed, including the worker smoke test |
+
+All 15 workspace pages passed the horizontal overflow checks at 375, 390, 768, 1024, 1280, 1440 and 1920 px. The reviewed routes produced no recorded page, hydration or console errors or off-origin HTTP requests in the responsive check. The browser suite captured 45 local screenshots covering dark desktop, light desktop and phone views, and generated a print PDF with navigation hidden. The report assertion now distinguishes the visible toast from its accessible announcement. Both complete suites passed again after the layout refinement.
+
+**Gate.** Keyboard navigation into and out of the labeled sample, evidence list selection, report download, preferences, mobile tree, focus restoration and unavailable functionality meet the Phase 2 interface gate. Chrome viewport and touch emulation do not establish device, screen reader, cross-engine or hosted performance results. No real ingestion, production analysis, cloud setup, deployment, commit or push.
+
+**Next action.** Await explicit Phase 3 authorization. Begin with local opt-in storage and review the identity and ownership prerequisites in the handoff.
+
+Suggested commit — `feat(workspace): connect PaperTrade exploration, impact analysis and reports`

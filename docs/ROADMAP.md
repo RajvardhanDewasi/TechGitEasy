@@ -40,18 +40,18 @@ Prove a browser worker can analyze linked code in a production build.
 
 Make the evidence workflow navigable with keyboard and pointer.
 
-**In progress.** The complete phase gate below remains open. Each subdivision needs its own authorization and verification. Interfaces use labeled examples until their implementation phases deliver working engines.
+**Complete for Guest Mode.** The user authorized 2D–2H together with separate checkpoints. The example uses reviewed source and sample relationships. Production engine phases remain open.
 
 - [x] **Phase 2A** — Brand identity and reusable design system
 - [x] **Phase 2B** — Public landing page and interactive hero experience
 - [x] **Phase 2C** — Application workspace and navigation
-- [ ] **Phase 2D** — Repository dashboard and import interface
-- [ ] **Phase 2E** — Architecture graph and code explorer interface
-- [ ] **Phase 2F** — AI assistant and impact analysis interface
-- [ ] **Phase 2G** — Remaining application pages and settings
-- [ ] **Phase 2H** — Responsive refinement, accessibility and interaction polish
+- [x] **Phase 2D** — Repository dashboard and import interface
+- [x] **Phase 2E** — Architecture graph and code explorer interface
+- [x] **Phase 2F** — AI assistant and impact analysis interface
+- [x] **Phase 2G** — Remaining application pages and settings
+- [x] **Phase 2H** — Responsive refinement, accessibility and interaction polish
 
-2A supplied the development showcase and reusable components. 2B added the public home, interactive graph and PaperTrade examples. The worker demonstration remains at `/sandbox`. See [verified results](PROGRESS.md). Phase 2C added the persistent Guest Mode workspace with URL-based sample navigation. Phase 2D awaits explicit authorization.
+2A supplied the development showcase and reusable components. 2B added the public home, interactive graph and PaperTrade examples. The worker demonstration remains at `/sandbox`. See [verified results](PROGRESS.md). Phase 2C added the persistent Guest Mode workspace with URL-based sample navigation. 2D–2H delivered the sample workflows, reports, preferences and responsive verification. See the [frontend handoff](FRONTEND_HANDOFF.md). Phase 3 awaits separate authorization.
 
 | Gate | Plan |
 |---|---|
@@ -62,8 +62,8 @@ Make the evidence workflow navigable with keyboard and pointer.
 | Testing | Test focus order, keyboard-only route, narrow screens, contrast, reduced motion and loading/error states. |
 | Acceptance | A keyboard user opens a labeled example and returns without losing focus. Unavailable actions are hidden or explained. |
 
-- [ ] Verify both themes and small screens
-- [ ] Record interaction tests
+- [x] Verify both themes and small screens
+- [x] Record interaction tests
 
 ## Phase 3 · Local storage, authentication and database
 

@@ -1,8 +1,14 @@
 # PaperTrade · reference repository
 
-**Hand-authored expectations, Phase 0.** This is a specification for two small, synthetic snapshots of a virtual stock trading app. No files have been implemented or measured. Freeze these labels before implementing the resolver. Any correction needs a reason, a review of affected expectations and a fixture version change. Never derive the expected graph from analyzer output.
+**Hand-authored expectations, Phase 0.** This is a specification for two small, synthetic snapshots of a virtual stock trading app. The Phase 2 workspace now implements these records as inert data. No production resolver has been scored. Freeze these labels before implementing the resolver. Any correction needs a reason, a review of affected expectations and a fixture version change. Never derive the expected graph from analyzer output.
 
-## Contract for the future fixture
+## Workspace adapter · Phase 2D–2H
+
+[Source and declarations](../src/analysis/sample/repository.ts) extend the smaller [landing projection](../src/analysis/sample/projection.ts) with the cycle, missing import, label test and old fee test. Use revision plus reviewed key for UI selection. The portfolio calculation is `value`, the alias caller `summary` and its file `f-summary`. File IDs and declaration IDs remain distinct. The click target of S7 is the call site in A or B, while the declared function starts at P2.
+
+A includes 15 files. B includes 14. Only P and S change, O disappears and no files are added. The added declaration is inside P. Display GET /portfolio alone. The session guard does not imply a login endpoint. The UI has no coverage manifest, no declared class and no explicit external package import. These cases remain empty. The optional coverage examples below stay separate from this demo. Overview counts nonblank lines and the function, component and test declarations listed here. A nested JSX helper and ambient declarations are outside the inventory.
+
+## Contract for the fixture
 
 Use LF, UTF-8, one-based lines, a single top-level declaration per indicated span, blank lines for gaps. Use ES named imports with relative paths and no extensions, except where specified. All paths are relative to the root. File codes and short names are paper labels. Actual IDs include the snapshot and location. A is the base, B the head. Both are independent, immutable manifests. Keep test files as inert text in the demo.
 

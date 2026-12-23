@@ -25,5 +25,5 @@ export default async function Page({ params }: Props) {
   if (!page) notFound();
   const context = resolveRepository(repositoryId);
   if (context.status !== "demo") return <WorkspaceState status={context.status} />;
-  return <RepositoryPage view={page} />;
+  return <RepositoryPage view={page.id} />;
 }

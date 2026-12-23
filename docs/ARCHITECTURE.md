@@ -25,15 +25,21 @@ The landing page at `/` owns the marketing header, interactive graph and footer.
 |---|---|
 | `/workspace` | Guest dashboard and demo entry |
 | `/workspace/repositories` | Bundled sample selector |
-| `/workspace/import` | Explains planned import and links to PaperTrade |
+| `/workspace/import` | Validates GitHub and ZIP metadata locally and opens PaperTrade |
 | `/workspace/settings` | Appearance and local preference information |
-| `/workspace/[repositoryId]/[view]` | Validates the public sample ID and view before displaying a preview |
+| `/workspace/[repositoryId]/[view]` | Validates the public sample ID and view before mounting a demonstration tool |
 
 [Navigation configuration](../src/features/workspace/routes.ts) defines labels, icons, command names, destinations, active matching, breadcrumbs and the static parameters for eleven views. The public ID `papertrade` supports `overview`, `architecture`, `code`, `dependencies`, `assistant`, `impact`, `tests`, `quality`, `api`, `documentation` and `reports`. The [sample identity](../src/config/sample.ts) and [inert excerpts](../src/components/landing/sample.ts) are shared with the landing demo.
 
 The URL determines selection on refresh, direct entry and history navigation. Global routes have no selection. From these pages a repository command opens a chooser that remembers the requested view until dismissed. Clearing the selection returns to the dashboard. Unknown IDs display an unavailable state with a recovery link. Unknown views use the missing-page boundary. Next.js loading and error boundaries provide pending and retry states without starting an analysis job.
 
 The URL exception applies only to the fixed, public sample identifier. Never construct routes from user source, paths or repository names. Guest Mode uses no session, API or repository storage. A hydration-safe subscription reads the sidebar preference and listens for storage changes. The existing provider handles themes. Read [the decisions](DECISIONS.md) before introducing private workspace identifiers.
+
+## Local demonstration architecture · Phases 2D–2H
+
+The public [projection](../src/analysis/sample/projection.ts) supplies inert excerpts to both experiences. The [snapshot adapter](../src/analysis/sample/repository.ts) adds frozen declarations, test callbacks, imports, calls, route and model evidence and diagnostics. Pure functions over these snapshots drive traversal, ranking, quality and document generation. The example is small enough for bounded local operations. Production analysis still belongs to the worker.
+
+A [client dispatcher](../src/features/workspace/repository-page.tsx) inside Suspense reads the public fixture selection and loads the relevant tool. URLs carry only reviewed sample keys, revision and one-based positions. Future private selections must use opaque handles. Session history is scoped to the persistent layout. Conversations, editor models and import state remain local to their pages. The [frontend handoff](FRONTEND_HANDOFF.md) maps modules, state ownership and required production adapters.
 
 ## Proposed application
 

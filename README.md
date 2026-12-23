@@ -4,7 +4,7 @@
 
 B.Tech capstone · Rajvardhan Dewasi · [Original specification](TechGitEasy_Specification.md)
 
-> **Phase 2C complete · guest workspace and navigation.** Phase 2D through 2H are pending. The local Next.js application runs a two-file TypeScript demonstration in a browser worker. Repository import, the full explorer, accounts and AI are planned. No deployment has been made.
+> **Phase 2 complete · Guest Mode frontend.** Follow source evidence across two bundled PaperTrade snapshots. A separate browser worker parses a two-file example. Import processing, production analysis, accounts and live AI are planned. No deployment has been made.
 
 ## Review the design system
 
@@ -31,7 +31,15 @@ For the separate parser demonstration, open [the worker sandbox](http://localhos
 
 ## Explore the workspace
 
-Choose **Open Workspace** in the public header or open [the dashboard](http://localhost:3000/workspace) in Guest Mode. Select [PaperTrade](http://localhost:3000/workspace/papertrade/overview) to browse the eleven repository previews. The URL identifies the sample and view, so reloading a nested link preserves the selection. Returning to the dashboard clears it. Import and analysis screens explain what is planned.
+Choose **Open Workspace** in the public header or open [the dashboard](http://localhost:3000/workspace) in Guest Mode. Select [PaperTrade](http://localhost:3000/workspace/papertrade/overview) to explore eleven connected sample tools. The URL identifies the sample and view, so reloading a nested link preserves the selection. Returning to the dashboard clears it. The [import screen](http://localhost:3000/workspace/import) checks a GitHub URL and branch or ZIP metadata locally. It never fetches or extracts a project.
+
+### Try the evidence workflow
+
+1. Open [Architecture](http://localhost:3000/workspace/papertrade/architecture) and select `calculatePortfolioValue` in the graph or its list. Open the [aliased call on line 7](http://localhost:3000/workspace/papertrade/code?v=A&id=summary&line=7) to inspect the evidence.
+2. In [Impact Analysis](http://localhost:3000/workspace/papertrade/impact), follow a dependent to its supporting line. Compare [A and B](http://localhost:3000/workspace/papertrade/impact?compare=1) to see a rounding change and deleted fee test. Review the B checklist independently of the A evidence.
+3. Open [Reports](http://localhost:3000/workspace/papertrade/reports) for Markdown, JSON or browser printing. The sample assistant answers six prewritten questions. No coverage or test execution is implied.
+
+The workspace uses reviewed fixture relationships. The [frontend handoff](docs/FRONTEND_HANDOFF.md) documents each page, local state and boundaries for future integrations.
 
 Use **Ctrl/Cmd+K** to search commands, **↑/↓** and **Enter** to run one, **Ctrl/Cmd+B** to toggle navigation, **?** for help and **Escape** to close an overlay. The browser remembers the theme and sidebar preference. The workspace stores no repository data.
 
@@ -59,7 +67,7 @@ In the [PaperTrade example](docs/REFERENCE_FIXTURE.md), `getSummary` calls `calc
 
 ## Planned capabilities
 
-- Open the bundled example, a local ZIP or a supported public GitHub revision. Keep private code on the device.
+- Extend the bundled example workflow to a local ZIP or a supported public GitHub revision. Keep private code on the device.
 - Explore a grouped dependency graph, search symbols and open the exact definition or call site in a read-only viewer.
 - Preview a hypothetical change or compare snapshots, retaining the old evidence for deleted functions.
 - Explain cycles and complexity, prioritize Jest or Vitest files using static paths and optional per-test coverage, and export reproducible reports.
@@ -89,4 +97,4 @@ The target is ₹0 for personal, non-commercial use within free allowances. A vi
 | 14 | Optional extensions reviewed separately |
 | 15–17 | Evaluation, authorized deployment and academic defense |
 
-Start with [progress](docs/PROGRESS.md), the [roadmap](docs/ROADMAP.md) and [working instructions](AGENTS.md). See the [product requirements](docs/PRD.md) for acceptance criteria, [design system](docs/DESIGN_SYSTEM.md) for interaction patterns and [architecture](docs/ARCHITECTURE.md) for data flow. The [data model](docs/DATABASE.md), [contracts](docs/API.md) and [algorithms](docs/ALGORITHMS.md) define proposed interfaces. Phase 2D covers the repository dashboard and import interface and awaits explicit authorization.
+Start with [progress](docs/PROGRESS.md), the [roadmap](docs/ROADMAP.md) and [working instructions](AGENTS.md). See the [product requirements](docs/PRD.md) for acceptance criteria, [design system](docs/DESIGN_SYSTEM.md) for interaction patterns and [architecture](docs/ARCHITECTURE.md) for data flow. The [data model](docs/DATABASE.md), [contracts](docs/API.md) and [algorithms](docs/ALGORITHMS.md) define proposed interfaces. Phase 3 remains pending separate authorization.

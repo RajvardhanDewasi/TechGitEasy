@@ -11,6 +11,7 @@ import { phone, toggleCollapsed, useCollapsed, workspaceShortcut } from "./prefe
 import { WorkspaceSidebar, WorkspaceHeader } from "./navigation";
 import { HelpDialog, Modifier, RepositoryPrompt } from "./controls";
 
+import { useOptions } from "./options";
 type Overlay = "palette" | "help" | "drawer" | View | null;
 
 export default function WorkspaceShell({ children }: { children: ReactNode }) {
@@ -19,10 +20,12 @@ export default function WorkspaceShell({ children }: { children: ReactNode }) {
   const location = workspaceLocation(path);
   const selected = location.context.status === "demo";
   const { resolvedTheme, setTheme } = useTheme();
+  const options = useOptions();
   const collapsed = useCollapsed();
   const [overlay, setOverlay] = useState<Overlay>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
   const content = useRef<HTMLElement>(null);
+  const lastPath = useRef(path);
   function open(next: Overlay) {
     const active = document.activeElement;
     if (active instanceof HTMLElement && !active.closest("[role=dialog],[role=menu]"))
@@ -83,6 +86,9 @@ export default function WorkspaceShell({ children }: { children: ReactNode }) {
   }, [toggle]);
   useEffect(() => {
     content.current?.scrollTo(0, 0);
+    if (lastPath.current !== path && document.activeElement === document.body)
+      content.current?.focus({ preventScroll: true });
+    lastPath.current = path;
   }, [path]);
   const controls = { location, toggle, help, collapsed };
   const items: PaletteItem[] = [
@@ -135,7 +141,12 @@ export default function WorkspaceShell({ children }: { children: ReactNode }) {
     },
   ];
   return (
-    <div className="ws-shell" data-collapsed={collapsed}>
+    <div
+      className="ws-shell"
+      data-reduce={options.reduce}
+      data-dense={options.dense}
+      data-collapsed={collapsed}
+    >
       <a className="ws-skip" href="#workspace-content">
         Skip to content
       </a>

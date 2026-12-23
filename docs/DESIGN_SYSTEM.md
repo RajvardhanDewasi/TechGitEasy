@@ -1,6 +1,6 @@
 # Design system · identity and evidence
 
-**Phases 2A, 2B and 2C implemented.** Run `npm run dev`, then open the [development showcase](http://localhost:3000/design-system). Choose a section, search with Ctrl/Cmd+K, or use the compact menu on small screens. The route and its homepage link are development-only. Static graph examples and all sample states are for design review. The [public home](http://localhost:3000) uses the same components and tokens. The [guest workspace](http://localhost:3000/workspace) uses a separate, compact shell.
+**Workspace and public design system.** Run `npm run dev`, then open the [development showcase](http://localhost:3000/design-system). Choose a section, search with Ctrl/Cmd+K, or use the compact menu on small screens. The route and its homepage link are development-only. Static graph examples and all sample states are for design review. The [public home](http://localhost:3000) uses the same components and tokens. The [guest workspace](http://localhost:3000/workspace) uses a separate, compact shell.
 
 ## Identity
 
@@ -83,7 +83,7 @@ Use the shared ease curve and 120 ms for presses, tooltip fades, dropdown rises 
 - The header action on the public site opens the workspace. The hero action still opens the in-page demo. The workspace logo and guest menu lead home.
 - The [workspace layout](../src/app/workspace/workspace.css) uses a 56 px bar and a 248 px sidebar that collapses to a 64 px icon rail. The rail exposes tooltips and accessible labels. The navigation list scrolls independently, keeping Settings, Help and Guest Mode accessible. Emerald and `aria-current` mark the current destination.
 - At 701–1023 px, the rail is the default unless the user chose another width. At 700 px and below, a left drawer replaces the persistent sidebar. The header keeps the current location, command trigger and guest menu. Theme controls are also in the drawer and Settings. Long source lines scroll inside the code block.
-- Global navigation remains available to every guest. Selecting a repository tool without a repository opens a chooser. A selected sample exposes the branch and the repository name. Previews identify the demo and explain future functionality without displaying synthetic results.
+- Global navigation remains available to every guest. Selecting a repository tool without a repository opens a chooser. A selected sample exposes the branch and the repository name. Tool headings identify the demo. The interface separates evidence from unavailable capabilities.
 - The [controls](../src/features/workspace/controls.tsx) reuse the Phase 2A dialog, sheet, badges and shortcut keys. The shared command component supports groups, icons, aliases, shortcut hints and empty results. Commands search available actions only. The guest menu offers appearance settings, keyboard help and a return to the home page.
 
 | Input | Action |
@@ -95,6 +95,14 @@ Use the shared ease curve and 120 ms for presses, tooltip fades, dropdown rises 
 | Up, Down and Enter | Move through and run matching commands |
 
 Keep global shortcuts out of text fields, editors, menus and active dialogs. Restore focus when an overlay closes. Respect reduced motion for sidebar, tooltip, drawer, menu and dialog transitions.
+
+## Demonstration surfaces · Phases 2D–2H
+
+[Tool styles](../src/app/workspace/tools.css) extend the shared graphite, emerald and language tokens. Repository and analytical pages use fluid content grids. Code and architecture occupy the full main region. At narrow widths evidence panels move below the graph. The code explorer uses one pane at a time through 760 px. Editor separators accept pointer dragging, keyboard arrows and double-click reset. The line input accepts Enter.
+
+Use List view for keyboard inspection. Pick a symbol, examine its incoming and outgoing evidence, follow source links and return with browser history. Solid graph edges indicate resolved links. Dashed edges with the inference label in the list indicate a weaker assumption. Zoom or focus a node for dense projections. Opposing cycle arrows share a canvas line and retain separate evidence entries. The graph does not limit the impact query.
+
+Settings controls local theme, spacing, sidebar, motion, editor and graph preferences. The OS motion setting takes precedence. Downloads and print use local text. Report generation gives a status notification. The help dialog documents keyboard use, limits and privacy. See the [frontend handoff](FRONTEND_HANDOFF.md) for each action and boundary.
 
 ## Planned workspace behavior
 

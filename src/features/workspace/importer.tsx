@@ -1,0 +1,160 @@
+"use client";
+import { useRef, useState } from "react";
+import { FolderGit2, Upload, FileArchive, ShieldCheck } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Field, Input } from "@/components/ui/fields";
+import { PageHeader, DemoLink } from "./common";
+import { globalPages } from "./routes";
+import { repository, A } from "@/analysis/sample/repository";
+import { githubError, zipError } from "./validation";
+export function ImportPage() {
+  const [tab, choose] = useState(0),
+    [url, setUrl] = useState(""),
+    [branch, setBranch] = useState("main"),
+    [file, setFile] = useState<File>(),
+    [drag, setDrag] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const error =
+    tab === 0 && url ? githubError(url, branch) : tab === 1 && file ? zipError(file) : "";
+  return (
+    <div className="ws-page lab">
+      <PageHeader
+        page={globalPages.import}
+        description="Check a repository address or archive, or open the bundled demo."
+      />
+      <div className="split">
+        <section className="box stack">
+          <div className="seg">
+            {["GitHub repository", "Upload ZIP", "Explore demo"].map((t, i) => (
+              <button key={t} aria-pressed={tab === i} onClick={() => choose(i)}>
+                {t}
+              </button>
+            ))}
+          </div>
+          {tab === 0 ? (
+            <>
+              <h2 className="bar">
+                <FolderGit2 size={18} />
+                Public GitHub repository
+              </h2>
+              <Field id="url" label="Repository URL">
+                <div className="bar">
+                  <Input
+                    id="url"
+                    autoComplete="off"
+                    placeholder="https://github.com/…"
+                    value={url}
+                    onChange={(e) => setUrl(e.target.value)}
+                  />
+                  <Button variant="outline" onClick={() => setUrl("")}>
+                    Clear
+                  </Button>
+                </div>
+              </Field>
+              <Field id="branch" label="Branch or revision">
+                <Input
+                  id="branch"
+                  list="branches"
+                  value={branch}
+                  onChange={(e) => setBranch(e.target.value)}
+                />
+                <datalist id="branches">
+                  <option>main</option>
+                  <option>master</option>
+                </datalist>
+              </Field>
+            </>
+          ) : tab === 1 ? (
+            <>
+              <div
+                className="drop"
+                data-drag={drag}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setDrag(true);
+                }}
+                onDragLeave={() => setDrag(false)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setDrag(false);
+                  setFile(e.dataTransfer.files[0]);
+                }}
+              >
+                <Upload size={24} />
+                <h2>Drop a ZIP here</h2>
+                <p>Up to 25 MB compressed</p>
+                <input
+                  ref={input}
+                  type="file"
+                  aria-label="Select archive"
+                  hidden
+                  accept=".zip"
+                  onChange={(e) => {
+                    setFile(e.target.files?.[0]);
+                    e.target.value = "";
+                  }}
+                />
+                <Button variant="outline" onClick={() => input.current?.click()}>
+                  Browse files
+                </Button>
+              </div>
+              {file && (
+                <div className="bar">
+                  <FileArchive size={16} />
+                  {file.name} · {file.size.toLocaleString()} bytes
+                  <Button onClick={() => setFile(undefined)} variant="outline">
+                    Remove
+                  </Button>
+                </div>
+              )}
+            </>
+          ) : (
+            <>
+              <h2>PaperTrade · Demo</h2>
+              <p>{repository.description}</p>
+              <p>{A.files.length} files · TypeScript and TSX · Vitest examples</p>
+              <DemoLink />
+            </>
+          )}
+          {tab !== 2 && (
+            <>
+              <p role="status" className={error ? "text-destructive" : "text-primary"}>
+                {error ||
+                  ((tab === 0 ? url : file)
+                    ? "Format accepted locally. Contents and access are unverified."
+                    : "")}
+              </p>
+              <p className="privacy-note">
+                <ShieldCheck size={17} />
+                Validation only. Fetching and extraction are unavailable. Nothing is uploaded,
+                read from the archive or saved.
+              </p>
+            </>
+          )}
+        </section>
+        <aside className="stack">
+          <section className="box">
+            <h2>Planned import stages</h2>
+            <ol className="steps">
+              {[
+                "Prepare repository",
+                "Scan files",
+                "Parse JS, JSX, TS and TSX",
+                "Resolve dependencies",
+                "Construct graph",
+                "Generate analysis",
+              ].map((t) => (
+                <li key={t}>{t}</li>
+              ))}
+            </ol>
+            <p>
+              Browser processing will limit expansion to 50 MB, 500 source files and 500 KB per
+              file.
+            </p>
+          </section>
+          {tab !== 2 && <DemoLink />}
+        </aside>
+      </div>
+    </div>
+  );
+}
