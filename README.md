@@ -4,7 +4,15 @@
 
 B.Tech capstone · Rajvardhan Dewasi · [Original specification](TechGitEasy_Specification.md)
 
-> **Phase 1 complete · technical foundation.** The local Next.js application runs a two-file TypeScript demonstration in a browser worker. Repository import, the full explorer, accounts and AI are planned. No deployment has been made.
+> **Phase 2A complete · brand and reusable design system.** Phase 2B through 2H are pending. The local Next.js application runs a two-file TypeScript demonstration in a browser worker. Repository import, the full explorer, accounts and AI are planned. No deployment has been made.
+
+## Review the design system
+
+After starting development, open [the local component showcase](http://localhost:3000/design-system) or choose **Design system** on the demo. Search with Ctrl/Cmd+K. Try the theme controls, copy a token and inspect the example graph labels. Theme choice persists on this browser. The showcase returns 404 in production.
+
+**Understand your codebase. Before you change it.**
+
+Explore repository architecture, trace dependencies and understand the impact of every code change. This describes the intended product. Today's working examples are the UI library and the worker sandbox.
 
 ## Run the demo
 
@@ -69,4 +77,4 @@ The target is ₹0 for personal, non-commercial use within free allowances. A vi
 | 14 | Optional extensions reviewed separately |
 | 15–17 | Evaluation, authorized deployment and academic defense |
 
-Start with [progress](docs/PROGRESS.md), the [roadmap](docs/ROADMAP.md) and [working instructions](AGENTS.md). See the [product requirements](docs/PRD.md) for acceptance criteria, [design system](docs/DESIGN_SYSTEM.md) for interaction patterns and [architecture](docs/ARCHITECTURE.md) for data flow. The [data model](docs/DATABASE.md), [contracts](docs/API.md) and [algorithms](docs/ALGORITHMS.md) define proposed interfaces. The next authorized phase will cover UI/UX.
+Start with [progress](docs/PROGRESS.md), the [roadmap](docs/ROADMAP.md) and [working instructions](AGENTS.md). See the [product requirements](docs/PRD.md) for acceptance criteria, [design system](docs/DESIGN_SYSTEM.md) for interaction patterns and [architecture](docs/ARCHITECTURE.md) for data flow. The [data model](docs/DATABASE.md), [contracts](docs/API.md) and [algorithms](docs/ALGORITHMS.md) define proposed interfaces. Phase 2B is the planned public landing page, pending explicit authorization.

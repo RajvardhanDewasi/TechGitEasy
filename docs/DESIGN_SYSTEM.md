@@ -1,37 +1,78 @@
-# Design system · follow the evidence
+# Design system · identity and evidence
 
-**Direction for Phase 2 onward.** TechGitEasy should feel like a precise code review workspace. The visual signature is a thin branching line joining a symbol to a framed source location. Reuse it in the wordmark, selected path and evidence gutter. Keep ornament out of the editor. Start in graphite dark mode and provide an equivalent light theme.
+**Phase 2A implemented.** Run `npm run dev`, then open the [development showcase](http://localhost:3000/design-system). Choose a section, search with Ctrl/Cmd+K, or use the compact menu on small screens. The route and its homepage link are development-only. Static graph examples and all sample states are for design review. The public site and workspace experiences below remain future work.
+
+## Identity
+
+**TechGitEasy**
+Understand your codebase.
+Before you change it.
+
+Explore repository architecture, trace dependencies and understand the impact of every code change.
+
+Use the horizontal [logo component](../src/components/logo.tsx) when space permits. The crossbar and stem form a T. Two hollow terminals and a branch suggest two distinct sites sharing a dependency. The diagonal cut on the bar follows the branch. Preserve the 40-unit construction square, leave at least a terminal diameter of clearance and use the compact version for icons. Avoid stretched marks, extra glow, recolored letters or changed capitalization.
+
+The downloadable [mark](../public/brand/mark.svg), [horizontal lockup](../public/brand/horizontal.svg), [wordmark](../public/brand/wordmark.svg), [compact](../public/brand/compact.svg), [monochrome](../public/brand/monochrome.svg) and [favicon](../src/app/icon.svg) use vector geometry. Standalone wordmarks have outlined letters. The UI uses live text for the name. SVG assets adapt to the viewing device where applicable. The React component follows the application's selected theme.
+
+### Two complementary experiences
+
+- The public site can use broad spacing, a concise headline and a purposeful architecture visualization. Let a visitor explore a real dependency example before offering further detail. The interactive hero belongs to Phase 2B.
+- The application should prioritize legibility, keyboard movement and stable panel positions. Keep decorative treatments out of the code and evidence surfaces. Use compact rows, clear hierarchy and expandable details. The current sandbox stays separate from the future workspace.
+- Design study included [Linear](https://linear.app/), [Vercel](https://vercel.com/), [Raycast](https://www.raycast.com/) and [Cursor](https://cursor.com/) for product storytelling and keyboard access. See [GitHub Primer](https://primer.style/product/), [VS Code](https://code.visualstudio.com/docs/getstarted/userinterface) and [React Flow accessibility](https://reactflow.dev/learn/advanced-use/accessibility) for workspace conventions. The logo, grid treatment and preview composition are original.
 
 ## Color and typography
 
-Use semantic tokens. Colors below are proposed sRGB values. Check rendered contrast, focus, selection overlays and disabled states in both themes before release.
+[Global tokens](../src/app/globals.css) feed Tailwind's inline theme and [component styles](../src/app/ui.css). Dark is the default even on light devices. Light and system are explicit preferences. Only the theme selection persists under `techgiteasy-theme`. System follows changes to the OS preference. The early theme script sets the HTML attribute before the application hydrates.
 
-| Role | Dark | Light | Meaning |
-|---|---|---|---|
-| Canvas | `#101317` | `#F7F8FA` | Workspace background |
-| Surface | `#191E25` | `#FFFFFF` | Tree, inspector, menu |
-| Raised | `#242B35` | `#EDF1F6` | Hover or selected row background |
-| Divider | `#363F4C` | `#D3DAE4` | Decorative separators only |
-| Control outline | `#8190A4` | `#64748B` | Interactive boundaries |
-| Text | `#F1F4F8` | `#17202D` | Body, titles, code |
-| Secondary text | `#B2BECD` | `#475569` | Locations and metadata |
-| Accent and focus | `#79B8FF` | `#1556AB` | Action, selected reference |
-| Observed | `#63D6BA` | `#086854` | Matching coverage |
-| Inferred or partial | `#F3C574` | `#804A00` | Assumption, warning |
-| Error | `#FF9298` | `#A61E33` | Rejected input or failed operation |
-
-On filled accent actions use the dark canvas as text in dark mode and white in light mode. Give every status text and a distinctive shape or line pattern. Keep directory and file icons quiet. Use a local system sans stack including Segoe UI and a monospace stack including Cascadia Mono and Consolas. No remote font dependency.
-
-| Use | Size / line height | Weight |
+| Role | Dark | Light |
 |---|---|---|
-| Public headline | 32 / 40 px, 26 / 34 compact | 650 |
-| Workspace view title | 20 / 28 px | 600 |
-| Section or panel label | 14 / 20 px | 600 |
-| Controls and body | 14 / 20 px | 400–500 |
-| Code, versions and paths | 13 / 20 px, user zoomable | 400 |
-| Secondary metadata | 12 / 18 px | 400 |
+| Background / surface | `#09090B` / `#101113` | `#FBFBFC` / `#F4F5F6` |
+| Elevated / hover | `#17181B` / `#202124` | `#FFFFFF` / `#E7EAED` |
+| Border / subtle | `#27292D` / `#1D1F22` | `#D4D7DB` / `#E4E6E9` |
+| Foreground / secondary | `#FAFAFA` / `#A1A1AA` | `#101113` / `#50545D` |
+| Quiet text / input boundary | `#91919B` / `#72747E` | `#60646D` / `#80838D` |
+| Primary, success and focus / hover | `#34D399` / `#6EE7B7` | `#047050` / `#055C43` |
+| Secondary accent | `#2DD4BF` | `#08675E` |
+| Warning / error / information | `#FBBF24` / `#F87171` / `#60A5FA` | `#874500` / `#AE2536` / `#1D54AE` |
+| Code editor / graph canvas | `#0D0E10` / `#101113` | `#F8F9FA` / `#F8FAFB` |
 
-Use rem equivalents. Space on a 4 px grid with 4, 8, 12, 16, 24, 32 and 48 px steps. Aim for 32 px tree rows, 36 px controls and 44 px primary touch targets. Use 1 px separators, 4–6 px radii and modest shadows for floating menus only. Reserve accent for one main action and the active evidence path.
+Reserve emerald for a primary action, active selection or meaningful status. Pair it with an icon or label. Dark quiet text is raised from the proposed `#85858F` to maintain small-text contrast on the hover surface. Thin dividers are decorative. Interactive outlines use the stronger input token. Use near-black on dark-theme filled actions and white on light-theme fills. Sidebar, secondary actions, popovers, sheets and overlays consume semantic tokens.
+
+[Geist Sans and Geist Mono](https://github.com/vercel/geist-font) are served locally. Sizes below are rem-based equivalents at a 16 px root. Display and hero samples show the intended scale for later work.
+
+| Style | Size and leading | Use |
+|---|---|---|
+| Display / hero | 36–72 px at 1.04 / 32–56 px at 1.08 | Public statements, restrained negative tracking |
+| Page / section | 28–36 px at 1.16 / 22–26 px at 1.25 | Main hierarchy |
+| Card / body | 16 px at 1.4 / 1.55 | Titles and prose |
+| Support / navigation / labels | 14.8 px at 1.6 / 14 px at 1.45 | Descriptions, links and controls |
+| Caption / shortcut / metadata | 12 px at 1.5 | Sans for captions, mono for keys and locations |
+| Code | 13 px at 1.65 | Mono, scroll within the block |
+
+Use a 4 px step, 1320 px outer container, 1024 px content target, prose measure of 66ch, 224 px preview sidebar, 68 px header and 360 px sheet. Preview navigation becomes a sheet at 960 px and below. Use 5, 8 and 12 px radii by scale. Separate sections with lines. Reserve elevation for raised controls, menus and dialogs. Stacking tokens order navigation, scrim, floating content and notifications.
+
+## Component inventory
+
+| Module | Implemented components |
+|---|---|
+| [Button](../src/components/ui/button.tsx) and [spinner](../src/components/ui/spinner.tsx) | Primary, secondary, outline, ghost, destructive, labeled icon, disabled and busy states |
+| [Fields](../src/components/ui/fields.tsx) | Text, search, textarea, select, checkbox, switch and validation label/hint. Connect input and note by ID. |
+| [Display](../src/components/ui/display.tsx) | Breadcrumbs, navigation and sidebar items, shortcut key, badges, indicators, initials avatar, table, separator, scroll area, disclosure, alert, progress, skeleton and empty/error states |
+| [Interactive](../src/components/ui/interactive.tsx) | Tabs, dropdown, toast, tooltip, dialog, confirmation, popover, sheet and command palette |
+| [Developer](../src/components/ui/developer.tsx) | File icon, repository ID, branch, commit, language, code block, clipboard action, analysis badge, relationship and source reference |
+| [Graph](../src/components/graph.tsx) | Static labeled node and arrow examples only |
+
+### Graph and motion
+
+Directory, file, function, class, API endpoint, database, external package and test each have their own icon and paired color. Default nodes use a neutral boundary. Hover changes surface, selection adds an emerald outline, direct links use a solid boundary, indirect links a dotted one and changes an inset bar. Unresolved and inferred examples use labeled dashed borders in error and warning colors. Inactive examples retain legible text. An unresolved expression is a diagnostic, never a verified edge.
+
+Show imports with a continuous arrow, calls with dots, requests with broad dashes, data access with alternating dashes and dots, coverage with short dashes and the selected path with a thicker stroke. Every sample has a relation label. These strokes identify relation families. In future views also include explicit evidence labels for certainty.
+
+Use the shared ease curve and 120 ms for presses, tooltip fades, dropdown rises and selection, 180 ms for fades, dialog scale, tabs and theme colors, 240 ms for panel entry, and a 400 ms replayable fade and rise. Skeleton entry fades once. Rotation indicates pending work only. Reduced motion removes CSS animation and transitions, and blocks the Motion replay. Keep first render independent of device motion preferences.
+
+## Planned workspace behavior
+
+The following guidance is for subsequent phases. It describes product goals beyond the component preview.
 
 ## Navigation and page economy
 
@@ -73,4 +114,4 @@ Public and app layouts are distinct. Inside the app keep a compact top bar with 
 
 Target [WCAG 2.2 AA](https://www.w3.org/TR/WCAG22/). Require at least 4.5:1 normal text, 3:1 large text and meaningful non-text boundaries. Use a 2 px visible focus outline with offset, semantic landmarks, headings, skip links, labeled icon buttons, dialog focus containment and return. Announce stage changes and failures through appropriate live regions without reading every file. Test keyboard-only and screen-reader navigation, forced colors, zoom and both themes.
 
-Use 120–180 ms opacity or color transitions for menus and selection. Avoid auto-panning on every update. Honor reduced motion by removing transitions, animated layout and smooth scrolling. Prefer CSS. Add Motion only if a measured interaction requires it. Every control must work in its released phase.
+Use 120–180 ms opacity or color transitions for menus and selection. Avoid auto-panning on every update. Honor reduced motion by removing transitions, animated layout and smooth scrolling. Prefer CSS for simple transitions and Motion for explicit replay or coordinated transitions. Every control must work in its released phase.

@@ -4,7 +4,10 @@ export const appConfig = {
   description:
     "Explore how TypeScript files connect with code analysis that runs in your browser.",
   version,
-  phase: 1,
+  phase: "2A",
+  tagline: ["Understand your codebase.", "Before you change it."],
+  brandDescription:
+    "Explore repository architecture, trace dependencies and understand the impact of every code change.",
   features: { workerDemo: true, accounts: false, repositoryImport: false, ai: false },
   limits: {
     compressedBytes: 25_000_000,

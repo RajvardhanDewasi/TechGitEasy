@@ -1,6 +1,6 @@
 # Project progress
 
-**Current phase · Phase 1 completed, 2026-12-23.** Phase 2 awaits explicit instruction. The local worker demonstration is operational. No external integrations or deployment are configured.
+**Current checkpoint · Phase 2A completed, 2026-12-23.** Phase 2 remains open. Phase 2B awaits explicit instruction. The local worker demonstration is operational. No external integrations or deployment are configured.
 
 ## Phase register
 
@@ -8,7 +8,7 @@
 |---|---|---|
 | 0 | Planning and architecture | Complete |
 | 1 | Project initialization and technical foundation | Complete |
-| 2 | UI/UX and design system | Pending |
+| 2 | UI/UX and design system | In progress · 2A complete |
 | 3 | Local storage, authentication and database | Pending |
 | 4 | Repository ingestion | Pending |
 | 5 | AST parsing and semantic analysis | Pending |
@@ -101,6 +101,39 @@ Explicitly authorized initialization and local browser proof only, starting at `
 
 **Limitations.** Two fixed root-level files and a narrow named import match. No general semantic resolver, ingestion or persistence. The compiler download is deferred and still sizable. Other browsers, large inputs, live services and hosted assets are unverified. The Phase 0 risks above remain historical context.
 
-**Next action.** Wait for explicit Phase 2 authorization. The production shell prerequisite is met. Recheck the design and roadmap before starting accessible sample navigation, responsive panels and the full design system. No technical blocker identified for local Phase 2.
+**Phase 1 handoff.** Wait for explicit Phase 2 authorization. The production shell prerequisite is met. Recheck the design and roadmap before starting accessible sample navigation, responsive panels and the full design system. No technical blocker identified for local Phase 2.
 
 Suggested Phase 1 commit — `feat: initialize TechGitEasy and verify browser worker analysis`
+
+## Phase 2A record · 2026-12-23
+
+Explicit scope was the brand, reusable UI library and development-only review surface, starting at `ee0114e`. The existing worker, parser, fixtures and Phase 1 tests are unchanged.
+
+- [x] **Phase 2A** — Brand identity and reusable design system
+- [ ] **Phase 2B** — Public landing page and interactive hero experience
+- [ ] **Phase 2C** — Application workspace and navigation
+- [ ] **Phase 2D** — Repository dashboard and import interface
+- [ ] **Phase 2E** — Architecture graph and code explorer interface
+- [ ] **Phase 2F** — AI assistant and impact analysis interface
+- [ ] **Phase 2G** — Remaining application pages and settings
+- [ ] **Phase 2H** — Responsive refinement, accessibility and interaction polish
+
+### Work and decisions
+
+- Added original SVGs in `public/brand`, a favicon and React logo, local Geist fonts, shared dark and light tokens, saved system preference and a component library. See the [inventory](DESIGN_SYSTEM.md) and [package decisions](DECISIONS.md).
+- Updated the root layout, configuration and sample header. The development link opens `/design-system`. Its 12 sections include keyboard search, sample controls, code references and static graph states.
+- Added `tests/integration/design.test.tsx`, `tests/unit/contrast.test.ts` and `tests/e2e/design.spec.ts`. Fixed a reduced-motion hydration mismatch by deferring motion detection to explicit replay. Compared clipboard text after normalizing Windows line endings.
+
+| Phase 2A checks | Verified result |
+|---|---|
+| `npm run lint`, `npm run typecheck` and `npm run format:check` | Passed |
+| `npm run test` | 20 passed across six files, including 94 foreground, control and node contrast comparisons across two palettes |
+| `npm run build` | Passed on Node 24.14.1 with Next.js 16.5.3 |
+| Chrome `npm run test:e2e` in development | Five passed. Both palettes at widths 375, 768, 1024, 1440 and 1920 px, theme storage and OS updates, reduced motion, keyboard menu and dialog focus, command search, clipboard, form validation and worker results. No observed hydration or console errors in the tested flows. |
+| Chrome with `E2E_PRODUCTION=1` | Three passed. Direct design-system URL returns 404, homepage preview link absent, worker demo and custom missing page operational. |
+
+Screenshots are local, ignored files under `playwright-report/`. Desktop and mobile views were visually inspected. This verification is limited to Chrome and the specified cases. Full assistive technology and cross-browser validation remain open. The graph has no analysis engine and the preview makes no persistent changes beyond the theme. No deployment, commit or push.
+
+**Next action.** Wait for explicit authorization for Phase 2B. Its design prerequisites are ready. The full Phase 2 acceptance criteria remain open through Phase 2H.
+
+Suggested commit — `feat(ui): establish TechGitEasy brand and reusable design system`

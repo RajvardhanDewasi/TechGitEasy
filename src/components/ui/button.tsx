@@ -1,16 +1,34 @@
 import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils";
+import { Spinner } from "./spinner";
 
-export function Button({ className, type = "button", ...props }: ComponentProps<"button">) {
+type Props = ComponentProps<"button"> & {
+  variant?: "primary" | "secondary" | "outline" | "ghost" | "destructive";
+  loading?: boolean;
+} & ({ iconOnly: true; "aria-label": string } | { iconOnly?: false });
+
+export function Button({
+  variant = "primary",
+  iconOnly,
+  loading = false,
+  disabled,
+  children,
+  className,
+  type = "button",
+  ...props
+}: Props) {
   return (
     <button
       type={type}
       data-slot="button"
-      className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-md bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50",
-        className,
-      )}
+      data-variant={variant}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
+      className={cn("button", iconOnly && "square", className)}
       {...props}
-    />
+    >
+      {loading && <Spinner />}
+      {children}
+    </button>
   );
 }

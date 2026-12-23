@@ -21,6 +21,20 @@ The lockfile was installed with npm 11.11.0 on Node 24.14.1. These are the direc
 - **ADR-15 · Adopt.** Use [manual shadcn setup](https://ui.shadcn.com/docs/installation/manual), Tailwind tokens and a local button. No remote fonts or registry requests at runtime. Use jsdom 26.1.0 for component tests because the current jsdom 31 line requires a newer Node 24 patch than this workstation. Chrome supplies the real worker check. Core UI dependencies were brought forward from Phase 2 by explicit Phase 1 instructions.
 - **ADR-16 · Adopt.** Disable Next's automatic agent rule and upgrade blocks to preserve project-owned instructions. No experimental runtime feature is enabled. Revisit version-specific options during framework upgrades.
 
+## Phase 2A adoption · 2026-12-23
+
+Verified stable versions from the npm manifests against Next 16.5.3, React 19.3.1 and the local production build. No new external runtime service or credential is involved.
+
+| Package | Role and constraints |
+|---|---|
+| [geist](https://github.com/vercel/geist-font) 1.10.0 · OFL-1.1 | Self-host Sans and Mono via local font modules. Retain upstream font license and notices when distributing font files. |
+| [next-themes](https://github.com/pacocoursey/next-themes) 0.4.6 · MIT | Pre-paint theme setup, local preference and system changes. Limit hydration exception to the root HTML element modified by the provider. Render a stable control tree before mount. |
+| [radix-ui](https://www.radix-ui.com/primitives/docs/overview/introduction) 1.9.1 · MIT | Compose shadcn-style controls with keyboard handling, focus restoration and portals. Preserve native semantics for ordinary inputs and disclosure. |
+| [cmdk](https://github.com/pacocoursey/cmdk) 1.1.1 · MIT | Local filtering and keyboard selection within the reusable dialog. No remote search. |
+
+- **ADR-17 · Adopt.** Use one semantic token set for a spacious public identity and a denser development surface. Keep typography and brand assets shared. A component preview permits review before landing or workspace work.
+- **ADR-18 · Adopt.** The server route calls `notFound()` outside development. Generated brand assets are reusable in all builds. The showcase has no production navigation entry. This local gate supersedes any assumption that a preview must be published.
+
 ## Decisions
 
 | ID and state | Decision and rationale | Alternative considered | Cost, risk and check |

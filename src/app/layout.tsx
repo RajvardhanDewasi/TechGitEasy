@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
+import { GeistSans } from "geist/font/sans";
+import { GeistMono } from "geist/font/mono";
+import { ThemeProvider } from "next-themes";
 import { appConfig } from "@/config/app";
 import "./globals.css";
-
 export const metadata: Metadata = { title: appConfig.name, description: appConfig.description };
 export const viewport: Viewport = {
   width: "device-width",
@@ -10,8 +12,21 @@ export const viewport: Viewport = {
 };
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
-      <body>{children}</body>
+    <html
+      lang="en"
+      className={`${GeistSans.variable} ${GeistMono.variable}`}
+      suppressHydrationWarning
+    >
+      <body>
+        <ThemeProvider
+          attribute="data-theme"
+          defaultTheme="dark"
+          storageKey="techgiteasy-theme"
+          enableSystem
+        >
+          {children}
+        </ThemeProvider>
+      </body>
     </html>
   );
 }
