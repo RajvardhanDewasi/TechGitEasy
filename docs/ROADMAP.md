@@ -43,7 +43,7 @@ Make the evidence workflow navigable with keyboard and pointer.
 **In progress.** The complete phase gate below remains open. Each subdivision needs its own authorization and verification. Interfaces use labeled examples until their implementation phases deliver working engines.
 
 - [x] **Phase 2A** — Brand identity and reusable design system
-- [ ] **Phase 2B** — Public landing page and interactive hero experience
+- [x] **Phase 2B** — Public landing page and interactive hero experience
 - [ ] **Phase 2C** — Application workspace and navigation
 - [ ] **Phase 2D** — Repository dashboard and import interface
 - [ ] **Phase 2E** — Architecture graph and code explorer interface
@@ -51,7 +51,7 @@ Make the evidence workflow navigable with keyboard and pointer.
 - [ ] **Phase 2G** — Remaining application pages and settings
 - [ ] **Phase 2H** — Responsive refinement, accessibility and interaction polish
 
-2A was verified with the two-theme development showcase, component interaction checks and production isolation. The next prerequisite is explicit Phase 2B authorization. Preserve the worker demonstration in future navigation changes.
+2A supplied the development showcase and reusable components. 2B added the public home, interactive graph and PaperTrade examples. The worker demonstration remains at `/sandbox`. See [verified results](PROGRESS.md). The next prerequisite is explicit Phase 2C authorization.
 
 | Gate | Plan |
 |---|---|

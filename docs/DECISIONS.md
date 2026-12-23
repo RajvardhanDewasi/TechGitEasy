@@ -35,6 +35,12 @@ Verified stable versions from the npm manifests against Next 16.5.3, React 19.3.
 - **ADR-17 · Adopt.** Use one semantic token set for a spacious public identity and a denser development surface. Keep typography and brand assets shared. A component preview permits review before landing or workspace work.
 - **ADR-18 · Adopt.** The server route calls `notFound()` outside development. Generated brand assets are reusable in all builds. The showcase has no production navigation entry. This local gate supersedes any assumption that a preview must be published.
 
+## Phase 2B adoption · 2026-12-23
+
+- **ADR-19 · Adopt.** Render the public home at `/`. Retain the two-file parser at `/sandbox` with link prefetch disabled. Isolate the four interactive previews behind dynamic imports with local loading boundaries. This keeps the compiler separate and prevents a pending panel from hiding the hero. Keep the development showcase gate from ADR-18. Omit the GitHub action until the origin can be verified publicly. The signed-out check returned HTTP 404.
+- **ADR-20 · Adopt.** Ten labelled buttons and two fixed SVG layouts share the same directed [PaperTrade projection](../src/components/landing/sample.ts). A list exposes equivalent links. Fixed coordinates avoid a runtime layout dependency for this small, stable example. Changes to the example require checking both path tables, line references and label widths. The later graph-library decision remains open.
+- **ADR-21 · Adopt.** [Reverse breadth-first traversal](../src/components/landing/traversal.ts) records a shortest evidence path per consumer. Mark each vertex on discovery to handle repeated edges and cycles. Time and storage are O(V + E). Count tests as a subset of resolved consumers. Handle the one inferred fetch separately after the resolved pass. This matches the [fixture](REFERENCE_FIXTURE.md) without implementing a resolver, test ranking or coverage. The rounding edit isolates one proposed change. The example conversation opens inert, local source excerpts and requires no model or credentials.
+
 ## Decisions
 
 | ID and state | Decision and rationale | Alternative considered | Cost, risk and check |

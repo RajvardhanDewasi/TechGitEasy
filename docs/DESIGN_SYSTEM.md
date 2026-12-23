@@ -1,6 +1,6 @@
 # Design system · identity and evidence
 
-**Phase 2A implemented.** Run `npm run dev`, then open the [development showcase](http://localhost:3000/design-system). Choose a section, search with Ctrl/Cmd+K, or use the compact menu on small screens. The route and its homepage link are development-only. Static graph examples and all sample states are for design review. The public site and workspace experiences below remain future work.
+**Phases 2A and 2B implemented.** Run `npm run dev`, then open the [development showcase](http://localhost:3000/design-system). Choose a section, search with Ctrl/Cmd+K, or use the compact menu on small screens. The route and its homepage link are development-only. Static graph examples and all sample states are for design review. The [public home](http://localhost:3000) uses the same components and tokens. The workspace remains future work.
 
 ## Identity
 
@@ -16,9 +16,17 @@ The downloadable [mark](../public/brand/mark.svg), [horizontal lockup](../public
 
 ### Two complementary experiences
 
-- The public site can use broad spacing, a concise headline and a purposeful architecture visualization. Let a visitor explore a real dependency example before offering further detail. The interactive hero belongs to Phase 2B.
+- The public site pairs a concise headline with a live sample graph. Preserve broad spacing around the graph and keep the action and current selection visible.
 - The application should prioritize legibility, keyboard movement and stable panel positions. Keep decorative treatments out of the code and evidence surfaces. Use compact rows, clear hierarchy and expandable details. The current sandbox stays separate from the future workspace.
 - Design study included [Linear](https://linear.app/), [Vercel](https://vercel.com/), [Raycast](https://www.raycast.com/) and [Cursor](https://cursor.com/) for product storytelling and keyboard access. See [GitHub Primer](https://primer.style/product/), [VS Code](https://code.visualstudio.com/docs/getstarted/userinterface) and [React Flow accessibility](https://reactflow.dev/learn/advanced-use/accessibility) for workspace conventions. The logo, grid treatment and preview composition are original.
+
+## Public landing page · Phase 2B
+
+- The sticky header, hero, planned support strip, demonstrations and footer share a 1320 px maximum width. At 960 px and below, stack the hero, use a navigation sheet and replace the file rail with a labelled selector. Small phones expose theme controls in the sheet and footer.
+- Use the [map geometry](../src/components/landing/map-layout.ts) with the [graph component](../src/components/landing/dependency-map.tsx). Switch coordinates at 490 px of **canvas** width. Keep the selected calculation at the top on narrow screens. The paths point from consumers toward dependencies. The brief light pulse travels back to the consumers.
+- Fill the selection in emerald, outline direct callers in emerald and indirect callers in blue. Dashed marks indicate inference. Hover previews adjacent links. Click, tap, Enter or Space selects a node. Tab or arrow keys move through the controls. **List** exposes relationships in text. Open the summary for names and related tests. **Reset view** clears selection.
+- The demo keeps one file selection across four tabs. The capability selector changes a single illustration. Simulating rounding shows a line diff, potential effects and their reasons. Each sample question offers source buttons that highlight a cited line. Preserve labels for prewritten content, inferred relationships and planned support.
+- Use short entrances, transitions and a single path trace. Pause the graph animations when offscreen or when the document is hidden. Disable movement for reduced motion. Reserve space for deferred panels. Maintain a visible focus ring in both palettes.
 
 ## Color and typography
 
@@ -78,7 +86,7 @@ The following guidance is for subsequent phases. It describes product goals beyo
 
 | Surface | What belongs there |
 |---|---|
-| Public home | Concise problem, sample walkthrough and **Try PaperTrade**. Features can be an anchored section. A documentation page explains supported syntax. Link privacy and terms. Show login only when available. |
+| Public home | **Explore Demo** opens the PaperTrade preview. Anchors reach features, workflow, architecture and FAQ. Include only implemented destinations. |
 | Dashboard | Recent local saves, optional cloud summaries marked “Reimport required”, sample and import entry. No decorative statistics. |
 | Import | One view for sample, local ZIP and public GitHub. Show destinations, limits, cancel and exclusions before analysis. |
 | Repository workspace | Overview, Explore, Impact, Tests, Quality, Assistant and Reports. Explore switches between architecture, directory, dependencies, functions, API and source. Documentation generation lives in Reports. |

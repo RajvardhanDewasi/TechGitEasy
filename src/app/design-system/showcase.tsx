@@ -267,7 +267,7 @@ export function Showcase() {
       <div className="wrap catalog-layout">
         <aside>
           {nav}
-          <Link href="/" className="sandbox-link">
+          <Link href="/sandbox" className="sandbox-link">
             Worker sandbox <ArrowUpRight size={15} />
           </Link>
         </aside>

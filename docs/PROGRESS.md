@@ -1,6 +1,6 @@
 # Project progress
 
-**Current checkpoint · Phase 2A completed, 2026-12-23.** Phase 2 remains open. Phase 2B awaits explicit instruction. The local worker demonstration is operational. No external integrations or deployment are configured.
+**Current checkpoint · Phase 2B completed, 2026-12-23.** Phase 2 remains open. Phase 2C awaits explicit instruction. The public home and worker sandbox are operational locally. No external integrations or deployment are configured.
 
 ## Phase register
 
@@ -8,7 +8,7 @@
 |---|---|---|
 | 0 | Planning and architecture | Complete |
 | 1 | Project initialization and technical foundation | Complete |
-| 2 | UI/UX and design system | In progress · 2A complete |
+| 2 | UI/UX and design system | In progress · 2A and 2B complete |
 | 3 | Local storage, authentication and database | Pending |
 | 4 | Repository ingestion | Pending |
 | 5 | AST parsing and semantic analysis | Pending |
@@ -110,7 +110,7 @@ Suggested Phase 1 commit — `feat: initialize TechGitEasy and verify browser wo
 Explicit scope was the brand, reusable UI library and development-only review surface, starting at `ee0114e`. The existing worker, parser, fixtures and Phase 1 tests are unchanged.
 
 - [x] **Phase 2A** — Brand identity and reusable design system
-- [ ] **Phase 2B** — Public landing page and interactive hero experience
+- [x] **Phase 2B** — Public landing page and interactive hero experience
 - [ ] **Phase 2C** — Application workspace and navigation
 - [ ] **Phase 2D** — Repository dashboard and import interface
 - [ ] **Phase 2E** — Architecture graph and code explorer interface
@@ -134,6 +134,33 @@ Explicit scope was the brand, reusable UI library and development-only review su
 
 Screenshots are local, ignored files under `playwright-report/`. Desktop and mobile views were visually inspected. This verification is limited to Chrome and the specified cases. Full assistive technology and cross-browser validation remain open. The graph has no analysis engine and the preview makes no persistent changes beyond the theme. No deployment, commit or push.
 
-**Next action.** Wait for explicit authorization for Phase 2B. Its design prerequisites are ready. The full Phase 2 acceptance criteria remain open through Phase 2H.
+**Phase 2A handoff.** The design prerequisites for Phase 2B were ready. The full Phase 2 acceptance criteria remain open through Phase 2H.
 
 Suggested commit — `feat(ui): establish TechGitEasy brand and reusable design system`
+
+## Phase 2B record · 2026-12-23
+
+Started at `7ccaaf7`. The authorized public landing page and interactive sample are complete. Phase 2 remains open. No packages were added.
+
+### Implementation and evidence
+
+- Replaced `src/app/page.tsx` with a server-rendered home, metadata and anchored content. Added `landing.css`, `map.css` and `examples.css` under `src/app`. Updated the loading message, phase label, development showcase link and sandbox tests. Preserved the Phase 1 worker at `src/app/sandbox/page.tsx`. No worker, parser or transport changes.
+- Added [landing components](../src/components/landing) for sticky navigation, the keyboard and touch graph, list and evidence, file and tab controls, capability examples, rounding simulation, sample questions, workflow, privacy, support, FAQ and footer. Extended [CodeBlock](../src/components/ui/developer.tsx) with optional one-based highlighting.
+- The [projection](../src/components/landing/sample.ts) uses ten PaperTrade A vertices, eight resolved relationships and one inferred fetch. From `calculatePortfolioValue()`, traversal finds two direct consumers, three indirect, one additional inferred UI link and two tests among the consumers. The simulation isolates rounding. It does not run tests or compare the entire A and B snapshots. See [decisions](DECISIONS.md) and [design details](DESIGN_SYSTEM.md).
+- Added [traversal tests](../tests/unit/traversal.test.ts) and [browser tests](../tests/e2e/landing.spec.ts). Updated `tests/e2e/demo.spec.ts` and `tests/integration/home.test.tsx` for the new parser route. Updated the [README](../README.md) and [roadmap](ROADMAP.md).
+
+| Phase 2B checks | Verified result |
+|---|---|
+| `npm run lint`, `npm run typecheck`, `npm run format:check` | Passed |
+| `npm run test` | 24 passed in seven files, including cycles, alternate seeds, inferred paths and related tests |
+| `npm run build` | Passed. Static home and sandbox. The 3,462,275-byte compiler chunk was absent from the pre-rendered home HTML. |
+| `PLAYWRIGHT_CHANNEL=chrome` and `npm run test:e2e` | 11 development tests passed, including the component showcase and existing worker checks |
+| Same with `E2E_PRODUCTION=1` | Nine production tests passed, including the worker and development-only route isolation |
+
+Chrome checked widths 375, 390, 768, 1024, 1280, 1440 and 1920 px. No horizontal page overflow or overlapping hero nodes were detected at those widths. Checks covered both themes, header navigation, graph selection, reset, touch, keyboard, four preview tabs, six capabilities, rounding, citations, nine FAQ disclosures, motion settling and reduced motion. No landing-page console errors, hydration problems, off-origin requests or worker launches were observed. Local screenshots under `playwright-report/` include `full-1440.png` and `full-375.png`. Visual review led to a local loading boundary, more compact desktop spacing and moving the selected calculation to the top of the phone graph.
+
+**Limitations.** Verification used local Chrome with emulated mobile viewports. Other engines, physical devices, assistive technology and hosted performance remain unverified. GitHub actions were omitted after a signed-out 404. Repository imports, the full analyzer and live AI remain future work. No deployment, commit or push.
+
+**Next action.** Wait for explicit authorization for Phase 2C, application workspace and navigation.
+
+Suggested commit — `feat(landing): build interactive PaperTrade graph and guided product previews`

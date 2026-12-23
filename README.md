@@ -4,15 +4,15 @@
 
 B.Tech capstone · Rajvardhan Dewasi · [Original specification](TechGitEasy_Specification.md)
 
-> **Phase 2A complete · brand and reusable design system.** Phase 2B through 2H are pending. The local Next.js application runs a two-file TypeScript demonstration in a browser worker. Repository import, the full explorer, accounts and AI are planned. No deployment has been made.
+> **Phase 2B complete · public landing page and interactive sample graph.** Phase 2C through 2H are pending. The local Next.js application runs a two-file TypeScript demonstration in a browser worker. Repository import, the full explorer, accounts and AI are planned. No deployment has been made.
 
 ## Review the design system
 
-After starting development, open [the local component showcase](http://localhost:3000/design-system) or choose **Design system** on the demo. Search with Ctrl/Cmd+K. Try the theme controls, copy a token and inspect the example graph labels. Theme choice persists on this browser. The showcase returns 404 in production.
+After starting development, open [the local component showcase](http://localhost:3000/design-system) or choose **Design system** in the home page footer. Search with Ctrl/Cmd+K. Try the theme controls, copy a token and inspect the example graph labels. Theme choice persists on this browser. The showcase returns 404 in production.
 
 **Understand your codebase. Before you change it.**
 
-Explore repository architecture, trace dependencies and understand the impact of every code change. This describes the intended product. Today's working examples are the UI library and the worker sandbox.
+Explore repository architecture, trace dependencies and understand the impact of every code change. This describes the intended product. Explore the sample below to see the evidence behind a proposed change.
 
 ## Run the demo
 
@@ -23,7 +23,11 @@ npm ci
 npm run dev
 ```
 
-Open [localhost:3000](http://localhost:3000) and choose **Run analysis**. The worker reads `portfolio.ts` and `summary.ts` as text. It finds the exported `positionValue` function and the import from `./portfolio`. Both sites are on line 1. The theme switch, cancel while running and rerun controls work locally. The sample is a small compatibility check separate from the planned PaperTrade evaluation.
+Open [the home page](http://localhost:3000). Select a graph node or use **List**, then expand the summary. **Explore Demo** opens a four-view preview of PaperTrade. Try [the rounding edit](http://localhost:3000/#impact) or select a [sample question](http://localhost:3000/#assistant) and follow a citation.
+
+The demo uses [ten hand-authored components](src/components/landing/sample.ts) from the [reference fixture](docs/REFERENCE_FIXTURE.md). The browser traces incoming dependencies, lists inferred links separately and identifies relevant sample tests. All source excerpts are inert. The conversation uses prewritten answers. No account, API key, repository download or AI call is involved.
+
+For the separate parser demonstration, open [the worker sandbox](http://localhost:3000/sandbox) and choose **Run analysis**. The worker reads `portfolio.ts` and `summary.ts` as text. It finds the exported `positionValue` function and the import from `./portfolio`. Both sites are on line 1. The theme switch, cancel while running and rerun controls work locally. The sample is a small compatibility check separate from the planned PaperTrade evaluation.
 
 | npm script | Purpose |
 |---|---|
@@ -77,4 +81,4 @@ The target is ₹0 for personal, non-commercial use within free allowances. A vi
 | 14 | Optional extensions reviewed separately |
 | 15–17 | Evaluation, authorized deployment and academic defense |
 
-Start with [progress](docs/PROGRESS.md), the [roadmap](docs/ROADMAP.md) and [working instructions](AGENTS.md). See the [product requirements](docs/PRD.md) for acceptance criteria, [design system](docs/DESIGN_SYSTEM.md) for interaction patterns and [architecture](docs/ARCHITECTURE.md) for data flow. The [data model](docs/DATABASE.md), [contracts](docs/API.md) and [algorithms](docs/ALGORITHMS.md) define proposed interfaces. Phase 2B is the planned public landing page, pending explicit authorization.
+Start with [progress](docs/PROGRESS.md), the [roadmap](docs/ROADMAP.md) and [working instructions](AGENTS.md). See the [product requirements](docs/PRD.md) for acceptance criteria, [design system](docs/DESIGN_SYSTEM.md) for interaction patterns and [architecture](docs/ARCHITECTURE.md) for data flow. The [data model](docs/DATABASE.md), [contracts](docs/API.md) and [algorithms](docs/ALGORITHMS.md) define proposed interfaces. Phase 2C covers workspace navigation and awaits explicit authorization.

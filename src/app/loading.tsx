@@ -1,7 +1,7 @@
 export default function Loading() {
   return (
     <main className="frame">
-      <p role="status">Loading the analysis demo…</p>
+      <p role="status">Loading TechGitEasy…</p>
     </main>
   );
 }

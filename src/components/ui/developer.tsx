@@ -84,7 +84,17 @@ export function SourceLink({ file, line, href }: { file: string; line: number; h
     </a>
   );
 }
-export function CodeBlock({ code, file, id }: { code: string; file: string; id?: string }) {
+export function CodeBlock({
+  code,
+  file,
+  id,
+  highlightLine,
+}: {
+  code: string;
+  file: string;
+  id?: string;
+  highlightLine?: number;
+}) {
   return (
     <figure className="code-block" id={id}>
       <figcaption className="flex justify-between items-center px-4 py-1 border-b border-border">
@@ -95,7 +105,21 @@ export function CodeBlock({ code, file, id }: { code: string; file: string; id?:
         <CopyButton label="Copy source" value={code} />
       </figcaption>
       <pre className="type-code overflow-auto p-4" tabIndex={0} aria-label={file}>
-        <code>{code}</code>
+        <code>
+          {highlightLine
+            ? code.split("\n").map((line, i) => (
+                <span
+                  key={i}
+                  className={
+                    i + 1 === highlightLine ? "bg-[var(--chip)] text-primary" : undefined
+                  }
+                >
+                  {i > 0 && "\n"}
+                  {line}
+                </span>
+              ))
+            : code}
+        </code>
       </pre>
     </figure>
   );

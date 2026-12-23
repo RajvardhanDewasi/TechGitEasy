@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import Home from "@/app/page";
+import Home from "@/app/sandbox/page";
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();

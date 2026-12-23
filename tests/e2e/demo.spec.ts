@@ -17,7 +17,7 @@ test("runs the two-file analysis in a dedicated browser worker", async ({
     if (/^https?:/.test(request.url()) && new URL(request.url()).origin !== baseURL)
       external.push(request.url());
   });
-  await page.goto("/");
+  await page.goto("/sandbox");
   await expect(page.getByRole("heading", { name: "Analysis sandbox" })).toBeVisible();
   const run = page.getByRole("button", { name: "Run analysis" });
   await expect(run).toBeVisible();
