@@ -1,13 +1,13 @@
 # Project progress
 
-**Current phase · Phase 0 completed, 2026-12-23.** No implementation phase is active. Phase 1 is ready for explicit instruction. This is a documentation checkpoint. No package setup, application, environment credentials, service configuration, deployment or product measurements exist.
+**Current phase · Phase 1 completed, 2026-12-23.** Phase 2 awaits explicit instruction. The local worker demonstration is operational. No external integrations or deployment are configured.
 
 ## Phase register
 
 | Phase | Outcome | Status |
 |---|---|---|
 | 0 | Planning and architecture | Complete |
-| 1 | Project initialization and technical foundation | Pending explicit instruction |
+| 1 | Project initialization and technical foundation | Complete |
 | 2 | UI/UX and design system | Pending |
 | 3 | Local storage, authentication and database | Pending |
 | 4 | Repository ingestion | Pending |
@@ -73,10 +73,34 @@ The scope of these checks is planning material only. Do not treat paper expectat
 
 **No technical blocker identified for starting local Phase 1 after approval.** Hosted or live integrations remain unverified. No deadline is assumed.
 
-## Next recommended action
+## Phase 0 handoff
 
 Wait for explicit Phase 1 instruction. Then reread the required documents, check current stable compatibility and initialize the smallest npm foundation in place. The first technical proof is a production browser worker parsing two linked files without secrets. Do not begin UI product features in that phase.
 
 Suggested Phase 0 commit — `docs: establish TechGitEasy architecture, roadmap and reference fixture`
 
-For the next entry record phase, date, authorization, changed files, completed and pending tasks, decisions, actual commands and results, unresolved risks, acceptance verdict, suggested commit and next action.
+## Phase 1 record · 2026-12-23
+
+Explicitly authorized initialization and local browser proof only, starting at `0cf81fb`. Preserved the specification, instructions and Phase 0 records. Added the npm project and lockfile at the root with strict TypeScript, App Router, Tailwind, shadcn configuration, lint, format and test infrastructure. Added `.env.example` and ignore rules. No secrets required.
+
+- [x] Verify existing Phase 0 files, links, Git state and Node compatibility.
+- [x] Provide responsive light and dark foundations, local theme switch, sample viewer, loading, error and 404 states.
+- [x] Use a dedicated worker for real TypeScript parsing. Verify `summary.ts` line 1 imports `positionValue` from `portfolio.ts` line 1. Terminate on completion or cancel.
+- [x] Verify local production and development behavior. No deployment or Phase 2 work.
+
+[README](../README.md) covers setup and scripts. [Architecture](ARCHITECTURE.md) maps the files under src and tests. [Decisions](DECISIONS.md) records versions and trade-offs. Updated [testing](TESTING.md), [deployment](DEPLOYMENT.md) and [roadmap](ROADMAP.md) for this checkpoint.
+
+| Verification | Observed result |
+|---|---|
+| `npm ci --no-audit --no-fund` and `npm ls --all` | Clean install and tree check exited 0. No incompatible ESLint peers. npm reports a deprecated transitive whatwg-encoding package and marks two optional Sharp WASM-related packages extraneous on this Windows install. |
+| `npm run lint`, `npm run typecheck`, `npm run format:check` | Passed after correcting a constant test expression. |
+| `npm run test` | 13 passed across four files. |
+| `npm run build` | Production build passed. Worker and compiler chunks separate from initial HTML. |
+| `npm run test:e2e` | Two passed in development and two in production using installed Chrome. Initial sandbox run stalled during cleanup. Normal Windows process access allowed both complete runs. No demo console errors or hydration warnings observed. |
+| Environment and Git | Checked ignore behavior for local environment files and the tracked-template exception. No credentials added. The Next.js generated agent blocks were disabled and the original instructions preserved. |
+
+**Limitations.** Two fixed root-level files and a narrow named import match. No general semantic resolver, ingestion or persistence. The compiler download is deferred and still sizable. Other browsers, large inputs, live services and hosted assets are unverified. The Phase 0 risks above remain historical context.
+
+**Next action.** Wait for explicit Phase 2 authorization. The production shell prerequisite is met. Recheck the design and roadmap before starting accessible sample navigation, responsive panels and the full design system. No technical blocker identified for local Phase 2.
+
+Suggested Phase 1 commit — `feat: initialize TechGitEasy and verify browser worker analysis`

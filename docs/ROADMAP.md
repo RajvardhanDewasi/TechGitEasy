@@ -33,8 +33,8 @@ Prove a browser worker can analyze linked code in a production build.
 | Testing | Clean install, lint, typecheck, unit test and production build. Serve locally, verify real worker chunk, parse two fixtures and resolve the import without secrets. Seek separate authorization for the early Vercel preview. |
 | Acceptance | Production UI receives the correct two-file result with no Node filesystem or secrets in the worker. Record preview evidence or pending authorization. |
 
-- [ ] Verify production worker round trip
-- [ ] Document exact versions and commands
+- [x] Verify production worker round trip
+- [x] Document exact versions and commands
 
 ## Phase 2 · UI/UX and design system
 

@@ -1,6 +1,28 @@
 # Verification and research protocol
 
-**Planned tests, no product measurements.** The first expected results are [manual labels](REFERENCE_FIXTURE.md). Maintain the answer key independently of analyzer output. Phase 0 verifies documents only. Record actual outcomes in [progress](PROGRESS.md).
+## Phase 1 · verified local checks
+
+After `npm ci` use `npm run lint`, `npm run typecheck`, `npm run format:check`, `npm run test` and `npm run build`. Vitest runs unit and jsdom integration tests once. Use `npm run test:watch` during editing. Prettier leaves the original Markdown and generated outputs alone.
+
+For Playwright install its Chromium browser once with `npx playwright install chromium`, or use an existing Chrome installation through the channel setting below. The latter was used on Windows. The test runner starts and stops Next on loopback ports 3210 (development) and 3211 (production). Keep those ports available and stop other Next development servers in this checkout.
+
+```powershell
+$env:PLAYWRIGHT_CHANNEL = "chrome"
+$env:E2E_PRODUCTION = "0"
+npm run test:e2e
+npm run build
+$env:E2E_PRODUCTION = "1"
+npm run test:e2e
+Remove-Item Env:E2E_PRODUCTION, Env:PLAYWRIGHT_CHANNEL
+```
+
+On 2026-12-23 all 13 Vitest checks passed across four files. They cover configuration, conditional classes, altered syntax and line numbers, aliases, malformed or unsupported input, message validation, error privacy, rendering, failed startup, cancellation and stale replies. Chrome passed two Playwright cases in each mode. The checks watch for browser errors and hydration warnings on the demo, verify no worker before the click, observe a new worker per run, inspect returned source sites, switch themes, check a 390 px viewport and verify the 404. The observed page made no off-origin requests during the demo test.
+
+Cancellation timing is simulated in the component suite. This run does not establish large-input performance, full accessibility, cross-browser support or deployment behavior. Screenshots under `test-results/` are local artifacts.
+
+## Future evaluation
+
+**Planned tests, no full repository measurements.** The first expected results are [manual labels](REFERENCE_FIXTURE.md). Maintain the answer key independently of analyzer output. Phase 0 verifies documents only. Record actual outcomes in [progress](PROGRESS.md).
 
 ## Test layers
 

@@ -2,6 +2,12 @@
 
 Planning review · 2026-12-23. **No deployment, provider account setup, keys, quotas or live usage were tested.** Recheck this evidence at adoption and before release. ₹0 is a target conditional on eligibility, actual traffic and staying inside current allowances.
 
+## Phase 1 local production check
+
+On 2026-12-23 the local Next.js 16.5.3 production build succeeded on Node 24.14.1 with no credentials. Playwright started `next start` and exercised the actual worker in Chrome. The [test guide](TESTING.md) gives the exact commands. Hosted preview and production deployment were explicitly excluded from this phase. Vercel asset paths and cloud limits remain unverified.
+
+The [environment template](../.env.example) documents empty placeholders only. No integration is read or activated by Phase 1. Changing `AI_ENABLED` cannot enable a service. `.env*` is ignored except for `.env.example`. Keep all future secrets server-side and out of version control. No remote fonts or provider requests are required at runtime.
+
 ## Release profiles
 
 | Profile | Required configuration | What should work |

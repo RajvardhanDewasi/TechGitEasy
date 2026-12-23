@@ -4,6 +4,23 @@ Planning review · 2026-12-23 · [Primary specification](../TechGitEasy_Specific
 
 “Adopt” establishes a design direction. “Conditional” requires a later check. None of these entries asserts an installed version or a passing integration. Record superseding decisions with date, reason, alternatives, consequences and affected tests. Recheck official documentation and actual release manifests at adoption.
 
+## Phase 1 adoption · 2026-12-23
+
+The lockfile was installed with npm 11.11.0 on Node 24.14.1. These are the direct versions used for verification. The [npm registry](https://registry.npmjs.org/) manifests and installed package metadata provided engine, peer and license information in addition to the upstream sources below.
+
+| Area | Installed versions |
+|---|---|
+| App | Next.js 16.5.3, React and React DOM 19.3.1, TypeScript 6.0.3 |
+| UI | Tailwind CSS and @tailwindcss/postcss 4.3.5, PostCSS 8.5.35, shadcn 4.24.1, tw-animate-css 1.5.0, lucide-react 1.96.0, motion 15.0.3, clsx 2.1.1, tailwind-merge 3.7.3 |
+| Checks | ESLint 10.17.0, @eslint/js 10.0.1, @next/eslint-plugin-next 16.5.3, eslint-plugin-react-hooks 7.1.1, typescript-eslint 8.77.0, eslint-config-prettier 10.2.0, Prettier 3.10.3 |
+| Testing | Vitest 5.1.2, jsdom 26.1.0, @testing-library/react 16.3.3, @testing-library/dom 10.4.2, @playwright/test 1.66.1 |
+| Types | @types/node 24.19.5, @types/react 19.3.4, @types/react-dom 19.3.0 |
+
+- **ADR-13 · Adopt.** Strict TypeScript 6.0.3 supplies both the embedded JS compiler API and type checking. Use Next's default Turbopack. The compiler is isolated in the on-demand worker. The production compiler chunk measured about 3.46 MB uncompressed in this build. The first run bears this cost. Measure cold startup again when the parser grows.
+- **ADR-14 · Adopt.** Use [Next's plugin directly](https://nextjs.org/docs/app/api-reference/config/eslint) with its recommended and Core Web Vitals rules, typescript-eslint, React Hooks and Prettier. The combined preset pulled React, import and JSX accessibility plugins whose peer ranges excluded ESLint 10. ESLint 9 is deprecated. The direct configuration avoids forcing incompatible peers. Those extra preset plugins are absent. Continue manual accessibility checks.
+- **ADR-15 · Adopt.** Use [manual shadcn setup](https://ui.shadcn.com/docs/installation/manual), Tailwind tokens and a local button. No remote fonts or registry requests at runtime. Use jsdom 26.1.0 for component tests because the current jsdom 31 line requires a newer Node 24 patch than this workstation. Chrome supplies the real worker check. Core UI dependencies were brought forward from Phase 2 by explicit Phase 1 instructions.
+- **ADR-16 · Adopt.** Disable Next's automatic agent rule and upgrade blocks to preserve project-owned instructions. No experimental runtime feature is enabled. Revisit version-specific options during framework upgrades.
+
 ## Decisions
 
 | ID and state | Decision and rationale | Alternative considered | Cost, risk and check |
@@ -39,7 +56,7 @@ Planning sources point to official documentation or upstream repositories. The l
 
 ### Outstanding decisions
 
-1. Phase 1 must choose exact stable pins and bundler settings based on the production worker proof. No working version matrix is asserted yet.
+1. Phase 1 resolved local bundler and version compatibility above. Hosted worker asset checks remain deferred.
 2. Phase 3 must validate auth adapter maintenance, database driver transactions, token retention, privacy text and region. A beta-only path does not satisfy the stable-release constraint.
 3. Phase 4 must benchmark archive/time limits and choose a reader after negative tests. Phases 5–6 must record which framework patterns are supported.
 4. Phase 10 must establish whether any deployment audience is eligible and which unbilled model, if any, has a verifiable quota and safe local token bound. Keep the unrestricted demo AI-free.

@@ -4,7 +4,30 @@
 
 B.Tech capstone · Rajvardhan Dewasi · [Original specification](TechGitEasy_Specification.md)
 
-> **Phase 0 complete · planning only.** This repository contains the requirements, design and hand-labeled examples. No application, installed dependencies, runnable demo, measured results or deployment exists yet. Phase 1 awaits explicit approval.
+> **Phase 1 complete · technical foundation.** The local Next.js application runs a two-file TypeScript demonstration in a browser worker. Repository import, the full explorer, accounts and AI are planned. No deployment has been made.
+
+## Run the demo
+
+Use Node.js 24.x and npm in the repository root. Verified on Windows with Node 24.14.1 and npm 11.11.0. No environment file or external account is required.
+
+```powershell
+npm ci
+npm run dev
+```
+
+Open [localhost:3000](http://localhost:3000) and choose **Run analysis**. The worker reads `portfolio.ts` and `summary.ts` as text. It finds the exported `positionValue` function and the import from `./portfolio`. Both sites are on line 1. The theme switch, cancel while running and rerun controls work locally. The sample is a small compatibility check separate from the planned PaperTrade evaluation.
+
+| npm script | Purpose |
+|---|---|
+| `npm run dev` | Start local development with Turbopack |
+| `npm run build` / `npm run start` | Build then serve the production application locally |
+| `npm run lint` / `npm run lint:fix` | Check ESLint rules or apply supported fixes |
+| `npm run typecheck` | Generate route types and run strict TypeScript checks |
+| `npm run format` / `npm run format:check` | Write or verify Prettier formatting for implementation files |
+| `npm run test` / `npm run test:watch` | Run Vitest once or watch for changes |
+| `npm run test:e2e` | Run Playwright against a managed local server. See [browser setup](docs/TESTING.md). |
+
+See [installed versions](docs/DECISIONS.md), [directory guide](docs/ARCHITECTURE.md) and [environment template](.env.example). Use `npm ci` for a fresh checkout. Keep any future local secrets in an ignored `.env.local`.
 
 ## Three questions before changing code
 
@@ -46,4 +69,4 @@ The target is ₹0 for personal, non-commercial use within free allowances. A vi
 | 14 | Optional extensions reviewed separately |
 | 15–17 | Evaluation, authorized deployment and academic defense |
 
-Start with [progress](docs/PROGRESS.md), the [roadmap](docs/ROADMAP.md) and [working instructions](AGENTS.md). See the [product requirements](docs/PRD.md) for acceptance criteria, [design system](docs/DESIGN_SYSTEM.md) for interaction patterns and [architecture](docs/ARCHITECTURE.md) for data flow. The [data model](docs/DATABASE.md), [contracts](docs/API.md) and [algorithms](docs/ALGORITHMS.md) define proposed interfaces. There are no setup commands until initialization.
+Start with [progress](docs/PROGRESS.md), the [roadmap](docs/ROADMAP.md) and [working instructions](AGENTS.md). See the [product requirements](docs/PRD.md) for acceptance criteria, [design system](docs/DESIGN_SYSTEM.md) for interaction patterns and [architecture](docs/ARCHITECTURE.md) for data flow. The [data model](docs/DATABASE.md), [contracts](docs/API.md) and [algorithms](docs/ALGORITHMS.md) define proposed interfaces. The next authorized phase will cover UI/UX.

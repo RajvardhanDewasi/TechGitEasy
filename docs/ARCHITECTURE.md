@@ -1,5 +1,24 @@
 # System architecture
 
+## Implemented in Phase 1
+
+The home route renders a static shell with a client-side worker control and a theme switch. A click creates a named module worker using a bundler-resolved URL. TypeScript is imported only inside the worker's dependency tree. The initial HTML contains no reference to the emitted compiler chunk. No cloud calls, durable storage or imported user code are involved.
+
+| Location | Implemented responsibility |
+|---|---|
+| [src/app](../src/app) | App Router, metadata, responsive viewport, theme and status tokens, loading, error and missing-page states |
+| [src/components](../src/components) | Sample display, worker lifecycle and results, theme switch and a local button using shadcn conventions |
+| [src/config](../src/config) and [src/lib](../src/lib) | Version, feature defaults, future limits and class merging |
+| [src/analysis](../src/analysis) | Two fixed source strings, result type and React-independent TypeScript parser |
+| [src/workers](../src/workers) | Worker entry point, typed request/reply validation and safe error codes |
+| [tests](../tests) | Unit, integration and Playwright browser checks |
+
+The Phase 1 protocol uses one `ANALYZE` command with a positive job ID and two bounded files. `RESULT` contains declaration and import evidence. `ERROR` carries a safe category. Job zero is reserved for an invalid envelope without a usable ID. The browser terminates on cancellation, completion, failure or unmount and rejects late replies. Snapshot and progress messages in [the proposed API](API.md) belong to future phases.
+
+The parser reads syntax trees and syntax diagnostics using a two-file in-memory host with no default library, module loading, execution or output. It matches one relative named value import in the second file to a top-level exported function in the first. This deliberately narrow rule supports renamed imports. It does not resolve packages, re-exports, scopes or runtime calls. The release design below remains planned.
+
+## Proposed application
+
 **Proposed design.** The browser owns the analysis. A small, optional server authenticates users and protects shared resources. The minimal deployment serves the app and a versioned public sample. A visitor can trace callers, compare versions and produce reports without an account.
 
 ## Trust boundaries and data flow
