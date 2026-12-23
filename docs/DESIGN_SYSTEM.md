@@ -1,6 +1,6 @@
 # Design system · identity and evidence
 
-**Phases 2A and 2B implemented.** Run `npm run dev`, then open the [development showcase](http://localhost:3000/design-system). Choose a section, search with Ctrl/Cmd+K, or use the compact menu on small screens. The route and its homepage link are development-only. Static graph examples and all sample states are for design review. The [public home](http://localhost:3000) uses the same components and tokens. The workspace remains future work.
+**Phases 2A, 2B and 2C implemented.** Run `npm run dev`, then open the [development showcase](http://localhost:3000/design-system). Choose a section, search with Ctrl/Cmd+K, or use the compact menu on small screens. The route and its homepage link are development-only. Static graph examples and all sample states are for design review. The [public home](http://localhost:3000) uses the same components and tokens. The [guest workspace](http://localhost:3000/workspace) uses a separate, compact shell.
 
 ## Identity
 
@@ -17,7 +17,7 @@ The downloadable [mark](../public/brand/mark.svg), [horizontal lockup](../public
 ### Two complementary experiences
 
 - The public site pairs a concise headline with a live sample graph. Preserve broad spacing around the graph and keep the action and current selection visible.
-- The application should prioritize legibility, keyboard movement and stable panel positions. Keep decorative treatments out of the code and evidence surfaces. Use compact rows, clear hierarchy and expandable details. The current sandbox stays separate from the future workspace.
+- The application should prioritize legibility, keyboard movement and stable panel positions. Keep decorative treatments out of the code and evidence surfaces. Use compact rows, clear hierarchy and expandable details. The current sandbox stays separate from the workspace.
 - Design study included [Linear](https://linear.app/), [Vercel](https://vercel.com/), [Raycast](https://www.raycast.com/) and [Cursor](https://cursor.com/) for product storytelling and keyboard access. See [GitHub Primer](https://primer.style/product/), [VS Code](https://code.visualstudio.com/docs/getstarted/userinterface) and [React Flow accessibility](https://reactflow.dev/learn/advanced-use/accessibility) for workspace conventions. The logo, grid treatment and preview composition are original.
 
 ## Public landing page · Phase 2B
@@ -30,7 +30,7 @@ The downloadable [mark](../public/brand/mark.svg), [horizontal lockup](../public
 
 ## Color and typography
 
-[Global tokens](../src/app/globals.css) feed Tailwind's inline theme and [component styles](../src/app/ui.css). Dark is the default even on light devices. Light and system are explicit preferences. Only the theme selection persists under `techgiteasy-theme`. System follows changes to the OS preference. The early theme script sets the HTML attribute before the application hydrates.
+[Global tokens](../src/app/globals.css) feed Tailwind's inline theme and [component styles](../src/app/ui.css). Dark is the default even on light devices. Light and system are explicit preferences. The theme selection persists under `techgiteasy-theme`. The workspace also remembers the sidebar width under `techgiteasy-sidebar`. System follows changes to the OS preference. The early theme script sets the HTML attribute before the application hydrates.
 
 | Role | Dark | Light |
 |---|---|---|
@@ -78,6 +78,24 @@ Show imports with a continuous arrow, calls with dots, requests with broad dashe
 
 Use the shared ease curve and 120 ms for presses, tooltip fades, dropdown rises and selection, 180 ms for fades, dialog scale, tabs and theme colors, 240 ms for panel entry, and a 400 ms replayable fade and rise. Skeleton entry fades once. Rotation indicates pending work only. Reduced motion removes CSS animation and transitions, and blocks the Motion replay. Keep first render independent of device motion preferences.
 
+## Guest workspace · Phase 2C
+
+- The header action on the public site opens the workspace. The hero action still opens the in-page demo. The workspace logo and guest menu lead home.
+- The [workspace layout](../src/app/workspace/workspace.css) uses a 56 px bar and a 248 px sidebar that collapses to a 64 px icon rail. The rail exposes tooltips and accessible labels. The navigation list scrolls independently, keeping Settings, Help and Guest Mode accessible. Emerald and `aria-current` mark the current destination.
+- At 701–1023 px, the rail is the default unless the user chose another width. At 700 px and below, a left drawer replaces the persistent sidebar. The header keeps the current location, command trigger and guest menu. Theme controls are also in the drawer and Settings. Long source lines scroll inside the code block.
+- Global navigation remains available to every guest. Selecting a repository tool without a repository opens a chooser. A selected sample exposes the branch and the repository name. Previews identify the demo and explain future functionality without displaying synthetic results.
+- The [controls](../src/features/workspace/controls.tsx) reuse the Phase 2A dialog, sheet, badges and shortcut keys. The shared command component supports groups, icons, aliases, shortcut hints and empty results. Commands search available actions only. The guest menu offers appearance settings, keyboard help and a return to the home page.
+
+| Input | Action |
+|---|---|
+| Ctrl/Cmd+K | Open the command palette |
+| Ctrl/Cmd+B | Toggle the sidebar or open the mobile drawer |
+| ? | Open the keyboard guide |
+| Escape | Dismiss the active overlay |
+| Up, Down and Enter | Move through and run matching commands |
+
+Keep global shortcuts out of text fields, editors, menus and active dialogs. Restore focus when an overlay closes. Respect reduced motion for sidebar, tooltip, drawer, menu and dialog transitions.
+
 ## Planned workspace behavior
 
 The following guidance is for subsequent phases. It describes product goals beyond the component preview.
@@ -86,7 +104,7 @@ The following guidance is for subsequent phases. It describes product goals beyo
 
 | Surface | What belongs there |
 |---|---|
-| Public home | **Explore Demo** opens the PaperTrade preview. Anchors reach features, workflow, architecture and FAQ. Include only implemented destinations. |
+| Public home | **Open Workspace** enters Guest Mode. **Explore Demo** opens the PaperTrade preview. Anchors reach features, workflow, architecture and FAQ. Include only implemented destinations. |
 | Dashboard | Recent local saves, optional cloud summaries marked “Reimport required”, sample and import entry. No decorative statistics. |
 | Import | One view for sample, local ZIP and public GitHub. Show destinations, limits, cancel and exclusions before analysis. |
 | Repository workspace | Overview, Explore, Impact, Tests, Quality, Assistant and Reports. Explore switches between architecture, directory, dependencies, functions, API and source. Documentation generation lives in Reports. |

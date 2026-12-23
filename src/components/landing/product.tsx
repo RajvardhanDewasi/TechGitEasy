@@ -1,3 +1,4 @@
+import { paperTrade } from "@/config/sample";
 import { useState } from "react";
 import { Tabs } from "radix-ui";
 import { Network, Waypoints, Radio, CodeXml, FolderOpen, ArrowRight } from "lucide-react";
@@ -19,7 +20,7 @@ export default function ProductPreview() {
       <div className="demo-tools">
         <div>
           <FolderOpen size={17} />
-          PaperTrade <BranchBadge name="main" />
+          {paperTrade.name} <BranchBadge name={paperTrade.branch} />
         </div>
         <Tabs.List aria-label="Demo view">
           {modes.map(([name, Icon]) => (

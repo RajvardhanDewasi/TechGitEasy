@@ -4,7 +4,7 @@
 
 B.Tech capstone · Rajvardhan Dewasi · [Original specification](TechGitEasy_Specification.md)
 
-> **Phase 2B complete · public landing page and interactive sample graph.** Phase 2C through 2H are pending. The local Next.js application runs a two-file TypeScript demonstration in a browser worker. Repository import, the full explorer, accounts and AI are planned. No deployment has been made.
+> **Phase 2C complete · guest workspace and navigation.** Phase 2D through 2H are pending. The local Next.js application runs a two-file TypeScript demonstration in a browser worker. Repository import, the full explorer, accounts and AI are planned. No deployment has been made.
 
 ## Review the design system
 
@@ -28,6 +28,14 @@ Open [the home page](http://localhost:3000). Select a graph node or use **List**
 The demo uses [ten hand-authored components](src/components/landing/sample.ts) from the [reference fixture](docs/REFERENCE_FIXTURE.md). The browser traces incoming dependencies, lists inferred links separately and identifies relevant sample tests. All source excerpts are inert. The conversation uses prewritten answers. No account, API key, repository download or AI call is involved.
 
 For the separate parser demonstration, open [the worker sandbox](http://localhost:3000/sandbox) and choose **Run analysis**. The worker reads `portfolio.ts` and `summary.ts` as text. It finds the exported `positionValue` function and the import from `./portfolio`. Both sites are on line 1. The theme switch, cancel while running and rerun controls work locally. The sample is a small compatibility check separate from the planned PaperTrade evaluation.
+
+## Explore the workspace
+
+Choose **Open Workspace** in the public header or open [the dashboard](http://localhost:3000/workspace) in Guest Mode. Select [PaperTrade](http://localhost:3000/workspace/papertrade/overview) to browse the eleven repository previews. The URL identifies the sample and view, so reloading a nested link preserves the selection. Returning to the dashboard clears it. Import and analysis screens explain what is planned.
+
+Use **Ctrl/Cmd+K** to search commands, **↑/↓** and **Enter** to run one, **Ctrl/Cmd+B** to toggle navigation, **?** for help and **Escape** to close an overlay. The browser remembers the theme and sidebar preference. The workspace stores no repository data.
+
+## Development commands
 
 | npm script | Purpose |
 |---|---|
@@ -81,4 +89,4 @@ The target is ₹0 for personal, non-commercial use within free allowances. A vi
 | 14 | Optional extensions reviewed separately |
 | 15–17 | Evaluation, authorized deployment and academic defense |
 
-Start with [progress](docs/PROGRESS.md), the [roadmap](docs/ROADMAP.md) and [working instructions](AGENTS.md). See the [product requirements](docs/PRD.md) for acceptance criteria, [design system](docs/DESIGN_SYSTEM.md) for interaction patterns and [architecture](docs/ARCHITECTURE.md) for data flow. The [data model](docs/DATABASE.md), [contracts](docs/API.md) and [algorithms](docs/ALGORITHMS.md) define proposed interfaces. Phase 2C covers workspace navigation and awaits explicit authorization.
+Start with [progress](docs/PROGRESS.md), the [roadmap](docs/ROADMAP.md) and [working instructions](AGENTS.md). See the [product requirements](docs/PRD.md) for acceptance criteria, [design system](docs/DESIGN_SYSTEM.md) for interaction patterns and [architecture](docs/ARCHITECTURE.md) for data flow. The [data model](docs/DATABASE.md), [contracts](docs/API.md) and [algorithms](docs/ALGORITHMS.md) define proposed interfaces. Phase 2D covers the repository dashboard and import interface and awaits explicit authorization.

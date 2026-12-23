@@ -1,0 +1,218 @@
+"use client";
+import { useSyncExternalStore } from "react";
+import { DropdownMenu as Menu } from "radix-ui";
+import {
+  Check,
+  ChevronsUpDown,
+  FolderGit2,
+  Folders,
+  Import,
+  X,
+  UserRound,
+  MonitorCog,
+  Keyboard,
+  House,
+} from "lucide-react";
+import Link from "next/link";
+import { paperTrade } from "@/config/sample";
+import { Badge, Shortcut } from "@/components/ui/display";
+import { BranchBadge } from "@/components/ui/developer";
+import { Dialog } from "@/components/ui/interactive";
+import { globalPages, root, demoHref, type RepositoryContext, type View } from "./routes";
+
+const subscribe = () => () => {};
+export function Modifier({ letter }: { letter: string }) {
+  const mac = useSyncExternalStore(
+    subscribe,
+    () => /Mac|iPhone|iPad/.test(navigator.platform),
+    () => false,
+  );
+  return (
+    <Shortcut>
+      {mac ? "⌘" : "Ctrl"} {letter}
+    </Shortcut>
+  );
+}
+export function Shortcuts() {
+  return (
+    <dl className="ws-keys">
+      {[
+        ["Open command palette", "K"],
+        ["Toggle sidebar", "B"],
+        ["Keyboard shortcuts", "?"],
+        ["Dismiss overlay", "Esc"],
+      ].map(([name, key]) => (
+        <div key={name}>
+          <dt>{name}</dt>
+          <dd>
+            {key === "K" || key === "B" ? (
+              <Modifier letter={key} />
+            ) : (
+              <Shortcut>{key}</Shortcut>
+            )}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+export function HelpDialog({
+  open,
+  close,
+  restore,
+}: {
+  open: boolean;
+  close: () => void;
+  restore: (event: Event) => void;
+}) {
+  return (
+    <Dialog
+      title="Keyboard shortcuts"
+      description="Workspace shortcuts pause while you type."
+      open={open}
+      onOpenChange={close}
+      onCloseAutoFocus={restore}
+      className="ws-dialog"
+    >
+      <Shortcuts />
+      <p className="ws-note">
+        In the command palette, use ↑ and ↓ to move and Enter to choose a command.
+      </p>
+    </Dialog>
+  );
+}
+type SelectorProps = { context: RepositoryContext; close: () => void };
+export function RepositorySelector({ context, close }: SelectorProps) {
+  const selected = context.status === "demo";
+  return (
+    <Menu.Root>
+      <Menu.Trigger
+        className="ws-selector"
+        aria-label={
+          selected ? "Change repository, " + context.repository.name : "Select repository"
+        }
+        title={
+          selected
+            ? context.repository.name + " · " + context.repository.branch
+            : "Select repository"
+        }
+      >
+        <FolderGit2 size={17} />
+        <span className="ws-label">
+          {selected ? context.repository.name : "Select repository"}
+        </span>
+        {selected && <span className="ws-mini ws-label">Demo</span>}
+        <ChevronsUpDown className="ws-label" size={14} />
+      </Menu.Trigger>
+      <Menu.Portal>
+        <Menu.Content
+          className="floating menu-list ws-menu"
+          sideOffset={7}
+          align="start"
+          collisionPadding={12}
+        >
+          <Menu.Label>Repository context</Menu.Label>
+          <Menu.Item asChild onSelect={close}>
+            <Link href={demoHref()}>
+              <FolderGit2 size={17} />
+              <span>
+                {paperTrade.name}
+                <small>Demo · {paperTrade.branch}</small>
+              </span>
+              {selected && <Check size={16} />}
+            </Link>
+          </Menu.Item>
+          <Menu.Separator />
+          <Menu.Item asChild onSelect={close}>
+            <Link href={globalPages.repositories.href}>
+              <Folders size={16} />
+              Manage repositories
+            </Link>
+          </Menu.Item>
+          <Menu.Item asChild onSelect={close}>
+            <Link href={globalPages.import.href}>
+              <Import size={16} />
+              Import Repository
+            </Link>
+          </Menu.Item>
+          {selected && (
+            <Menu.Item asChild onSelect={close}>
+              <Link href={root}>
+                <X size={16} />
+                Clear selection
+              </Link>
+            </Menu.Item>
+          )}
+        </Menu.Content>
+      </Menu.Portal>
+    </Menu.Root>
+  );
+}
+export function RepositoryPrompt({
+  view,
+  close,
+  restore,
+}: {
+  view?: View;
+  close: () => void;
+  restore: (event: Event) => void;
+}) {
+  return (
+    <Dialog
+      open={!!view}
+      onOpenChange={close}
+      onCloseAutoFocus={restore}
+      title="Select a repository"
+      description={`Choose a repository to open ${view?.label ?? "this tool"}.`}
+      className="ws-dialog"
+    >
+      <Link href={demoHref(view?.id)} onClick={close} className="ws-pick">
+        <FolderGit2 size={18} />
+        {paperTrade.name}
+        <Badge tone="success">Demo</Badge>
+        <BranchBadge name={paperTrade.branch} />
+      </Link>
+      <Link className="ws-secondary-link" href={globalPages.repositories.href} onClick={close}>
+        Manage repositories
+      </Link>
+    </Dialog>
+  );
+}
+export function GuestProfile({ help }: { help: () => void }) {
+  return (
+    <Menu.Root>
+      <Menu.Trigger className="ws-avatar" aria-label="Guest Mode menu">
+        <UserRound size={17} />
+      </Menu.Trigger>
+      <Menu.Portal>
+        <Menu.Content
+          className="floating menu-list ws-menu"
+          align="end"
+          sideOffset={9}
+          collisionPadding={12}
+        >
+          <Menu.Label>
+            Guest Mode<small>No account connected</small>
+          </Menu.Label>
+          <Menu.Separator />
+          <Menu.Item asChild>
+            <Link href={globalPages.settings.href}>
+              <MonitorCog size={16} />
+              Appearance settings
+            </Link>
+          </Menu.Item>
+          <Menu.Item onSelect={() => requestAnimationFrame(help)}>
+            <Keyboard size={16} />
+            Keyboard shortcuts
+          </Menu.Item>
+          <Menu.Item asChild>
+            <Link href="/">
+              <House size={16} />
+              Return to home
+            </Link>
+          </Menu.Item>
+        </Menu.Content>
+      </Menu.Portal>
+    </Menu.Root>
+  );
+}

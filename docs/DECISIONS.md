@@ -41,6 +41,12 @@ Verified stable versions from the npm manifests against Next 16.5.3, React 19.3.
 - **ADR-20 · Adopt.** Ten labelled buttons and two fixed SVG layouts share the same directed [PaperTrade projection](../src/components/landing/sample.ts). A list exposes equivalent links. Fixed coordinates avoid a runtime layout dependency for this small, stable example. Changes to the example require checking both path tables, line references and label widths. The later graph-library decision remains open.
 - **ADR-21 · Adopt.** [Reverse breadth-first traversal](../src/components/landing/traversal.ts) records a shortest evidence path per consumer. Mark each vertex on discovery to handle repeated edges and cycles. Time and storage are O(V + E). Count tests as a subset of resolved consumers. Handle the one inferred fetch separately after the resolved pass. This matches the [fixture](REFERENCE_FIXTURE.md) without implementing a resolver, test ranking or coverage. The rounding edit isolates one proposed change. The example conversation opens inert, local source excerpts and requires no model or credentials.
 
+## Phase 2C adoption · 2026-12-23
+
+- **ADR-22 · Adopt.** Keep the guest shell in a nested App Router layout. A central route registry drives both the sidebar and command palette. Separate page components share a flexible main region. This avoids copying route lists into each page. Browser checks retain a reference to the shell across navigation.
+- **ADR-23 · Adopt.** Resolve the public demo from the URL. A second stored selection could disagree with browser history. Global pages clear context, unavailable IDs offer recovery and repository commands prompt for a sample when necessary. Only the reviewed sample slug can open demo content. Private source and repository names remain outside URLs.
+- **ADR-24 · Adopt.** Reuse the local Radix and cmdk controls and the existing theme provider. Store only `expanded` or `collapsed` in `techgiteasy-sidebar`, with a memory fallback if browser storage is unavailable. Responsive defaults apply until a preference is chosen. The mobile drawer never writes a desktop width. Guest Mode has no identity backend, import processing or external requests. No package was added.
+
 ## Decisions
 
 | ID and state | Decision and rationale | Alternative considered | Cost, risk and check |

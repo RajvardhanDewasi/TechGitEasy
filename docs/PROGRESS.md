@@ -1,6 +1,6 @@
 # Project progress
 
-**Current checkpoint · Phase 2B completed, 2026-12-23.** Phase 2 remains open. Phase 2C awaits explicit instruction. The public home and worker sandbox are operational locally. No external integrations or deployment are configured.
+**Current checkpoint · Phase 2C completed, 2026-12-23.** Phase 2 remains open. Phase 2D awaits explicit instruction. The public home, guest workspace and worker sandbox are operational locally. No external integrations or deployment are configured.
 
 ## Phase register
 
@@ -8,7 +8,7 @@
 |---|---|---|
 | 0 | Planning and architecture | Complete |
 | 1 | Project initialization and technical foundation | Complete |
-| 2 | UI/UX and design system | In progress · 2A and 2B complete |
+| 2 | UI/UX and design system | In progress · 2A, 2B and 2C complete |
 | 3 | Local storage, authentication and database | Pending |
 | 4 | Repository ingestion | Pending |
 | 5 | AST parsing and semantic analysis | Pending |
@@ -111,7 +111,7 @@ Explicit scope was the brand, reusable UI library and development-only review su
 
 - [x] **Phase 2A** — Brand identity and reusable design system
 - [x] **Phase 2B** — Public landing page and interactive hero experience
-- [ ] **Phase 2C** — Application workspace and navigation
+- [x] **Phase 2C** — Application workspace and navigation
 - [ ] **Phase 2D** — Repository dashboard and import interface
 - [ ] **Phase 2E** — Architecture graph and code explorer interface
 - [ ] **Phase 2F** — AI assistant and impact analysis interface
@@ -161,6 +161,34 @@ Chrome checked widths 375, 390, 768, 1024, 1280, 1440 and 1920 px. No horizontal
 
 **Limitations.** Verification used local Chrome with emulated mobile viewports. Other engines, physical devices, assistive technology and hosted performance remain unverified. GitHub actions were omitted after a signed-out 404. Repository imports, the full analyzer and live AI remain future work. No deployment, commit or push.
 
-**Next action.** Wait for explicit authorization for Phase 2C, application workspace and navigation.
+**Phase 2B handoff.** The public demo and shared components were ready for workspace navigation.
 
 Suggested commit — `feat(landing): build interactive PaperTrade graph and guided product previews`
+
+## Phase 2C record · 2026-12-23
+
+Started at `304e8a9`. The guest workspace and navigation are complete. Phase 2 remains open. No dependencies were added.
+
+### Implementation and evidence
+
+- Added [workspace routes](../src/app/workspace) with a persistent layout, styles, loading, error and missing-page boundaries, four global pages and a validated repository view. The [route registry](../src/features/workspace/routes.ts) supplies the sidebar, breadcrumbs, active page, commands and eleven PaperTrade destinations.
+- Added [workspace components](../src/features/workspace) for the shell, responsive navigation, repository selection, guest controls, shortcuts, preferences, recovery states and previews. The URL determines selection. Global pages clear it. The browser stores only sidebar and theme preferences.
+- Updated `src/components/landing/navigation.tsx` to open the workspace from the public header. The hero still opens the interactive demo. Shared [sample identity](../src/config/sample.ts) with `src/components/landing/product.tsx` and reused the existing excerpts. Extended `src/components/ui/interactive.tsx` and updated the phase label in `src/config/app.ts`.
+- Added [unit](../tests/unit/workspace.test.ts), [integration](../tests/integration/workspace.test.tsx) and [browser](../tests/e2e/workspace.spec.ts) coverage. Updated [landing tests](../tests/e2e/landing.spec.ts), [README](../README.md), [roadmap](ROADMAP.md), [architecture](ARCHITECTURE.md), [design system](DESIGN_SYSTEM.md) and [decisions](DECISIONS.md).
+
+| Phase 2C checks | Verified result |
+|---|---|
+| `npm run lint`, `npm run typecheck`, `npm run format:check` | Passed |
+| `npm run test` | 30 tests passed across nine files |
+| `npm run build` | Passed with all eleven PaperTrade views generated |
+| `PLAYWRIGHT_CHANNEL=chrome` and `npm run test:e2e` | 17 development tests passed |
+| Same with `E2E_PRODUCTION=1` | 15 production tests passed, including the worker smoke test |
+| Local development preview on port 3000 | All 15 workspace destinations, home, sandbox and design system returned HTTP 200 |
+
+Chrome checks covered 375, 390, 768, 1024, 1280, 1440 and 1920 px. The dashboard fit without horizontal overflow. Checks included the persistent layout, active links, missing and unknown repositories, nested refresh, back and forward, theme and sidebar persistence, keyboard shortcuts, command filtering, focus return, touch navigation, long breadcrumbs and reduced motion. No console or hydration errors, external requests or worker launches were observed in the workspace tests. Local screenshots under `playwright-report/` include `workspace-1440.png`, `workspace-collapsed.png`, `workspace-palette.png`, `workspace-selector.png`, `workspace-mobile.png` and `workspace-light.png`.
+
+**Limitations.** Chrome used emulated mobile viewports. Other engines, physical devices and assistive technology remain unverified. Only the bundled sample is available. Command search covers actions. Repository imports, storage, production analysis, graph and editor tools, symbol search, authentication and live AI remain future work. No deployment, commit or push.
+
+**Next action.** Wait for explicit authorization for Phase 2D, the repository dashboard and import interface.
+
+Suggested commit — `feat(workspace): add guest navigation, repository context and command palette`

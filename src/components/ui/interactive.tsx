@@ -99,6 +99,8 @@ type PanelProps = {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   sheet?: boolean;
+  className?: string;
+  onCloseAutoFocus?: (event: Event) => void;
 };
 export function Dialog({
   trigger,
@@ -108,13 +110,18 @@ export function Dialog({
   open,
   onOpenChange,
   sheet,
+  className = "",
+  onCloseAutoFocus,
 }: PanelProps) {
   return (
     <Modal.Root open={open} onOpenChange={onOpenChange}>
       {trigger && <Modal.Trigger asChild>{trigger}</Modal.Trigger>}
       <Modal.Portal>
         <Modal.Overlay className="scrim" />
-        <Modal.Content className={sheet ? "dialog sheet" : "dialog"}>
+        <Modal.Content
+          className={(sheet ? "dialog sheet " : "dialog ") + className}
+          onCloseAutoFocus={onCloseAutoFocus}
+        >
           <Modal.Title className="type-card pr-9">{title}</Modal.Title>
           <Modal.Description className="mt-2 mb-5">{description}</Modal.Description>
           {children}
@@ -171,41 +178,69 @@ export function Confirmation({
     </AlertDialog.Root>
   );
 }
+export type PaletteItem = Item & {
+  group?: string;
+  icon?: ReactNode;
+  hint?: ReactNode;
+  keywords?: string[];
+};
+type PaletteProps = Pick<PanelProps, "trigger" | "onCloseAutoFocus" | "className"> & {
+  open: boolean;
+  onOpenChange: (value: boolean) => void;
+  items: PaletteItem[];
+  title?: string;
+  description?: string;
+  label?: string;
+  placeholder?: string;
+  empty?: string;
+};
 export function CommandPalette({
   open,
   onOpenChange,
   items,
-  trigger,
-}: Trigger & { open: boolean; onOpenChange: (value: boolean) => void; items: Item[] }) {
+  title = "Find a component",
+  description = "Search by section or component name.",
+  label = "Design system sections",
+  placeholder = "Search components…",
+  empty = "No matching components.",
+  ...panel
+}: PaletteProps) {
+  const groups = Array.from(new Set(items.map((item) => item.group)));
   return (
     <Dialog
-      title="Find a component"
-      description="Search by section or component name."
+      title={title}
+      description={description}
       open={open}
       onOpenChange={onOpenChange}
-      trigger={trigger}
+      {...panel}
     >
-      <Command label="Design system sections">
+      <Command label={label}>
         <div className="flex items-center gap-2 border-b border-border pb-3">
           <Search size={16} />
-          <Command.Input
-            autoFocus
-            placeholder="Search components…"
-            className="min-w-0 flex-1"
-          />
+          <Command.Input autoFocus placeholder={placeholder} className="min-w-0 flex-1" />
         </div>
         <Command.List className="menu-list max-h-72 overflow-auto pt-2">
-          <Command.Empty>No matching components.</Command.Empty>
-          {items.map(({ label, action }) => (
-            <Command.Item
-              key={label}
-              onSelect={() => {
-                onOpenChange(false);
-                requestAnimationFrame(action);
-              }}
-            >
-              {label}
-            </Command.Item>
+          <Command.Empty>{empty}</Command.Empty>
+          {groups.map((group) => (
+            <Command.Group key={group ?? "default"} heading={group}>
+              {items
+                .filter((item) => item.group === group)
+                .map(({ label, icon, hint, keywords, action }) => (
+                  <Command.Item
+                    key={label}
+                    value={label}
+                    keywords={keywords}
+                    onSelect={() => {
+                      onOpenChange(false);
+                      requestAnimationFrame(action);
+                    }}
+                  >
+                    {icon}
+                    {label}
+                    {hint}
+                  </Command.Item>
+                ))}
+            </Command.Group>
           ))}
         </Command.List>
       </Command>

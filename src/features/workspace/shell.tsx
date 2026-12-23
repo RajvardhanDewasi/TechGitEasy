@@ -1,0 +1,183 @@
+"use client";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useTheme } from "next-themes";
+import { FolderGit2, PanelLeft, House, SunMoon, Keyboard } from "lucide-react";
+import { CommandPalette, Sheet, type PaletteItem } from "@/components/ui/interactive";
+import { Shortcut } from "@/components/ui/display";
+import { paperTrade } from "@/config/sample";
+import { workspaceLocation, views, globalPages, demoHref, type View } from "./routes";
+import { phone, toggleCollapsed, useCollapsed, workspaceShortcut } from "./preferences";
+import { WorkspaceSidebar, WorkspaceHeader } from "./navigation";
+import { HelpDialog, Modifier, RepositoryPrompt } from "./controls";
+
+type Overlay = "palette" | "help" | "drawer" | View | null;
+
+export default function WorkspaceShell({ children }: { children: ReactNode }) {
+  const router = useRouter();
+  const path = usePathname();
+  const location = workspaceLocation(path);
+  const selected = location.context.status === "demo";
+  const { resolvedTheme, setTheme } = useTheme();
+  const collapsed = useCollapsed();
+  const [overlay, setOverlay] = useState<Overlay>(null);
+  const previousFocus = useRef<HTMLElement | null>(null);
+  const content = useRef<HTMLElement>(null);
+  function open(next: Overlay) {
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && !active.closest("[role=dialog],[role=menu]"))
+      previousFocus.current = active;
+    setOverlay(next);
+  }
+  function restore(event: Event) {
+    event.preventDefault();
+    requestAnimationFrame(() => {
+      if (document.querySelector("[role=dialog]")) return;
+      const target = previousFocus.current;
+      if (target?.isConnected && target.getClientRects().length)
+        target.focus({ preventScroll: true });
+      else content.current?.focus({ preventScroll: true });
+    });
+  }
+  const close = () => setOverlay(null);
+  const help = () => open("help");
+  const toggle = useCallback(() => {
+    if (window.matchMedia(phone).matches) open("drawer");
+    else {
+      const fromButton = document.activeElement?.matches(".ws-collapse,.ws-expand");
+      toggleCollapsed();
+      if (fromButton)
+        requestAnimationFrame(() =>
+          document
+            .querySelector<HTMLElement>(".ws-collapse,.ws-expand")
+            ?.focus({ preventScroll: true }),
+        );
+    }
+  }, []);
+  useEffect(() => {
+    const media = window.matchMedia(phone);
+    const dismiss = () => setOverlay(null);
+    const shortcuts = (event: KeyboardEvent) => {
+      const target = event.target;
+      if (document.querySelector("[role=dialog],[role=menu]")) return;
+      const editing =
+        target instanceof HTMLElement &&
+        (target.isContentEditable ||
+          !!target.closest(
+            "input,textarea,select,[role=textbox],[role=combobox],[role=searchbox],[data-editor],.monaco-editor",
+          ));
+      const shortcut = workspaceShortcut(event, editing);
+      if (!shortcut) return;
+      event.preventDefault();
+      if (shortcut === "sidebar") toggle();
+      else open(shortcut);
+    };
+    document.addEventListener("keydown", shortcuts);
+    window.addEventListener("popstate", dismiss);
+    media.addEventListener("change", dismiss);
+    return () => {
+      document.removeEventListener("keydown", shortcuts);
+      window.removeEventListener("popstate", dismiss);
+      media.removeEventListener("change", dismiss);
+    };
+  }, [toggle]);
+  useEffect(() => {
+    content.current?.scrollTo(0, 0);
+  }, [path]);
+  const controls = { location, toggle, help, collapsed };
+  const items: PaletteItem[] = [
+    ...Object.values(globalPages).map(({ command, href, icon: Icon }) => ({
+      label: command,
+      icon: <Icon size={16} />,
+      group: "Workspace",
+      action: () => router.push(href),
+    })),
+    {
+      label: "Open Demo Repository",
+      keywords: [paperTrade.name],
+      icon: <FolderGit2 size={16} />,
+      group: "Workspace",
+      hint: <small>{paperTrade.name}</small>,
+      action: () => router.push(demoHref()),
+    },
+    ...views.map((view) => ({
+      group: view.group,
+      label: "command" in view ? view.command : "Open " + view.label,
+      keywords: [view.label],
+      icon: <view.icon size={16} />,
+      action: () => (selected ? router.push(demoHref(view.id)) : open(view)),
+    })),
+    {
+      label: "Toggle Sidebar",
+      group: "Preferences",
+      icon: <PanelLeft size={16} />,
+      hint: <Modifier letter="B" />,
+      action: toggle,
+    },
+    {
+      label: "Switch Theme",
+      group: "Preferences",
+      icon: <SunMoon size={16} />,
+      action: () => setTheme(resolvedTheme === "dark" ? "light" : "dark"),
+    },
+    {
+      label: "Keyboard shortcuts",
+      group: "Preferences",
+      icon: <Keyboard size={16} />,
+      hint: <Shortcut>?</Shortcut>,
+      action: help,
+    },
+    {
+      label: "Return to Landing Page",
+      group: "Navigation",
+      icon: <House size={16} />,
+      action: () => router.push("/"),
+    },
+  ];
+  return (
+    <div className="ws-shell" data-collapsed={collapsed}>
+      <a className="ws-skip" href="#workspace-content">
+        Skip to content
+      </a>
+      <WorkspaceSidebar {...controls} close={close} choose={open} />
+      <div className="ws-center">
+        <WorkspaceHeader {...controls} palette={() => open("palette")} />
+        <main id="workspace-content" ref={content} tabIndex={-1}>
+          {children}
+        </main>
+      </div>
+      <Sheet
+        open={overlay === "drawer"}
+        onOpenChange={close}
+        className="ws-drawer"
+        onCloseAutoFocus={restore}
+        title="Navigation"
+        description="Choose a workspace destination."
+      >
+        <WorkspaceSidebar {...controls} collapsed={false} mobile close={close} choose={open} />
+      </Sheet>
+      <CommandPalette
+        className="ws-dialog ws-palette"
+        open={overlay === "palette"}
+        onOpenChange={close}
+        onCloseAutoFocus={restore}
+        title="Command palette"
+        label="Workspace commands"
+        placeholder="Search commands…"
+        empty="No commands found. Try “dashboard” or “theme”."
+        description={
+          selected
+            ? "Jump to a tool or change a preference."
+            : "Repository tools will ask you to select a repository."
+        }
+        items={items}
+      />
+      <HelpDialog open={overlay === "help"} close={close} restore={restore} />
+      <RepositoryPrompt
+        view={typeof overlay === "object" && overlay ? overlay : undefined}
+        close={close}
+        restore={restore}
+      />
+    </div>
+  );
+}

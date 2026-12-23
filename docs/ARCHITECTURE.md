@@ -2,7 +2,7 @@
 
 ## Implemented in Phase 1
 
-The home route renders a static shell with a client-side worker control and a theme switch. A click creates a named module worker using a bundler-resolved URL. TypeScript is imported only inside the worker's dependency tree. The initial HTML contains no reference to the emitted compiler chunk. No cloud calls, durable storage or imported user code are involved.
+The Phase 1 sandbox, now at `/sandbox`, renders a static shell with a client-side worker control and a theme switch. A click creates a named module worker using a bundler-resolved URL. TypeScript is imported only inside the worker's dependency tree. The initial HTML contains no reference to the emitted compiler chunk. No cloud calls, durable storage or imported user code are involved.
 
 | Location | Implemented responsibility |
 |---|---|
@@ -16,6 +16,24 @@ The home route renders a static shell with a client-side worker control and a th
 The Phase 1 protocol uses one `ANALYZE` command with a positive job ID and two bounded files. `RESULT` contains declaration and import evidence. `ERROR` carries a safe category. Job zero is reserved for an invalid envelope without a usable ID. The browser terminates on cancellation, completion, failure or unmount and rejects late replies. Snapshot and progress messages in [the proposed API](API.md) belong to future phases.
 
 The parser reads syntax trees and syntax diagnostics using a two-file in-memory host with no default library, module loading, execution or output. It matches one relative named value import in the second file to a top-level exported function in the first. This deliberately narrow rule supports renamed imports. It does not resolve packages, re-exports, scopes or runtime calls. The release design below remains planned.
+
+## Workspace navigation · Phase 2C
+
+The landing page at `/` owns the marketing header, interactive graph and footer. Its **Open Workspace** link enters a separate [App Router layout](../src/app/workspace/layout.tsx) at `/workspace`. The root theme provider remains shared. A persistent client [shell](../src/features/workspace/shell.tsx) wraps the server-rendered page slot. It owns overlay state, keyboard listeners and focus return. The navigation scrolls independently of the content area. Future canvases and editors can occupy the entire main grid cell without the padding used by the preview pages.
+
+| Route | Current behavior |
+|---|---|
+| `/workspace` | Guest dashboard and demo entry |
+| `/workspace/repositories` | Bundled sample selector |
+| `/workspace/import` | Explains planned import and links to PaperTrade |
+| `/workspace/settings` | Appearance and local preference information |
+| `/workspace/[repositoryId]/[view]` | Validates the public sample ID and view before displaying a preview |
+
+[Navigation configuration](../src/features/workspace/routes.ts) defines labels, icons, command names, destinations, active matching, breadcrumbs and the static parameters for eleven views. The public ID `papertrade` supports `overview`, `architecture`, `code`, `dependencies`, `assistant`, `impact`, `tests`, `quality`, `api`, `documentation` and `reports`. The [sample identity](../src/config/sample.ts) and [inert excerpts](../src/components/landing/sample.ts) are shared with the landing demo.
+
+The URL determines selection on refresh, direct entry and history navigation. Global routes have no selection. From these pages a repository command opens a chooser that remembers the requested view until dismissed. Clearing the selection returns to the dashboard. Unknown IDs display an unavailable state with a recovery link. Unknown views use the missing-page boundary. Next.js loading and error boundaries provide pending and retry states without starting an analysis job.
+
+The URL exception applies only to the fixed, public sample identifier. Never construct routes from user source, paths or repository names. Guest Mode uses no session, API or repository storage. A hydration-safe subscription reads the sidebar preference and listens for storage changes. The existing provider handles themes. Read [the decisions](DECISIONS.md) before introducing private workspace identifiers.
 
 ## Proposed application
 

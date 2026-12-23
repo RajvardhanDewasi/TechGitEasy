@@ -68,9 +68,9 @@ export function MarketingNavbar() {
           <div className="nav-theme">
             <ThemeToggle />
           </div>
-          <a href="#demo" className="nav-demo">
-            Explore Demo <ArrowUpRight size={15} />
-          </a>
+          <Link href="/workspace" className="nav-demo">
+            Open Workspace <ArrowUpRight size={15} />
+          </Link>
           <Sheet
             trigger={
               <Button

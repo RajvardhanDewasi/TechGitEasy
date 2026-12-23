@@ -106,7 +106,7 @@ test("responsive home, both themes and local links", async ({ page }) => {
         .filter((a) =>
           a.hash
             ? !document.getElementById(a.hash.slice(1))
-            : !["/sandbox", "/design-system"].includes(a.pathname),
+            : !["/sandbox", "/design-system", "/workspace"].includes(a.pathname),
         )
         .map((a) => a.href),
     ),
@@ -153,7 +153,7 @@ test("navigate the demo, switch files and views, and explore the capabilities", 
   await page.goto("/");
   const header = page.locator("header");
   const demo = page.locator("#demo");
-  await header.getByRole("link", { name: "Explore Demo" }).click();
+  await page.locator(".landing-hero").getByRole("link", { name: "Explore Demo" }).click();
   await expect(page).toHaveURL(/#demo$/);
   await expect(demo.locator(".diagram")).toBeInViewport();
   await demo
