@@ -1,0 +1,144 @@
+# System architecture
+
+**Proposed design.** The browser owns the analysis. A small, optional server authenticates users and protects shared resources. The minimal deployment serves the app and a versioned public sample. A visitor can trace callers, compare versions and produce reports without an account.
+
+## Trust boundaries and data flow
+
+```mermaid
+flowchart LR
+  subgraph Device["Browser on the user's device"]
+    ZIP["Local ZIP or bundled sample"] --> W["Analysis worker"]
+    UI["Workspace UI"] <-->|"commands and views"| W
+    W <-->|"opt in"| IDB[("IndexedDB")]
+    UI <-->|"visible groups only"| L["Layout worker"]
+    UI --> E["Read-only source view"]
+    UI --> Report["Local export"]
+  end
+  GH["GitHub REST"] -->|"public tree and blobs"| W
+  subgraph Hosted["Optional Node.js route handlers"]
+    Auth["Session and ownership"]
+    Meta["Approved metadata"]
+    Gate["Sample and budget checks"]
+    Auth --> Meta
+    Auth --> Gate
+  end
+  UI -->|"sign in or save approved summary"| Auth
+  UI -->|"eligible sample IDs and reviewed question"| Auth
+  Auth <-->|"OAuth"| OAuth["GitHub identity"]
+  Meta --> DB[("Neon PostgreSQL")]
+  Gate <-->|"atomic reservation"| DB
+  Gate -->|"approved excerpts only"| AI["Gemini"]
+```
+
+The GitHub source fetch is initiated **by the browser**. The optional resolve endpoint handles metadata only. No upload path exists for arbitrary archives, paths, source, embeddings, full graphs, coverage, private questions or reports. Static sample assets and a curated server excerpt manifest come from the project's own reviewed fixture. The manifest is independent of submitted files. Avoid third-party scripts, analytics and remote fonts in the workspace. Do not place repository values into page routes, query strings, referrers, crash reports or server-rendered props.
+
+## Modules and dependency direction
+
+| Proposed location | Owns | Boundary |
+|---|---|---|
+| `src/app/` | Public pages, shell, layouts and thin route handlers | Render the public shell on the server. Mount browser features as client components. |
+| `src/features/` | Import, explorer, source, impact, tests, assistant, quality and export views | Render bounded view models. Keep panel state separate from analysis state. |
+| `src/workers/` | Job controller adapters, progress, transport and layout | Only transport knows worker message APIs. Never transfer a compiler object. |
+| `src/analysis/` | Pure normalization, virtual host, parsing, graph, diff, ranking, metrics and report logic | Consume typed data and explicit capabilities. No React, Node filesystem, database or provider calls. |
+| `src/storage/` | IndexedDB stores, staged writes, migration and erasure | Support a memory implementation with equivalent IDs. |
+| `src/server/` and `prisma/` | Auth adapter, validation, database, rate controls and restricted provider adapter | Expose only narrow contracts. No secrets in client imports. |
+| `tests/fixtures/` | Inert project snapshots, annotated spans, expected answers | Keep labels independent of implementation. |
+
+Keep shared message types and runtime validators free of platform imports. Domain code accepts immutable inputs. A worker can run the same graph operations exercised by unit tests. Import heavy components on demand. Defer editor services until a file opens and ELK until a graph view is requested. Render graph, impact and test explanations from the same edge IDs. Use stable selection keys across panels and store version IDs with navigation history.
+
+## Worker lifecycle
+
+```mermaid
+sequenceDiagram
+  actor User
+  participant UI as Workspace
+  participant W as Analysis worker
+  participant Store as Local store
+  User->>UI: Select input
+  UI->>W: IMPORT with job and candidate snapshot
+  W-->>UI: PROGRESS and skip diagnostics
+  alt Cancel or invalid input
+    UI->>UI: Invalidate job and abort fetches
+    UI->>W: CANCEL or terminate
+    UI->>Store: Discard staging
+  else Import complete
+    W-->>UI: RESULT with manifest identity
+    UI->>W: ANALYZE for the same candidate
+    W->>W: Parse, resolve, link and index
+    opt Save locally authorized
+      W->>Store: Stage batches and commit ready marker
+    end
+    W-->>UI: RESULT with mode, counts and view handle
+    UI->>W: QUERY_SYMBOL or TRACE_IMPACT
+    W-->>UI: RESULT with evidence page
+  end
+```
+
+One active analysis job per workspace. Serialize mutating stages and give each command a unique job ID. Keep a workspace generation token so late events cannot win a race against cancel or reopen. Queries read the last ready snapshot or wait when the worker is busy. Pass Blob handles or transferable buffers once, retain plain indexes in the worker and page source excerpts to the UI. A separate layout worker only positions the current projection. Ignore layout replies for old selections.
+
+Send progress between bounded batches. A synchronous compiler pass may never see a cancel message in time. The controller invalidates the generation immediately and terminates a busy worker, aborts outstanding requests, then starts fresh. Keep the last ready input handles in memory until replacement so an unsaved graph can be rebuilt. Discard incomplete indexes. On close, release handles, object URLs, editor models, compiler programs, workers and pending writes. Browser memory reclamation timing is outside the app's control.
+
+## From repository to evidence
+
+1. **Acquire.** Accept a labeled bundled sample, a local file or a validated public GitHub URL with a separate ref. Resolve visibility and pin a commit before loading selected blobs. Check rate headers, truncation, response counts and bytes. If incomplete, offer ZIP and never silently label partial data complete.
+2. **Screen.** Enforce the [capacity policy](PRD.md) while expanding every entry, including ignored content. Bound the directory scan before allocation. Reject encrypted, nested, symlink, absolute, drive, UNC, parent, duplicate or ambiguous normalized paths. Skip binary, credentials, environment files, dependencies, generated output and vendor folders. Report redacted reasons. Parse package and config data as bounded text only. Never install, evaluate or follow embedded instructions.
+3. **Identify.** Preserve case and original decoded text, normalize separators and compute file digests. Hash a sorted length-delimited manifest of paths and content hashes. Track commit, manifest, import ID, parser, rules, mode and settings separately. A content hash identifies bytes, not public provenance.
+4. **Parse.** Map supported source to virtual files. Supply only bundled declarations and a safe JSX and path-mapping subset. Interpret legacy `baseUrl` within the virtual root. Disable plugins, automatic type acquisition, external config loading and filesystem fallthrough. Create a TypeScript program in the worker. Walk declarations, scope, exports, calls, JSX and literal route registrations. Store half-open UTF-16 offsets and one-based line ranges.
+5. **Resolve.** Follow aliases and re-exports with a visited set. Try explicit project paths, mapped candidates and index files under a documented extension order. Use the checker for call targets. Classify external modules, missing imports, computed dispatch and ambiguous symbols separately. Fall back to syntax-only mode on resource pressure with user-visible limitations. Keep sound file links.
+6. **Link.** Emit nodes and evidence records, then build incoming and outgoing adjacency. Run literal Express route recognition first. Add router prefixes, Next.js route files, literal fetch and recognized model operations only with individual fixtures. Uncertain matching remains inferred.
+7. **Query.** Run reverse searches, cycle detection, bounded path expansion and local text search on the full index. Collapse groups for layout only. For version comparison serialize compact indexes and discard the first compiler program before building the second. Rehydrate source on demand.
+8. **Explain.** Show version, rule, source location and evidence class for each step. Offer local filters, coverage provenance and reproducible Markdown or print export. Preserve limits, unresolved links and omitted files in exported findings.
+
+## Graph semantics
+
+Node kinds include directory, file, test file, function, class, method, variable, component, route, data model and external package. A test file specializes a file. A symbol ID includes snapshot, normalized path, scope, name and declaration offset. Cross-version matching is an explicit mapping with ambiguity handling.
+
+| From → to | Relations | Role |
+|---|---|---|
+| Directory → child, file → symbol | CONTAINS, DEFINES, EXPORTS | Structure and lookup. Excluded from semantic propagation. |
+| File → file or package | IMPORTS | Module graph. Tag type-only bindings separately. |
+| Caller → callee, class → base | CALLS, EXTENDS | Semantic graph when resolved. Do not invent dispatch targets. |
+| Route → handler, UI → route | HANDLED_BY, REQUESTS | Registration and inferred method/path match |
+| Operation → model | READS_FROM, WRITES_TO | Canonical names for the specification's READS and WRITES, inferred unless stronger evidence exists |
+| Test file → symbol | TESTS, COVERS | Derived static evidence and separate observed per-test ranges |
+
+Store every supporting site with snapshot, source file/span, extraction rule, evidence class and optional provenance. Resolved links have a unique supported target. Inferred links carry assumptions. Observed coverage requires a matching per-test record. Unresolved references retain their expression and reason locally without fabricated target nodes. Multiple sites can support a single adjacency. Traverse the resolved graph separately from the inclusive graph so an inferred shortcut cannot hide a longer verified path. See [algorithm rules](ALGORITHMS.md).
+
+## Identity, privacy and AI
+
+Default to a signed-out session. Optional GitHub OAuth verifies state and callback at the server and establishes an expiring, secure, HTTP-only session. A session identifies the owner, never grants access to private source. On each cloud action resolve the session and constrain the query by owner. Explicit approval sends a neutral label, digest and bounded aggregate counts. Reopening elsewhere may require reimport. [Data lifecycle](DATABASE.md)
+
+```mermaid
+flowchart TD
+  Q["Question or selection"] --> Search["Local symbol, term and graph search"]
+  Search --> View["Local results with source links"]
+  Search --> Check{"Eligible approved sample and consent?"}
+  Check -->|No| View
+  Check -->|Yes| Preview["Review exact excerpts and question"]
+  Preview -->|Explicit submit| Hit{"Valid user cache hit?"}
+  Hit -->|Yes| Cited["Show answer beside evidence"]
+  Hit -->|No| Verify["Server verifies session, origin, IDs and budget"]
+  Verify -->|Denied| View
+  Verify -->|Reserved| Generate["One bounded generation"]
+  Generate --> Validate{"References valid?"}
+  Validate -->|Yes| Cited
+  Validate -->|No or unavailable| View
+```
+
+Retrieval-augmented generation means searching **first**, then giving a language model a few relevant passages. Rank exact symbols, filenames, keywords and graph neighbors, deduplicate spans and fit the prompt budget. Send opaque approved IDs and reviewed question only. Reconstruct identical excerpts from a fixed server manifest. Treat all text as untrusted, deny tools and never include secrets or private material. Display sanitized text and validated links. A valid link still needs human review for relevance. The [API contract](API.md) defines atomic reservation and refusal behavior.
+
+## Recovery and caching
+
+| Failure or change | Required behavior |
+|---|---|
+| Unsafe or unsupported input | Abort unsafe loads. Show counts, offending rule, recovery and prior ready state. Distinguish safe skipped files. |
+| Large AST or worker crash | Release compiler and staging, offer reduced input or syntax-only retry. Mark missing precision in every downstream view. |
+| Storage denial, eviction or version mismatch | Continue in memory if possible. Explain missing data and request matching reimport. Never silently persist. |
+| Graph overflow or layout error | Group, page or switch to the list. Mark capped search results partial independently. |
+| Missing auth, database, GitHub or AI | Disable the affected action, retain local features, offer ZIP or evidence search. No automatic generation retries. |
+
+Cache only static app assets publicly. Set private routes to no-store. Reuse local analysis only for matching repository, commit or manifest, settings, parser, rule and mode versions. Invalidate dependent indexes and reports on change. Scope answers to the signed-in user, approved revision, exact question, context hash, prompt version and model. Clear on sign-out or revocation. [Database](DATABASE.md) details retention.
+
+## Deployment and unresolved risks
+
+Serve static assets and lazy browser chunks from the Next.js deployment on Vercel Hobby. Keep optional Node functions short and data bounded. Use pooled Neon access only for cloud mode. No queue or background server. Verify worker paths, compiler compatibility, CSP, memory and cancellation in a production build early. Test no-secret mode first and permit preview or production publishing only after authorization. [Deployment checklist](DEPLOYMENT.md) · [Decision record](DECISIONS.md)

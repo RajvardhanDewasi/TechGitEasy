@@ -1,0 +1,49 @@
+# TechGitEasy
+
+**An AI-Assisted Codebase Intelligence and Change Impact Analysis Platform Using Semantic Dependency Graphs and Retrieval-Augmented Generation**
+
+B.Tech capstone · Rajvardhan Dewasi · [Original specification](TechGitEasy_Specification.md)
+
+> **Phase 0 complete · planning only.** This repository contains the requirements, design and hand-labeled examples. No application, installed dependencies, runnable demo, measured results or deployment exists yet. Phase 1 awaits explicit approval.
+
+## Three questions before changing code
+
+A developer can read a calculation in isolation and still miss a screen that relies on it through an API. Running every test during every edit may be slow. Choosing tests by filename alone can miss indirect callers.
+
+TechGitEasy will let a developer import a JS or TS project and ask **how it works**, **what an edit might affect** and **which tests to run first**. A parser will identify declarations and references. A directed graph will connect them to the source lines that justify each answer. Following incoming links finds consumers of a change, even through several layers.
+
+In the [PaperTrade example](docs/REFERENCE_FIXTURE.md), `getSummary` calls `calculatePortfolioValue`. A controller calls the service and handles `GET /portfolio`. A matching fetch suggests that `PortfolioCard` may depend on the response. The application will show that last step as an inference. Each result is a reason to inspect code. Only testing can establish how the program behaved in a given run.
+
+## Planned capabilities
+
+- Open the bundled example, a local ZIP or a supported public GitHub revision. Keep private code on the device.
+- Explore a grouped dependency graph, search symbols and open the exact definition or call site in a read-only viewer.
+- Preview a hypothetical change or compare snapshots, retaining the old evidence for deleted functions.
+- Explain cycles and complexity, prioritize Jest or Vitest files using static paths and optional per-test coverage, and export reproducible reports.
+- Offer optional explanations for approved public example snippets after review. Analysis and reporting will work with AI disabled.
+
+**Research question** — At equal execution time, do function paths and prior per-test coverage help detect more regressions than file dependencies alone? [Evaluation design](docs/TESTING.md)
+
+## Proposed architecture
+
+| Where | Responsibilities and candidate tools |
+|---|---|
+| Browser | Next.js App Router, React, strict TypeScript, Tailwind CSS and shadcn/ui. React Flow and ELK for diagrams, Monaco for source. |
+| Local workers | Browser ZIP reader, TypeScript compiler over a virtual file map, custom graph, search and comparison algorithms. Opt-in IndexedDB persistence. |
+| Optional server | Node.js route handlers on Vercel Hobby. GitHub OAuth, stable auth adapter subject to review, Prisma and Neon PostgreSQL for approved metadata and budgets. Restricted Gemini proxy. |
+| Development | Windows 11, Node 24.x target, npm, ESLint, Vitest, React Testing Library and Playwright. Install by phase. |
+
+The target is ₹0 for personal, non-commercial use within free allowances. A visitor should be able to open the sample without credentials. No dedicated server or student laptop needs to stay online after deployment. [Costs and eligibility](docs/DEPLOYMENT.md) · [Technology decisions and sources](docs/DECISIONS.md)
+
+## Delivery and reading guide
+
+| Phases | Intended outcome |
+|---|---|
+| 0 | Requirements, architecture and expected graph documented |
+| 1–4 | Foundation, accessible interface, storage and optional identity, repository import |
+| 5–9 | Analyzer, graph, visualization, source navigation and change impact MVP |
+| 10–13 | Restricted assistant, quality, test intelligence and documentation |
+| 14 | Optional extensions reviewed separately |
+| 15–17 | Evaluation, authorized deployment and academic defense |
+
+Start with [progress](docs/PROGRESS.md), the [roadmap](docs/ROADMAP.md) and [working instructions](AGENTS.md). See the [product requirements](docs/PRD.md) for acceptance criteria, [design system](docs/DESIGN_SYSTEM.md) for interaction patterns and [architecture](docs/ARCHITECTURE.md) for data flow. The [data model](docs/DATABASE.md), [contracts](docs/API.md) and [algorithms](docs/ALGORITHMS.md) define proposed interfaces. There are no setup commands until initialization.
