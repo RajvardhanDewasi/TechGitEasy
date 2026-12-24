@@ -1,4 +1,10 @@
-# Phase 3 backend handoff
+# Backend handoff
+
+## Phase 4 update
+
+The [ingestion pipeline](REPOSITORY_INGESTION.md) and [consumer contract](ANALYSIS_ENGINE_HANDOFF.md) now implement browser imports. Apply the reviewed second migration via `npm run db:deploy` on an approved target before using GitHub cloud summaries. The read-only database check verifies table availability only. See [API](API.md) for the second request shape and [database](DATABASE.md) for Dexie v2. OAuth configuration remains unchanged. The Phase 3 restrictions below describe the earlier checkpoint.
+
+## Phase 3 backend handoff
 
 **Local implementation complete. Live GitHub and Neon verification pending.** No account, secret or database is necessary to use the sample. Begin with the [Windows setup guide](ENVIRONMENT_SETUP.md) for optional services, [test protocol](TESTING.md) for independent verification and [progress](PROGRESS.md) for the exact checks performed.
 

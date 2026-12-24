@@ -1,5 +1,11 @@
 # HTTP and worker contracts
 
+## Phase 4 extension
+
+The same authenticated POST `/api/repositories` now accepts a second strict body. `{approved:true,name,url,commit,hash,fileCount,languages}` includes a neutral label, canonical public GitHub URL, 40-hex commit, 64-hex accepted manifest, integer count 1–500 and allowlisted language counts summing to that total. Public visibility is checked during browser preview. The server stores only user-reported metadata and does not treat it as proof of public access or eligibility for AI. No arbitrary fetching or ZIP endpoint. Duplicate owner, URL and commit return 409. Listings include PUBLIC_GITHUB records with nullable semantic metrics. Cloud deletion leaves device snapshots intact. Only SAMPLE records support the A/B child creation endpoint.
+
+[Worker messages](../src/ingestion/messages.ts) cover import, cancel, progress, result and literal search. See [handoff](ANALYSIS_ENGINE_HANDOFF.md) for consumers. Older proposed resolve endpoints are unnecessary for this version.
+
 ## Phase 3 routes
 
 All handlers in [src/app/api](../src/app/api) use Node.js. There is no upload endpoint. HTTPS in hosting, canonical same origin and UTF-8 JSON for application routes. Responses are private and no-store. The public health check reports process liveness only. The optional session probe is safe without provider settings. No API requires a client-supplied owner to select a record.

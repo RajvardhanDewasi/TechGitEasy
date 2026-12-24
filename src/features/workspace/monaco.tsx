@@ -43,7 +43,7 @@ export default function Monaco({ code, line }: { code: string; line: number }) {
       theme: light ? "vs" : "vs-dark",
       minimap: { enabled: mini },
       padding: { top: 16 },
-      ariaLabel: "Read-only sample source",
+      ariaLabel: "Read-only source",
       renderLineHighlight: "none",
     });
     view.createDecorationsCollection([

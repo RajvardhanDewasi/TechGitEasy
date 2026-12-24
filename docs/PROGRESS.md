@@ -1,6 +1,6 @@
 # Project progress
 
-**Current checkpoint · Phase 3A–3E implemented, 2026-12-24.** Local checks passed. Live GitHub OAuth and Neon verification remain pending because no credentials were present. See the [backend handoff](BACKEND_HANDOFF.md) and [environment guide](ENVIRONMENT_SETUP.md). Phase 4 requires separate authorization.
+**Current checkpoint · Phase 4A–4F implemented, 2026-12-24.** See [ingestion](REPOSITORY_INGESTION.md) for manual verification and [analysis handoff](ANALYSIS_ENGINE_HANDOFF.md) for the next boundary. Live public reads and local ZIP imports verified. The configured database passed its read-only connectivity check. The new migration and authenticated writes were tested only in isolation. Phase 5 requires separate authorization.
 
 ## Phase register
 
@@ -10,7 +10,7 @@
 | 1 | Project initialization and technical foundation | Complete |
 | 2 | UI/UX and design system | Complete · 2A–2H in Guest Mode |
 | 3 | Local storage, authentication and database | Local implementation complete · live checks pending |
-| 4 | Repository ingestion | Pending |
+| 4 | Repository ingestion | Implemented · public GitHub and ZIP verified |
 | 5 | AST parsing and semantic analysis | Pending |
 | 6 | Dependency and knowledge graph | Pending |
 | 7 | Interactive architecture visualization | Pending |
@@ -279,3 +279,40 @@ The user authorized 3A through 3E in a single cycle, in that order. Started at `
 - Limits remain deliberate. Only PaperTrade A and B can be saved, the tools still use reviewed fixture data, browser-local partitions are unencrypted and appearance preferences apply to the entire browser profile. No real import, production analysis, AI calls or deployment.
 
 **Next gate** · Keep provider checks visibly pending. Phase 4 is ready for separate authorization of local ingestion work. Suggested commit `feat: add optional GitHub sessions, scoped IndexedDB storage and repository metadata APIs`.
+
+## Phase 4 · 2026-12-24
+
+Started from clean `8cff3ef`. Authorization covers 4A through 4F in order. Retained the existing account configuration, workspace shell, worker sandbox and demo evidence. No user files, environment values, archives, downloaded projects or test artifacts were added to source control.
+
+| Checkpoint | Work and evidence |
+|---|---|
+| 4A | Reviewed REST, browser CORS and quotas. Added preview, selected ref resolution, immutable tree and four concurrent raw reads. Tested slash branches, inaccessible projects, limits, cancellation, partial retrieval and truncation. A redirected is-odd URL returned 301 and was refused. Used the canonical public p-limit repository for the small JavaScript case. |
+| 4B | Added lazy zip.js native stream extraction in a worker. Checked real ZIPs, empty input, invalid data, size, cancellation, wrappers and ignored bytes. A standalone file initially lost its name during wrapper removal. Limited stripping to paths with an actual directory. |
+| 4C | Shared path validation and candidate filtering, UTF-8, line and byte counts, SHA-256 IDs, normalized tree, exclusions and diagnostics. Tested Unicode, Windows separators, collisions, limits, binary and nested content. |
+| 4D | Added deterministic language statistics and manifest/config evidence. Verified monorepo fixtures, malformed and absent manifests, dependency sections and multiple technologies. |
+| 4E | Added versioned Dexie tables, history, explicit scoped saves and deletion. Exercised duplicate, update, aborted save, reopening and account isolation. Added approved public metadata with nullable semantic metrics. The Prisma migration and CRUD tests passed in disposable PostgreSQL. |
+| 4F | Connected import, catalog, dashboard, overview, Monaco, tabs and worker search. ZIP test verified two accepted and two skipped files, React and TypeScript evidence, a line 2 match, mobile width, refresh, digest and removal. Mocked sign-in exposed input loss during identity initialization. Controls now wait for scope resolution. Landing tests account for the existing sign-in link and graph mount. |
+
+### Public network observations
+
+Live Chrome imports completed without an OAuth token. A development run including preview, file retrieval, IndexedDB writes, reopen and deletion took 6.7 seconds for p-limit and 5.4 seconds for TriageDesk. The same run's synthetic ZIP case took 6.4 seconds including Monaco and browser navigation. These are individual end-to-end timings, not engine benchmarks.
+
+| Repository and pinned revision | Discovered | Accepted | Skipped | Directories | Source and test lines |
+|---|---:|---:|---:|---:|---:|
+| [p-limit](https://github.com/sindresorhus/p-limit/tree/a8a6fbec4e0e866d6d779b10889bb4f5567e70eb) | 16 | 11 | 5 | 3 | 1,285 |
+| [TriageDesk](https://github.com/RajvardhanDewasi/TriageDesk/tree/38f6ca41d37bf6c739955a2af5e1757287d494c7) | 152 | 129 | 23 | 24 | 11,045 |
+
+### File register
+
+- Added `src/ingestion/{github,zip,scan,analyze,messages}.ts`, `src/workers/import.worker.ts`, `src/features/workspace/{intake,inspect}.tsx`, `prisma/migrations/20261224000000_pending_metrics/migration.sql`, `tests/archive.ts`, `tests/unit/ingestion.test.ts`, `tests/e2e/ingestion.spec.ts`, `docs/REPOSITORY_INGESTION.md` and `docs/ANALYSIS_ENGINE_HANDOFF.md`.
+- Updated package.json and lockfile, Prisma schema, application limits and flags, workspace tools CSS, catalog, cloud helper, controls, device settings, importer, Monaco, pages, validation, shared metadata, server repository service and local storage. Updated foundation, backend and landing regression checks. Updated README, PROGRESS, ROADMAP, ARCHITECTURE, DATABASE, API, TESTING, DECISIONS and both earlier handoffs.
+
+### External boundary
+
+`npm run db:check` reached the configured database and read all nine tables. The pg driver warned that future major versions may reinterpret sslmode settings. Recheck verify-full before upgrading. No live schema or data mutation was performed. Review the second migration and use `npm run db:deploy` on the intended database before real GitHub cloud writes. The existing account configuration was left intact. Live OAuth login and authenticated cloud mutations remain unverified. AI, private imports, semantic analysis and deployment were excluded.
+
+### Final verification
+
+`npm run lint`, `npm run typecheck`, `npm run format:check`, `npm run test` (63 tests across 18 files), `npm run build`, `npm run prisma:generate`, `npm run prisma:validate`, `npm run test:migration` and the read-only `npm run db:check` all passed. `npm run test:e2e` passed 30 development tests with authentication disabled for that process. Production Chrome with live GitHub reads passed 29 tests, including both public imports, source search, Monaco and deletion. One missing-provider case was skipped due to configured credentials and passed in development. The application build generated 29 static pages. Local documentation checks verified 238 links and paired fences. `git diff --check` passed.
+
+Phase 4 ends here. [Phase 5 input contract](ANALYSIS_ENGINE_HANDOFF.md) is ready for separate authorization. Suggested commit `feat: import public GitHub repositories and local ZIP snapshots in browser workers`.

@@ -85,7 +85,7 @@ Keep the default session local and make optional summaries private to their owne
 - [x] 3E · Verify API validation, ownership and transaction boundaries locally
 - [ ] Verify live Neon deployment of the migration, pooled connectivity and two GitHub logins after [external setup](ENVIRONMENT_SETUP.md)
 
-Phase 3 implementation ends here. The [handoff](BACKEND_HANDOFF.md) identifies pending provider verification. Phase 4 needs separate authorization.
+Phase 3 implementation ends here. The [handoff](BACKEND_HANDOFF.md) identifies pending provider verification. Phase 4 was subsequently authorized as a single cycle.
 
 ## Phase 4 · Repository ingestion
 
@@ -100,8 +100,14 @@ Produce safe, repeatable inputs without running projects.
 | Testing | Test limits and one-over inputs, ignored bytes, unsafe paths, duplicate entries, CORS, rate denial, truncated trees, cancellation and network privacy. |
 | Acceptance | Valid sample and ZIP imports agree. Supported public import is pinned. Unsafe or incomplete input cannot silently become ready. |
 
-- [ ] Verify all three input paths
-- [ ] Confirm cancellation and ZIP fallback
+- [x] 4A · Verify public preview, immutable revision and real GitHub retrieval
+- [x] 4B · Verify browser ZIP extraction, safeguards and cancellation
+- [x] 4C · Verify shared filtering, paths, text and content hashes
+- [x] 4D · Verify language, framework and package evidence
+- [x] 4E · Verify scoped persistence, history and optional metadata isolation
+- [x] 4F · Verify all three input paths, search, reload, deletion and ZIP fallback
+
+See [ingestion](REPOSITORY_INGESTION.md) and the [analysis handoff](ANALYSIS_ENGINE_HANDOFF.md). The next phase requires separate authorization.
 
 ## Phase 5 · AST parsing and semantic analysis
 

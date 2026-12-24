@@ -1,5 +1,9 @@
 # System architecture
 
+## Phase 4 ingestion
+
+The [controller](../src/features/workspace/intake.tsx) previews public metadata directly with GitHub. A [single-use worker](../src/workers/import.worker.ts) receives an immutable public revision or a local File. The [shared pipeline](../src/ingestion) produces Project with virtual tree, accepted files and evidence. An explicit save publishes one complete Dexie transaction. Text search uses another temporary worker. The inspector opens within the existing route and keeps paths out of URLs. PaperTrade retains its own evidence model. No private source reaches a server. Read [ingestion](REPOSITORY_INGESTION.md) and [analysis interfaces](ANALYSIS_ENGINE_HANDOFF.md). Future source retrieval proposals below are superseded by this direct-browser approach.
+
 ## Implemented in Phase 3
 
 The workspace remains publicly navigable. A client [account provider](../src/features/account.tsx) probes the same-origin session endpoint after hydration. It rechecks on focus, restored pages and expiry. An identity change remounts account-bound state. A cross-tab signal contains only a timestamp. UI preferences are shared browser defaults until explicit save or restore. Server and client share [narrow input schemas](../src/lib/metadata.ts).
@@ -31,7 +35,7 @@ The landing page at `/` owns the marketing header, interactive graph and footer.
 |---|---|
 | `/workspace` | Demo entry and recent scoped saves |
 | `/workspace/repositories` | Bundled sample and personal local/cloud metadata |
-| `/workspace/import` | Validates GitHub and ZIP metadata locally and opens PaperTrade |
+| `/workspace/import` | Previews GitHub, imports public revisions or local ZIPs and opens PaperTrade |
 | `/workspace/settings` | Account, preferences, storage and independent erasure |
 | `/workspace/[repositoryId]/[view]` | Validates the public sample ID and view before mounting a demonstration tool |
 

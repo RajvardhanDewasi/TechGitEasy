@@ -83,7 +83,7 @@ export function HelpDialog({
           ],
           [
             "Imports and privacy",
-            "GitHub addresses and ZIP metadata are validated locally. Files are never uploaded or extracted. Saving a local sample copy is optional.",
+            "GitHub files are retrieved directly. ZIP files are extracted locally. Saving a copy is optional.",
           ],
           [
             "Architecture",

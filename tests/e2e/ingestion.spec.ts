@@ -1,0 +1,165 @@
+import { test, expect } from "@playwright/test";
+import { archive, fixture } from "../archive";
+test("real ZIP to explorer and persisted snapshot cleanup", async ({ page }) => {
+  const outbound: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("localNeedle") || r.postData()?.includes("localNeedle"))
+      outbound.push("leak");
+  });
+  await page.goto("/");
+  await page.getByText("Open Workspace", { exact: false }).first().click();
+  await page.getByRole("link", { name: "Import Repository" }).first().click();
+  await page.getByText("Upload ZIP", { exact: true }).click();
+  await page.getByLabel("Select archive").setInputFiles({
+    name: "lab.zip",
+    mimeType: "application/zip",
+    buffer: await archive(fixture),
+  });
+  await page.getByRole("button", { name: "Import ZIP" }).click();
+  await expect(page.getByText(/Scan complete/)).toBeVisible({ timeout: 20000 });
+  await page.getByText("Save local repository").click();
+  await page.getByText("Open existing repository").click();
+  const snapshot = await page.getByTestId("snapshot").innerText();
+  expect(snapshot).toMatch(/^[a-f0-9]{64}$/);
+  await expect(page.getByText(/4 discovered · 2 accepted · 2 skipped/)).toBeVisible();
+  await expect(page.getByText(/React 18/)).toBeVisible();
+  await expect(page.getByText(/TypeScript ·/)).toBeVisible();
+  await expect(page.locator("main")).not.toContainText("PaperTrade");
+  await page.locator("main").getByText("Code Explorer").click();
+  await page.getByLabel("Search repository text").fill("localNeedle");
+  await page.getByText(/src\/main.ts:2/).click();
+  await expect(page.locator(".monaco-host")).toHaveAttribute("data-line", "2", {
+    timeout: 30000,
+  });
+  await expect(page.locator(".view-lines").first()).toContainText("localNeedle");
+  await page.setViewportSize({ width: 390, height: 810 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    390,
+  );
+  await page.goto("/workspace/repositories");
+  await page.reload();
+  await page.getByRole("button", { name: /Open repository ·/ }).click();
+  await expect(page.getByTestId("snapshot")).toHaveText(snapshot);
+  await page.getByText("Back to repositories").click();
+  await page.getByText("Remove local copy").click();
+  await page.getByRole("alertdialog").getByText("Remove local copy", { exact: true }).click();
+  await expect(page.getByRole("button", { name: /Open repository ·/ })).toHaveCount(0);
+  expect(outbound).toEqual([]);
+});
+if (process.env.LIVE_GITHUB === "1")
+  for (const repo of ["sindresorhus/p-limit", "RajvardhanDewasi/TriageDesk"]) {
+    test("public " + repo, async ({ page }) => {
+      test.setTimeout(150000);
+      await page.goto("/workspace/import");
+      await page.getByLabel("Repository URL").fill(repo);
+      await page.getByText("Preview repository").click();
+      await page.getByText("Import public repository").click({ timeout: 25000 });
+      await page.getByText("Save local repository").click({ timeout: 90000 });
+      await page.getByText("Open existing repository").click();
+      const hash = await page.getByTestId("snapshot").innerText();
+      console.log(
+        repo,
+        hash.slice(0, 40),
+        await page.locator("main .facts").innerText(),
+        await page.locator("main h2").first().innerText(),
+      );
+      await expect(page.locator("main h2").first()).toContainText("Import complete");
+      await page.locator("main").getByText("Code Explorer").click();
+      await page.getByLabel("Search repository text").fill("export");
+      await page
+        .locator(".real-code button.row")
+        .filter({ hasText: /:\d+ · / })
+        .first()
+        .click();
+      await expect(page.locator(".monaco-editor").first()).toBeVisible({ timeout: 30000 });
+      await page.goto("/workspace/repositories");
+      await page.reload();
+      await page.getByRole("button", { name: /Open repository ·/ }).click();
+      await expect(page.getByTestId("snapshot")).toHaveText(hash);
+      await page.getByText("Back to repositories").click();
+      await page.getByText("Remove local copy").click();
+      await page
+        .getByRole("alertdialog")
+        .getByText("Remove local copy", { exact: true })
+        .click();
+      await expect(page.getByRole("button", { name: /Open repository ·/ })).toHaveCount(0);
+    });
+  }
+test("mocked GitHub cancellation and optional account outage leave local imports independent", async ({
+  page,
+}) => {
+  const commit = "a".repeat(40);
+  const user = {
+    id: "test",
+    login: "tester",
+    name: "Test",
+    image: null,
+    email: null,
+    createdAt: new Date().toISOString(),
+  };
+  await page.route("**/api/session", (r) =>
+    r.fulfill({
+      json: {
+        state: "authenticated",
+        fresh: true,
+        expires: new Date(Date.now() + 600000).toISOString(),
+        user,
+      },
+    }),
+  );
+  let payload: unknown;
+  await page.route("**/api/repositories", (r) => {
+    if (r.request().method() === "POST") {
+      payload = r.request().postDataJSON();
+      return r.fulfill({ status: 503 });
+    }
+    return r.fulfill({ json: { items: [] } });
+  });
+  await page.route("https://api.github.com/**", (r) => {
+    const u = r.request().url();
+    return r.fulfill({
+      json: u.includes("commits/")
+        ? { sha: commit, commit: { tree: { sha: commit } } }
+        : u.includes("branches?")
+          ? [{ name: "main" }]
+          : u.includes("trees/")
+            ? {
+                truncated: false,
+                tree: [
+                  {
+                    path: "hidden-test.ts",
+                    type: "blob",
+                    mode: "100644",
+                    size: 12,
+                    sha: commit,
+                  },
+                ],
+              }
+            : { private: false, default_branch: "main", size: 1, updated_at: "today" },
+    });
+  });
+  let block = true;
+  await page.route("https://raw.githubusercontent.com/**", async (r) => {
+    if (block) await new Promise((resolve) => setTimeout(resolve, 1500));
+    await r.fulfill({ body: "// sentinel\n" });
+  });
+  await page.goto("/workspace/import");
+  await expect(page.getByRole("button", { name: "Test menu" })).toBeVisible();
+  await page.getByLabel("Repository URL").fill("owner/project");
+  await page.getByText("Preview repository").click();
+  await page.getByText("Import public repository").click();
+  await page.getByText("Cancel import", { exact: true }).click();
+  await expect(page.getByText(/Import cancelled/)).toBeVisible();
+  block = false;
+  await page.getByText("Preview repository").click();
+  await page.getByText("Import public repository").click();
+  await page.getByText("Save local repository").click({ timeout: 15000 });
+  await page.getByText("Open existing repository").click();
+  await page.getByText("Save public metadata to account").click();
+  await page.getByLabel("Public label").fill("Study");
+  await page.getByText("Approve metadata").click();
+  await expect(page.getByText(/Local copy unchanged/)).toBeVisible();
+  expect(JSON.stringify(payload)).not.toMatch(/sentinel|hidden-test/);
+  await page.goto("/workspace/repositories");
+  await expect(page.getByRole("button", { name: /Open repository ·/ })).toBeVisible();
+});

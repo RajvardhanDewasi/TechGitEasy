@@ -775,3 +775,25 @@ html:has(.ws-shell[data-reduce="true"]) * {
     display: none !important;
   }
 }
+.real-code {
+  display: grid;
+  grid-template-columns: minmax(210px, 26%) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.real-code .monaco-host {
+  height: 58vh;
+  min-height: 300px;
+  width: 100%;
+  position: relative;
+  overflow: hidden;
+}
+.real-code button {
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+@media (max-width: 760px) {
+  .real-code {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

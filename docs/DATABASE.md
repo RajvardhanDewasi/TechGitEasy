@@ -1,5 +1,11 @@
 # Data design and ownership
 
+## Phase 4 additions
+
+[Dexie v2](../src/storage/local.ts) preserves v1 and adds three tables. Imports use scope and repo as key, versions add snapshot, texts add path. The new rows store history, per-version diagnostics and tree, and accepted text respectively. Last-open and scoped secondary indexes support deletion and reopening. Read [identity and retention rules](REPOSITORY_INGESTION.md). Changes to the accepted manifest preserve earlier versions. Saved diagnostics can include sensitive filenames locally.
+
+The [second migration](../prisma/migrations/20261224000000_pending_metrics/migration.sql) makes functionCount and dependencyCount nullable. No existing columns or rows are removed. Approved GitHub summaries use PUBLIC_GITHUB, the public URL plus commit for uniqueness, a reported commit tag, manifest SHA-256, file count and per-language counts. There is no AnalysisSummary for these rows. Existing fixture records still include metrics. No new live migration has been run.
+
 ## Implemented in Phase 3
 
 The [Prisma schema](../prisma/schema.prisma), [reviewed migration](../prisma/migrations/20261223000000_foundation/migration.sql) and [IndexedDB service](../src/storage/local.ts) are the current contracts. Read [environment setup](ENVIRONMENT_SETUP.md) before connecting an account. Only the isolated PostgreSQL integration has been tested so far.

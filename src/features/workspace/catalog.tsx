@@ -13,7 +13,12 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/display";
 import { Input, Select } from "@/components/ui/fields";
 import { demoHref } from "./routes";
+import type { Imported } from "@/storage/local";
+import type { External } from "./cloud";
+import type { Project } from "@/ingestion/analyze";
 type Entry = { name: string; id: string; last: number; files: number } & (
+  | { kind: "Imported"; record: Imported }
+  | { kind: "Public"; record: External }
   | { kind: "Demo" }
   | { kind: "Local"; record: LocalRepository }
   | { kind: "Cloud"; record: CloudRow }
@@ -28,6 +33,9 @@ export const bundled: Entry = {
 export function useCatalog() {
   const { user, scope, account } = useAccount();
   const owner = user?.id;
+  const [imports, setImports] = useState<Imported[]>([]),
+    [external, setExternal] = useState<External[]>([]),
+    [opened, open] = useState<Project>();
   const [local, setLocal] = useState<LocalRepository[]>([]),
     [remote, setRemote] = useState<CloudRow[]>([]);
   const [localError, failLocal] = useState(""),
@@ -40,7 +48,11 @@ export function useCatalog() {
     const refresh = () => bump((x) => x + 1);
     window.addEventListener("focus", refresh);
     void device(scope)
-      .then((db) => db.listLocalRepositories())
+      .then(async (db) => {
+        const rows = await db.listImports();
+        if (active) setImports(rows);
+        return db.listLocalRepositories();
+      })
       .then((rows) => {
         if (active) {
           setLocal(rows);
@@ -58,7 +70,8 @@ export function useCatalog() {
       void listCloud(owner)
         .then((rows) => {
           if (active) {
-            setRemote(rows);
+            setRemote(rows.filter((r) => r.source === "SAMPLE"));
+            setExternal(rows.filter((r) => r.source === "PUBLIC_GITHUB"));
             failCloud("");
           }
         })
@@ -66,6 +79,7 @@ export function useCatalog() {
           if (active) {
             failCloud(cloudMessage(e));
             setRemote([]);
+            setExternal([]);
           }
         });
     return () => {
@@ -75,6 +89,22 @@ export function useCatalog() {
   }, [version, owner, scope, ready]);
   const entries: Entry[] = [
     bundled,
+    ...imports.map((record) => ({
+      kind: "Imported" as const,
+      record,
+      id: record.repo,
+      name: record.name,
+      files: record.history[0]!.accepted,
+      last: record.lastOpenedAt,
+    })),
+    ...external.map((record) => ({
+      kind: "Public" as const,
+      record,
+      id: record.id,
+      name: record.name,
+      files: record.snapshots[0]!.fileCount,
+      last: record.lastOpenedAt ? Date.parse(record.lastOpenedAt) : 0,
+    })),
     ...local.map((record) => ({
       kind: "Local" as const,
       record,
@@ -94,6 +124,10 @@ export function useCatalog() {
   ];
   return {
     entries,
+    imports,
+    external,
+    opened,
+    open,
     local,
     remote,
     scope,
@@ -104,7 +138,7 @@ export function useCatalog() {
   };
 }
 type Catalog = ReturnType<typeof useCatalog>;
-type Saved = Exclude<Entry, { kind: "Demo" }>;
+type Saved = Extract<Entry, { kind: "Cloud" | "Local" }>;
 function Edit({
   catalog,
   item,
@@ -251,7 +285,7 @@ function Inspector({ files }: { files: SourceFile[] }) {
     </div>
   );
 }
-export function SavedCard({
+function SampleCard({
   item,
   catalog,
   compact = false,
@@ -404,8 +438,7 @@ export function SavedCard({
     </article>
   );
 }
-export function Recent() {
-  const catalog = useCatalog();
+export function Recent({ catalog }: { catalog: Catalog }) {
   const saved = catalog.entries
     .filter((entry) => entry.kind !== "Demo")
     .sort((a, b) => b.last - a.last);
@@ -416,5 +449,123 @@ export function Recent() {
         <SavedCard key={item.kind + item.id} item={item} compact catalog={catalog} />
       ))}
     </>
+  );
+}
+export function SavedCard({
+  item,
+  catalog,
+  compact,
+}: {
+  item: Exclude<Entry, { kind: "Demo" }>;
+  catalog: Catalog;
+  compact?: boolean;
+}) {
+  const [problem, tell] = useState("");
+  if (item.kind === "Local" || item.kind === "Cloud")
+    return <SampleCard item={item} catalog={catalog} compact={compact} />;
+  const local = item.kind === "Imported" ? item.record : undefined;
+  const remote = item.kind === "Public" ? item.record : undefined;
+  const head = local?.history[0];
+  const match = remote
+    ? catalog.imports.find((r) =>
+        r.history.some(
+          (h) =>
+            h.manifest === remote.snapshots[0]!.hash &&
+            h.origin.source === "GitHub" &&
+            h.origin.url === remote.githubUrl &&
+            remote.snapshots[0]!.analysisVersion === "reported-" + h.origin.commit,
+        ),
+      )
+    : undefined;
+  const history =
+    local?.history ??
+    match?.history.filter(
+      (h) =>
+        h.manifest === remote?.snapshots[0]!.hash &&
+        h.origin.source === "GitHub" &&
+        remote.snapshots[0]!.analysisVersion === "reported-" + h.origin.commit,
+    ) ??
+    [];
+  async function act(action: "open" | "delete" | "rename", snapshot?: string) {
+    try {
+      const name =
+        action === "rename" ? window.prompt("New repository label", item.name) : null;
+      if (action === "rename" && !name) return;
+      if (remote && catalog.owner) {
+        await cloud(
+          catalog.owner,
+          "repositories/" + item.id,
+          action === "delete" ? "DELETE" : "PATCH",
+          action === "delete" ? undefined : name ? { name, approved: true } : { open: true },
+        );
+      }
+      if (local || match) {
+        const db = await device(catalog.scope);
+        if (snapshot) catalog.open(await db.openImport((local ?? match)!.repo, snapshot));
+        else if (local && name) await db.renameImport(item.id, name);
+        else if (local && action === "delete") await db.deleteLocalRepository(item.id);
+      }
+      catalog.refresh();
+    } catch (e) {
+      tell(remote ? cloudMessage(e) : await deviceError(e));
+    }
+  }
+  return (
+    <article className="box stack my-3">
+      <h2 className="bar">
+        <Database size={16} />
+        {item.name}
+        <Badge>{remote ? "GitHub metadata" : head?.origin.source + " · Local"}</Badge>
+      </h2>
+      {head && (
+        <>
+          <p>
+            {head.primary} · {head.accepted} files · {head.bytes} bytes · Imported{" "}
+            {new Date(head.time).toLocaleString()}
+          </p>
+          <p>
+            {head.stack.join(" · ")} {head.partial ? "Partial import" : ""}
+          </p>
+          <p>
+            {head.origin.source === "GitHub" &&
+            catalog.external.some(
+              (x) =>
+                x.snapshots[0]?.hash === head.manifest &&
+                head.origin.source === "GitHub" &&
+                x.githubUrl === head.origin.url &&
+                x.snapshots[0]!.analysisVersion === "reported-" + head.origin.commit,
+            )
+              ? "Metadata saved"
+              : "Local copy"}
+          </p>
+        </>
+      )}
+      {remote && (
+        <p>
+          {remote.githubUrl} · {item.files} files ·{" "}
+          {match ? "Source available locally" : "Reimport required"} · User-reported
+        </p>
+      )}
+      {item.last > 0 && <p>Last opened {new Date(item.last).toLocaleString()}</p>}
+      {history.map((h, i) => (
+        <button className="pill" key={h.snapshot} onClick={() => act("open", h.snapshot)}>
+          {i ? "Open older snapshot" : "Open repository"} · {h.snapshot.slice(0, 10)} ·{" "}
+          {new Date(h.time).toLocaleString()}
+        </button>
+      ))}
+      {!compact && (
+        <div className="bar">
+          <button className="pill" onClick={() => act("rename")}>
+            Rename
+          </button>
+          <Confirm
+            label={remote ? "Delete cloud metadata" : "Remove local copy"}
+            description={remote ? "Delete this public summary only." : removeLocal}
+            action={() => act("delete")}
+          />
+        </div>
+      )}
+      {problem && <p role="alert">{problem}</p>}
+    </article>
   );
 }

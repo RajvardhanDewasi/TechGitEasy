@@ -46,6 +46,46 @@ export const change = z.union([
   z.strictObject({ open: z.literal(true) }),
 ]);
 export const identifier = z.string().regex(/^[a-z0-9_-]{1,128}$/i);
+export const publicImport = z.strictObject({
+  approved: z.literal(true),
+  name: label,
+  url: z
+    .string()
+    .regex(/^https:\/\/github\.com\/[a-z0-9-]{1,39}\/[a-z0-9_.-]{1,100}$/i)
+    .refine((s) => !s.includes("..") && !s.endsWith("/.")),
+  commit: z.string().regex(/^[0-9a-f]{40}$/),
+  hash: z.string().regex(/^[0-9a-f]{64}$/),
+  fileCount: z.int().min(1).max(500),
+  languages: z.partialRecord(
+    z.enum([
+      "JavaScript",
+      "TypeScript",
+      "JSX",
+      "TSX",
+      "Markdown",
+      "HTML",
+      "JSON",
+      "Prisma",
+      "SQL",
+      "CSS",
+      "SCSS",
+      "YAML",
+      "Text",
+      "Python",
+      "C",
+      "C++",
+      "Java",
+      "PHP",
+      "Dart",
+      "Rust",
+      "Go",
+      "Dockerfile",
+      "Svelte",
+      "Vue",
+    ]),
+    z.int().positive().max(500),
+  ),
+});
 export const summary = z.object({
   hash: z.string().regex(/^[a-f0-9]{64}$/),
   analysisVersion: z.string(),

@@ -98,8 +98,8 @@ model RepositorySnapshot {
   hash            String
   analysisVersion String
   fileCount       Int
-  functionCount   Int
-  dependencyCount Int
+  functionCount   Int?
+  dependencyCount Int?
   languages       Json
   analyzedAt      DateTime         @default(now())
   summary         AnalysisSummary?

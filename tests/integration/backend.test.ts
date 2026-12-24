@@ -12,6 +12,9 @@ beforeAll(async () => {
   await engine.exec(
     readFileSync("prisma/migrations/20261223000000_foundation/migration.sql", "utf8"),
   );
+  await engine.exec(
+    readFileSync("prisma/migrations/20261224000000_pending_metrics/migration.sql", "utf8"),
+  );
   await server.start();
   db = new PrismaClient({
     adapter: new PrismaPg({
@@ -312,4 +315,33 @@ it("exercises Auth.js CSRF, authorization URL and database logout without contac
     cookies.mockRestore();
     vi.unstubAllEnvs();
   }
+});
+it("stores only consented public import counts with unknown semantic metrics", async () => {
+  const { call } = await client("public-import");
+  const input = {
+    url: "https://github.com/example/public",
+    name: "Reviewed project",
+    approved: true,
+    hash: "a".repeat(64),
+    commit: "b".repeat(40),
+    fileCount: 1,
+    languages: { TypeScript: 1 },
+  };
+  for (const invalid of [
+    { ...input, path: "hidden" },
+    { ...input, approved: false },
+    { ...input, url: "file:///local" },
+    { ...input, fileCount: 2 },
+  ])
+    expect((await call("repositories", "POST", invalid)).status).toBe(400);
+  const response = await call("repositories", "POST", input);
+  expect(response.status).toBe(201);
+  const item = await response.json();
+  expect(item.snapshots[0]).toMatchObject({
+    functionCount: null,
+    dependencyCount: null,
+    summary: null,
+  });
+  expect((await call("repositories", "POST", input)).status).toBe(409);
+  expect((await call("repository", "DELETE", undefined, item.id)).status).toBe(204);
 });

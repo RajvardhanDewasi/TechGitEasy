@@ -1,3 +1,21 @@
+import { version as importVersion, type Project, type Meta } from "@/ingestion/analyze";
+export type Imported = {
+  repo: string;
+  name: string;
+  lastOpenedAt: number;
+  history: Array<
+    Pick<
+      Meta,
+      "snapshot" | "time" | "origin" | "accepted" | "bytes" | "partial" | "manifest"
+    > & { primary: string; stack: string[] }
+  >;
+};
+const display = z
+  .string()
+  .trim()
+  .min(1)
+  .max(160)
+  .regex(/^[^\\/\p{Cc}\p{Cf}]+$/u);
 import Dexie from "dexie";
 import { z } from "zod";
 import { analysisVersion, label, counts } from "@/lib/metadata";
@@ -19,6 +37,11 @@ function connect() {
     coverage: key,
     answers: key + ", [scope+expires]",
     history: key + ", [scope+time]",
+  });
+  db.version(2).stores({
+    imports: "[scope+repo], scope, [scope+lastOpenedAt]",
+    versions: "[scope+repo+snapshot], " + parent,
+    texts: "[scope+repo+snapshot+path], " + parent + ", [scope+repo+snapshot]",
   });
   return db;
 }
@@ -206,6 +229,64 @@ export function localWorkspace(partition: string) {
       [],
     );
   return {
+    listImports: () => run<Imported[]>("r", async (db) => scoped(db, "imports").toArray(), []),
+    saveImport: (project: Project, signal: AbortSignal) =>
+      run("rw", async (db) => {
+        signal.throwIfAborted();
+        const tx = Dexie.currentTransaction!;
+        signal.addEventListener("abort", () => tx.abort(), { once: true });
+        const { meta, root, files } = project;
+        const { repo, snapshot, origin, time, accepted, bytes, partial, manifest } = meta;
+        if (!accepted || files.length !== accepted || meta.version !== importVersion)
+          throw new StorageIssue("Incomplete import.");
+        const table = db.table("imports");
+        const existing: Imported | undefined = await table.get([scope, repo]);
+        if (existing?.history.some((h) => h.snapshot === snapshot)) return false;
+        const summary = {
+          snapshot,
+          origin,
+          time,
+          accepted,
+          bytes,
+          partial,
+          manifest,
+          primary: meta.languages[0]?.language ?? "Unknown",
+          stack: [...new Set(meta.technologies.map((t) => t.name))],
+        };
+        await db.table("texts").bulkAdd(files.map((f) => ({ ...f, scope, repo, snapshot })));
+        await db.table("versions").add({ scope, repo, snapshot, meta, root });
+        await table.put({
+          scope,
+          repo,
+          name: existing?.name ?? display.parse(origin.name),
+          lastOpenedAt: Date.now(),
+          history: [summary, ...(existing?.history ?? [])],
+        });
+        signal.throwIfAborted();
+        return true;
+      }),
+    openImport: (repo: string, snapshot: string) =>
+      run<Project>("rw", async (db) => {
+        const row = await db.table("versions").get([scope, repo, snapshot]);
+        if (!row || row.meta.version !== importVersion)
+          throw new StorageIssue("Missing or stale import. Import again.");
+        const files: Project["files"] = await db
+          .table("texts")
+          .where("[scope+repo+snapshot]")
+          .equals([scope, repo, snapshot])
+          .toArray();
+        if (
+          files.length !== row.meta.accepted ||
+          files.some((f) => typeof f.code !== "string" || typeof f.path !== "string")
+        )
+          throw new StorageIssue("Incomplete local copy.");
+        await db.table("imports").update([scope, repo], { lastOpenedAt: Date.now() });
+        return { meta: row.meta, root: row.root, files };
+      }),
+    renameImport: (repo: string, name: string) =>
+      run("rw", async (db) =>
+        db.table("imports").update([scope, repo], { name: display.parse(name) }),
+      ),
     listLocalRepositories: () => run("r", list, []),
     getLocalRepository: (repo: string) => run("r", (db) => requireRepo(db, repo)),
     createLocalRepository: (input: Repository, name: string) =>
@@ -268,9 +349,9 @@ export function localWorkspace(partition: string) {
     getReports,
     deleteLocalRepository: (repo: string) =>
       run("rw", async (db) => {
-        id.parse(repo);
         for (const table of db.tables) {
-          if (table.name === "repositories") await table.delete([scope, repo]);
+          if (["imports", "repositories"].includes(table.name))
+            await table.delete([scope, repo]);
           else await table.where("[scope+repo]").equals([scope, repo]).delete();
         }
       }),
@@ -288,6 +369,7 @@ export function localWorkspace(partition: string) {
     async getStorageUsage() {
       const empty = {
         repositories: [] as LocalRepository[],
+        imports: [] as Imported[],
         snapshots: 0,
         reports: 0,
         categories: [] as string[],
@@ -300,7 +382,9 @@ export function localWorkspace(partition: string) {
             if (await scoped(db, name).count()) categories.push(name);
           return {
             repositories: await list(db),
-            snapshots: await scoped(db, "snapshots").count(),
+            imports: (await scoped(db, "imports").toArray()) as Imported[],
+            snapshots:
+              (await scoped(db, "snapshots").count()) + (await scoped(db, "versions").count()),
             reports: await scoped(db, "reports").count(),
             categories,
           };

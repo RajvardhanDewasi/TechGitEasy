@@ -32,6 +32,7 @@
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
     "@xyflow/react": "12.12.1",
+    "@zip.js/zip.js": "2.28.1",
     "clsx": "2.1.1",
     "cmdk": "1.1.1",
     "dexie": "4.4.7",

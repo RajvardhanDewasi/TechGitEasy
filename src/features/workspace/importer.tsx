@@ -1,4 +1,6 @@
 "use client";
+
+import { useAccount } from "@/features/account";
 import { useRef, useState } from "react";
 import { FolderGit2, Upload, FileArchive, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -6,22 +8,33 @@ import { Field, Input } from "@/components/ui/fields";
 import { PageHeader, DemoLink } from "./common";
 import { globalPages } from "./routes";
 import { repository, A } from "@/analysis/sample/repository";
+import { Inspect } from "./inspect";
+import type { Project } from "@/ingestion/analyze";
+import { Intake } from "./intake";
 import { githubError, zipError } from "./validation";
 export function ImportPage() {
+  const checking = useAccount().account.state === "loading";
   const [tab, choose] = useState(0),
     [url, setUrl] = useState(""),
-    [branch, setBranch] = useState("main"),
+    [branch, setBranch] = useState(""),
     [file, setFile] = useState<File>(),
     [drag, setDrag] = useState(false);
+
+  const [opened, open] = useState<Project>();
   const input = useRef<HTMLInputElement>(null);
   const error =
     tab === 0 && url ? githubError(url, branch) : tab === 1 && file ? zipError(file) : "";
+  if (opened)
+    return (
+      <Inspect project={opened} close={() => location.assign("/workspace/repositories")} />
+    );
   return (
     <div className="ws-page lab">
       <PageHeader
         page={globalPages.import}
         description="Check a repository address or archive, or open the bundled demo."
       />
+      {checking && <p>Checking workspace identity…</p>}
       <div className="split">
         <section className="box stack">
           <div className="seg">
@@ -41,6 +54,7 @@ export function ImportPage() {
                 <div className="bar">
                   <Input
                     id="url"
+                    disabled={checking}
                     autoComplete="off"
                     placeholder="https://github.com/…"
                     value={url}
@@ -51,9 +65,10 @@ export function ImportPage() {
                   </Button>
                 </div>
               </Field>
-              <Field id="branch" label="Branch or revision">
+              <Field id="branch" label="Branch or revision (optional)">
                 <Input
                   id="branch"
+                  disabled={checking}
                   list="branches"
                   value={branch}
                   onChange={(e) => setBranch(e.target.value)}
@@ -77,7 +92,7 @@ export function ImportPage() {
                 onDrop={(e) => {
                   e.preventDefault();
                   setDrag(false);
-                  setFile(e.dataTransfer.files[0]);
+                  if (!checking) setFile(e.dataTransfer.files[0]);
                 }}
               >
                 <Upload size={24} />
@@ -86,6 +101,7 @@ export function ImportPage() {
                 <input
                   ref={input}
                   type="file"
+                  disabled={checking}
                   aria-label="Select archive"
                   hidden
                   accept=".zip"
@@ -94,7 +110,11 @@ export function ImportPage() {
                     e.target.value = "";
                   }}
                 />
-                <Button variant="outline" onClick={() => input.current?.click()}>
+                <Button
+                  disabled={checking}
+                  variant="outline"
+                  onClick={() => input.current?.click()}
+                >
                   Browse files
                 </Button>
               </div>
@@ -126,29 +146,38 @@ export function ImportPage() {
               </p>
               <p className="privacy-note">
                 <ShieldCheck size={17} />
-                Validation only. Fetching and extraction are unavailable. Nothing is uploaded,
-                read from the archive or saved.
+                ZIP files stay in this browser. Preview contacts GitHub directly. Save only on a
+                trusted device.
               </p>
+              {!error && (tab === 0 ? url : file) && (
+                <Intake
+                  open={open}
+                  key={tab + url + branch + file?.name + file?.lastModified}
+                  url={url}
+                  branch={branch}
+                  select={setBranch}
+                  file={tab === 1 ? file : undefined}
+                />
+              )}
             </>
           )}
         </section>
         <aside className="stack">
           <section className="box">
-            <h2>Planned import stages</h2>
+            <h2>Import stages</h2>
             <ol className="steps">
               {[
                 "Prepare repository",
                 "Scan files",
-                "Parse JS, JSX, TS and TSX",
-                "Resolve dependencies",
-                "Construct graph",
-                "Generate analysis",
+                "Detect languages and frameworks",
+                "Calculate statistics",
+                "Review and save locally",
               ].map((t) => (
                 <li key={t}>{t}</li>
               ))}
             </ol>
             <p>
-              Browser processing will limit expansion to 50 MB, 500 source files and 500 KB per
+              Browser processing limits expansion to 50 MB, 500 source files and 500 KB per
               file.
             </p>
           </section>

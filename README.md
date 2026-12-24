@@ -4,7 +4,7 @@
 
 B.Tech capstone · Rajvardhan Dewasi · [Original specification](TechGitEasy_Specification.md)
 
-> **Phase 3 · Local storage and optional accounts implemented.** Explore the bundled snapshots without credentials. GitHub OAuth and Neon require [external setup and verification](docs/ENVIRONMENT_SETUP.md). Repository ingestion, production analysis and live AI remain planned. No deployment has been made.
+> **Phase 4 · Browser repository ingestion.** Import public GitHub projects or local ZIPs, explore source and save snapshots without credentials. Optional accounts use [external setup](docs/ENVIRONMENT_SETUP.md). Semantic analysis and live AI remain planned. No deployment has been made.
 
 ## Review the design system
 
@@ -31,7 +31,7 @@ For the separate parser demonstration, open [the worker sandbox](http://localhos
 
 ## Explore the workspace
 
-Choose **Open Workspace** in the public header or open [the dashboard](http://localhost:3000/workspace) in Guest Mode. Select [PaperTrade](http://localhost:3000/workspace/papertrade/overview) to explore eleven connected sample tools. The URL identifies the sample and view, so reloading a nested link preserves the selection. Returning to the dashboard clears it. The [import screen](http://localhost:3000/workspace/import) checks a GitHub URL and branch or ZIP metadata locally. It never fetches or extracts a project.
+Choose **Open Workspace** in the public header or open [the dashboard](http://localhost:3000/workspace) in Guest Mode. Select [PaperTrade](http://localhost:3000/workspace/papertrade/overview) to explore eleven connected sample tools. The URL identifies the sample and view, so reloading a nested link preserves the selection. Returning to the dashboard clears it. The [import screen](http://localhost:3000/workspace/import) previews a public GitHub revision or extracts a ZIP in a browser worker. Try `RajvardhanDewasi/TriageDesk`, choose Preview, confirm the pinned revision and inspect the results. Select Save local repository to reopen after refresh. Search and open real files from Code Explorer. The [ingestion guide](docs/REPOSITORY_INGESTION.md) explains limits and exclusions.
 
 ### Try the evidence workflow
 
@@ -47,7 +47,7 @@ Use **Ctrl/Cmd+K** to search commands, **↑/↓** and **Enter** to run one, **C
 
 In [Repositories](http://localhost:3000/workspace/repositories) choose **Save local copy**, review the browser storage notice and name your copy. Reload and open A or B to inspect the saved source. Generate a report and explicitly save it to the copy. Use **Settings** for counts, report downloads, cache controls and local erasure. A browser profile is a shared storage boundary.
 
-[Sign in](http://localhost:3000/login) is optional. After [configuration](docs/ENVIRONMENT_SETUP.md), approve a separate PaperTrade label and summary or save and restore interface preferences. Signing in leaves guest data separate. Source files, reports and private paths remain on device. See [backend handoff](docs/BACKEND_HANDOFF.md) for API behavior, verification and limits.
+[Sign in](http://localhost:3000/login) is optional. After [configuration](docs/ENVIRONMENT_SETUP.md), approve a separate PaperTrade label and summary or save and restore interface preferences. Complete public GitHub imports can also share an explicitly approved summary. ZIP files remain local. Signing in leaves guest data separate. Source files, reports and private paths remain on device. See [backend handoff](docs/BACKEND_HANDOFF.md) for API behavior, verification and limits.
 
 ## Development commands
 
@@ -105,4 +105,4 @@ The target is ₹0 for personal, non-commercial use within free allowances. A vi
 | 14 | Optional extensions reviewed separately |
 | 15–17 | Evaluation, authorized deployment and academic defense |
 
-Start with [progress](docs/PROGRESS.md), the [roadmap](docs/ROADMAP.md) and [working instructions](AGENTS.md). See the [product requirements](docs/PRD.md) for acceptance criteria, [design system](docs/DESIGN_SYSTEM.md) for interaction patterns and [architecture](docs/ARCHITECTURE.md) for data flow. The [data model](docs/DATABASE.md), [contracts](docs/API.md) and [algorithms](docs/ALGORITHMS.md) distinguish current interfaces from future work. Phase 4 requires separate authorization.
+Start with [progress](docs/PROGRESS.md), the [roadmap](docs/ROADMAP.md) and [working instructions](AGENTS.md). See the [product requirements](docs/PRD.md) for acceptance criteria, [design system](docs/DESIGN_SYSTEM.md) for interaction patterns and [architecture](docs/ARCHITECTURE.md) for data flow. The [data model](docs/DATABASE.md), [contracts](docs/API.md) and [algorithms](docs/ALGORITHMS.md) distinguish current interfaces from future work. Phase 5 requires separate authorization.

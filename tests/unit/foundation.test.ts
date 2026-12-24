@@ -6,7 +6,7 @@ it("keeps cloud integrations disabled and decimal limits explicit", () => {
   expect(appConfig.features).toEqual({
     workerDemo: true,
     accounts: false,
-    repositoryImport: false,
+    repositoryImport: true,
     ai: false,
   });
   expect(appConfig.limits).toMatchObject({

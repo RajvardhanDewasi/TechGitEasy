@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import type { PrismaClient } from "@/generated/prisma/client";
 import { repository, type Revision } from "@/analysis/sample/repository";
 import { analysisVersion, counts, change, create, approval, preferences } from "@/lib/metadata";
+import { publicImport } from "@/lib/metadata";
 import { Failure } from "./http";
 
 function snapshot(rev: Revision) {
@@ -32,6 +33,7 @@ const select = {
   name: true,
   source: true,
   defaultBranch: true,
+  githubUrl: true,
   createdAt: true,
   updatedAt: true,
   lastOpenedAt: true,
@@ -71,6 +73,26 @@ export function repositories(db: PrismaClient, ownerId: string) {
       return present(await db.repository.findUniqueOrThrow({ where: owned(id), select }));
     },
     async create(input: unknown) {
+      if (input && typeof input === "object" && "url" in input) {
+        const { name, url, commit, hash, fileCount, languages } = publicImport.parse(input);
+        if (Object.values(languages).reduce((n, x) => n + x, 0) !== fileCount)
+          throw new Failure(400, "INVALID_COUNTS");
+        return present(
+          await db.repository.create({
+            data: {
+              ownerId,
+              name,
+              githubUrl: url,
+              source: "PUBLIC_GITHUB",
+              publicKey: url.toLowerCase() + "@" + commit,
+              snapshots: {
+                create: { analysisVersion: "reported-" + commit, hash, fileCount, languages },
+              },
+            },
+            select,
+          }),
+        );
+      }
       const { name, revision } = create.parse(input);
       return present(
         await db.repository.create({

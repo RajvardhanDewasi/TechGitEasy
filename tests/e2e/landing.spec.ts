@@ -106,7 +106,7 @@ test("responsive home, both themes and local links", async ({ page }) => {
         .filter((a) =>
           a.hash
             ? !document.getElementById(a.hash.slice(1))
-            : !["/sandbox", "/design-system", "/workspace"].includes(a.pathname),
+            : !["/sandbox", "/design-system", "/workspace", "/login"].includes(a.pathname),
         )
         .map((a) => a.href),
     ),
@@ -118,6 +118,7 @@ test("trace, inspect, reset and use the keyboard or list to change focus", async
   const errors = monitor(page);
   await page.goto("/");
   const map = page.locator(".graph-stage");
+  await expect(map.locator(".map-node")).toHaveCount(10);
   const node = (id: string) => map.locator(`[data-id="${id}"]`);
   await expect(node("value")).toHaveAttribute("aria-pressed", "true");
   await expect(node("summary")).toHaveAttribute("data-visual", "direct");

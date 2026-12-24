@@ -123,3 +123,21 @@ npm run test:e2e
 - [IndexedDB tests](../tests/unit/local.test.ts) exercise first use, persistence after reopening, guest and two-user isolation, report storage, rollback on a duplicate file, selective cleanup, stale versions, corruption and eviction. Quota and upgrade messages are simulated. Real browser quota saturation and blocked upgrades across old app versions still need device checks.
 - [Browser tests](../tests/e2e/persistence.spec.ts) exercise login fallback, mobile width, guest save, rename, both revisions, reload, report lifecycle, cancellation and scoped erasure. Intercepted session responses exercise authenticated rendering, preferences, missing source, expiry and sign-out. Existing suites cover the production worker, guest tools, themes, navigation and responsive routes. The credential-free health test expects a generic unavailable response from protected endpoints.
 - Run the [live verification checklist](ENVIRONMENT_SETUP.md) separately after credentials and a disposable branch are available. Verify two distinct identities, denied consent, persistence on another browser, session revocation and cloud-only deletion. Never log cookies, tokens, connection strings or provider callbacks. Live Neon, GitHub and hosted deployments remain unverified.
+
+## Phase 4 ingestion
+
+Run the standard checks above. [Scanner tests](../tests/unit/ingestion.test.ts) use generated ZIPs and controlled REST responses. Cover unsafe paths, depth, count, invalid encoding, bounds, cancellation, slash refs, pinned reads, truncation, quota, partial results, filtering, line counts, dependency evidence, history and ownership. [Browser tests](../tests/e2e/ingestion.spec.ts) exercise the local ZIP path, network sentinel, statistics, actual Monaco lines, mobile width, refresh, snapshot ID and removal. A mocked account test cancels a pending fetch and checks that a cloud failure preserves the local import. PostgreSQL tests use only isolated databases.
+
+Live public reads are opt-in. With Chrome installed, run from PowerShell after a production build.
+
+~~~powershell
+$env:PLAYWRIGHT_CHANNEL = 'chrome'
+$env:E2E_PRODUCTION = '1'
+$env:LIVE_GITHUB = '1'
+npm run test:e2e -- ingestion.spec.ts
+Remove-Item Env:LIVE_GITHUB
+~~~
+
+Only public GitHub reads are made. This test imports p-limit and TriageDesk in disposable browser contexts. It checks completed retrieval, source search, persistent snapshot identity and local deletion. Upstream revisions and counts may change. Test credentials are unnecessary. A provider-configured installation skips the unavailable-provider test. Use an isolated environment without accounts for that negative case. Do not change a real environment file or run migration tests against a user's database.
+
+Before increasing limits, measure memory and cancellation under full-size fixtures on physical devices. Review blocked native streams, malformed central records, forged size fields, symlinks, encrypted ZIPs, nested compressed inputs, quota eviction and large searches across browser engines. These are ongoing hardening checks.

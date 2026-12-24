@@ -34,6 +34,29 @@ export async function cloud(
     throw new CloudProblem("Cloud action failed. Refresh to check the latest state.");
   return res.status === 204 ? null : res.json();
 }
+const external = z.object({
+  source: z.literal("PUBLIC_GITHUB"),
+  id: z.string().regex(/^\w+$/),
+  name: z.string(),
+  githubUrl: z.string(),
+  lastOpenedAt: z.string().nullable(),
+  snapshots: z
+    .array(z.object({ fileCount: z.number(), hash: z.string(), analysisVersion: z.string() }))
+    .length(1),
+});
+export type External = z.infer<typeof external>;
 export async function listCloud(owner: string) {
-  return z.object({ items: z.array(cloudRow) }).parse(await cloud(owner, "repositories")).items;
+  const rows: (External | z.infer<typeof cloudRow>)[] = [];
+  let offset: number | null = 0;
+  do {
+    const page: { items: typeof rows; nextOffset?: number | null } = z
+      .object({
+        items: z.array(z.union([cloudRow, external])),
+        nextOffset: z.int().nullable().optional(),
+      })
+      .parse(await cloud(owner, "repositories" + (offset ? "?offset=" + offset : "")));
+    rows.push(...page.items);
+    offset = page.nextOffset ?? null;
+  } while (offset !== null && offset === rows.length && offset > 0);
+  return rows;
 }

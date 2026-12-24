@@ -1,5 +1,9 @@
 # Frontend handoff · PaperTrade Guest Mode
 
+## Phase 4 integration
+
+[Import](../src/features/workspace/importer.tsx) now owns transient input and selection. [Intake](../src/features/workspace/intake.tsx) previews branches, reports worker progress, confirms saves and cancels obsolete operations. [Catalog](../src/features/workspace/catalog.tsx) merges imported, sample and GitHub metadata rows. [Inspector](../src/features/workspace/inspect.tsx) shows real diagnostics, package evidence, virtual folders, tabs, literal search, copy controls and read-only Monaco. Selection is in memory. Use Repositories to reopen after refresh. The built-in fixture and its evidence tools remain distinct. Review the [manual workflow](REPOSITORY_INGESTION.md).
+
 ## Phase 3 integration
 
 [Sign in](http://localhost:3000/login) uses the same brand, typography and theme. Header, sidebar and profile menu read the shared account provider. The workspace stays public. Repositories now supports a bundled sample, a scoped copy with file inspection and an optional cloud record. Search and sort run in the browser. Settings displays the profile, explicit preference synchronization, storage estimates and scoped erasure. Reports offers an explicit local save after generation. The built-in sample cannot be renamed or deleted. Guest and account records are separate. The [backend handoff](BACKEND_HANDOFF.md) supersedes Phase 2 storage and authentication assumptions below.

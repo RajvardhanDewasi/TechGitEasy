@@ -35,7 +35,7 @@ export function Confirm({
   );
 }
 export const removeLocal =
-  "This removes both local snapshots, saved source, analysis, reports and history. The demo and cloud data stay available.";
+  "This removes all local snapshots, saved source, analysis, reports and history. The demo and cloud data stay available.";
 function bytes(value?: number) {
   return value === undefined ? "unavailable" : value.toLocaleString() + " bytes";
 }
@@ -92,15 +92,16 @@ export function DeviceSettings() {
         {s ? (
           <>
             <p>
-              {s.repositories.length} local{" "}
-              {s.repositories.length === 1 ? "repository" : "repositories"} · {s.snapshots}{" "}
-              saved snapshots · {s.reports} saved {s.reports === 1 ? "report" : "reports"}
+              {s.repositories.length + s.imports.length} local{" "}
+              {s.repositories.length + s.imports.length === 1 ? "repository" : "repositories"} ·{" "}
+              {s.snapshots} saved snapshots · {s.reports} saved{" "}
+              {s.reports === 1 ? "report" : "reports"}
             </p>
             <p>
               Estimated site usage {bytes(s.usage)} · Quota {bytes(s.quota)}
             </p>
             <p>Cached categories · {s.categories.join(", ") || "None"}</p>
-            {s.repositories.map((r) => (
+            {[...s.repositories, ...s.imports].map((r) => (
               <div className="bar" key={r.repo}>
                 {r.name}
                 <Confirm
@@ -142,7 +143,12 @@ export function DeviceSettings() {
         {ready &&
           ((!s && !!notice) ||
             (s &&
-              s.repositories.length + s.snapshots + s.reports + s.categories.length > 0)) && (
+              s.repositories.length +
+                s.imports.length +
+                s.snapshots +
+                s.reports +
+                s.categories.length >
+                0)) && (
             <Confirm
               label="Clear local workspace"
               description={

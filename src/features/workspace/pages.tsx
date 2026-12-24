@@ -22,6 +22,7 @@ import { BranchBadge } from "@/components/ui/developer";
 
 import { A, repository } from "@/analysis/sample/repository";
 import { demoHref, globalPages } from "./routes";
+import { Inspect } from "./inspect";
 import { Recent, useCatalog, SavedCard, SaveActions } from "./catalog";
 import { useOptions } from "./options";
 import { Session } from "./session";
@@ -57,7 +58,18 @@ function Actions() {
 }
 export function Dashboard() {
   const prefs = useOptions();
+  const catalog = useCatalog();
   const { visits } = useContext(Session);
+  if (catalog.opened)
+    return (
+      <Inspect
+        project={catalog.opened}
+        close={() => {
+          catalog.open(undefined);
+          catalog.refresh();
+        }}
+      />
+    );
   return (
     <div className="ws-page lab">
       <PageHeader
@@ -100,7 +112,7 @@ export function Dashboard() {
           <span key={x}>{x}</span>
         ))}
       </div>
-      <Recent />
+      <Recent catalog={catalog} />
       <div className="ws-columns">
         <section>
           <h2>Quick actions</h2>
@@ -150,8 +162,20 @@ export function Repositories() {
   const results = catalog.entries
     .filter(
       (r) =>
-        (type === "All types" || (type === "Personal" ? r.kind !== "Demo" : type === r.kind)) &&
-        [r.name, r.kind, repository.description, languages]
+        (type === "All types" ||
+          (type === "Personal"
+            ? r.kind !== "Demo"
+            : type ===
+              (r.kind === "Imported" ? "Local" : r.kind === "Public" ? "Cloud" : r.kind))) &&
+        [
+          r.name,
+          r.kind,
+          ...(r.kind === "Imported"
+            ? [r.record.history[0]?.primary, ...r.record.history[0]!.stack]
+            : r.kind === "Public"
+              ? [r.record.githubUrl]
+              : [repository.description, languages]),
+        ]
           .join(" ")
           .toLowerCase()
           .includes(q.trim().toLowerCase()),
@@ -162,6 +186,16 @@ export function Repositories() {
         : sort === "Recently opened"
           ? b.last - a.last
           : a.name.localeCompare(b.name) * (sort === "Name A–Z" ? 1 : -1),
+    );
+  if (catalog.opened)
+    return (
+      <Inspect
+        project={catalog.opened}
+        close={() => {
+          catalog.open(undefined);
+          catalog.refresh();
+        }}
+      />
     );
   return (
     <div className="ws-page lab">
