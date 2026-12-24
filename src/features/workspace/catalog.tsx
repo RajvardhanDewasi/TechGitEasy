@@ -36,7 +36,11 @@ export function useCatalog() {
   const [imports, setImports] = useState<Imported[]>([]),
     [external, setExternal] = useState<External[]>([]),
     [opened, open] = useState<
-      Project & { analyzeOnOpen?: boolean; mapLink?: { node: string; completed: number } }
+      Project & {
+        analyzeOnOpen?: boolean;
+        sourceLink?: number[];
+        mapLink?: { node: string; completed: number };
+      }
     >();
   const [local, setLocal] = useState<LocalRepository[]>([]),
     [remote, setRemote] = useState<CloudRow[]>([]);
@@ -51,19 +55,24 @@ export function useCatalog() {
     async function follow() {
       const seq = ++id;
       const match = /^#map=([a-f0-9-]{36})\.([nd]\d+)$/.exec(location.hash);
-      if (!match) return;
+      const source = /^#code=([a-f0-9-]{36})\.(\d{1,6})\.(\d{1,8})\.(\d{1,8})$/.exec(
+        location.hash,
+      );
+      if (!match && !source) return;
       try {
         const db = await device(scope),
-          ref = await db.mapLink(match[1]!);
+          ref = source ? await db.editorLink(source[1]!) : await db.mapLink(match![1]!);
         if (!ref) throw Error();
         const project = await db.openImport(ref.repo, ref.snapshot);
         if (seq === id) {
           linkFail("");
-          open({ ...project, mapLink: { node: match[2]!, completed: ref.completed } });
+          if (source) open({ ...project, sourceLink: source.slice(2).map(Number) });
+          else if (match && "completed" in ref && typeof ref.completed === "number")
+            open({ ...project, mapLink: { node: match[2]!, completed: ref.completed } });
         }
       } catch {
         if (seq === id)
-          linkFail("This map link is unavailable in the current browser profile or account.");
+          linkFail("This local link is unavailable in the current browser profile or account.");
       }
     }
     void follow();

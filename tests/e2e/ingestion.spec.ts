@@ -28,7 +28,8 @@ test("real ZIP to explorer and persisted snapshot cleanup", async ({ page }) => 
   await page.locator("main").getByText("Code Explorer").click();
   await page.getByLabel("Search repository text").fill("localNeedle");
   await page
-    .locator(".real-code")
+    .locator(".real-code section")
+    .first()
     .getByText(/src\/main.ts:2/)
     .click();
   await expect(page.locator(".monaco-host")).toHaveAttribute("data-line", "2", {
@@ -117,7 +118,9 @@ if (process.env.LIVE_GITHUB === "1")
       if (await def.isVisible()) await def.click();
       await page.getByLabel("Search repository text").fill("export");
       await page
-        .locator(".real-code button.row")
+        .locator(".real-code section")
+        .first()
+        .locator("button.row")
         .filter({ hasText: /:\d+ · / })
         .first()
         .click();

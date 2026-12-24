@@ -58,6 +58,7 @@ function connect() {
       ", [scope+repo+snapshot+target], [scope+repo+snapshot+file]",
   });
   db.version(4).stores({ maps: "[scope+repo+snapshot], " + parent + ", &[scope+token]" });
+  db.version(5).stores({ editors: "[scope+repo+snapshot], " + parent + ", &[scope+token]" });
   return db;
 }
 const id = z.string().regex(/^[\w-]{1,128}$/);
@@ -254,6 +255,39 @@ export function localWorkspace(partition: string) {
       [],
     );
   return {
+    editorLink: (token: string) =>
+      run<{ repo: string; snapshot: string } | null>(
+        "r",
+        async (db) => {
+          const item = await db
+            .table("editors")
+            .where("[scope+token]")
+            .equals([scope, z.uuid().parse(token)])
+            .first();
+          return item ? { repo: item.repo, snapshot: item.snapshot } : null;
+        },
+        null,
+      ),
+    readEditor: ({ repo, snapshot }: Pick<Identity, "repo" | "snapshot">) =>
+      run<unknown>(
+        "r",
+        async (db) => (await db.table("editors").get([scope, repo, snapshot]))?.state ?? null,
+        null,
+      ),
+    saveEditor: (
+      { repo, snapshot, manifest }: Pick<Identity, "repo" | "snapshot" | "manifest">,
+      state: unknown,
+    ) =>
+      run("rw", async (db) => {
+        const pk = [scope, repo, snapshot],
+          version = await db.table("versions").get(pk);
+        if (!version || version.meta.manifest !== manifest)
+          throw new StorageIssue("Reopen this snapshot.");
+        const table = db.table("editors"),
+          token: string = (await table.get(pk))?.token ?? crypto.randomUUID();
+        await table.put({ scope, repo, snapshot, token, state });
+        return token;
+      }),
     mapLink: (token: string) =>
       run<{ repo: string; snapshot: string; completed: number } | null>(
         "r",

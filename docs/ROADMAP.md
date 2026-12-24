@@ -181,8 +181,10 @@ Connect every supported finding to its original text.
 | Testing | Test S7 to P2–5 and back, base/head separation, Unicode, missing files, mobile fallback, model disposal and no execution. |
 | Acceptance | Selecting an edge opens its exact call site. Returning restores filter, position and revision. |
 
-- [ ] Verify round trip and keyboard access
-- [ ] Check mobile fallback and disposal
+- [x] Verify round trip and keyboard access
+- [x] Check mobile fallback and disposal
+
+See [navigation tests](../tests/e2e/source.spec.ts) and [Phase 9 inputs](IMPACT_ANALYSIS_HANDOFF.md). Stop before Phase 9.
 
 ## Phase 9 · Change impact analysis
 

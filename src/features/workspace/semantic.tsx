@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import type { Result, Span, Declaration } from "@/analysis/semantic/model";
 import type { Index } from "@/analysis/semantic";
 import { Button } from "@/components/ui/button";
@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/fields";
 import { CopyButton } from "@/components/ui/developer";
 export type Navigate = (span: Span, symbol?: Declaration) => void;
 export type Semantic = { r: Result; index: Index; go: Navigate };
-function Rows<T>({ items, render }: { items: T[]; render: (row: T) => ReactNode }) {
+export function Rows<T>({ items, render }: { items: T[]; render: (row: T) => ReactNode }) {
   const [limit, set] = useState(40);
   return (
     <div className="max-h-72 overflow-auto break-all">
@@ -151,9 +151,14 @@ export function Symbols({
   current,
   selected,
 }: Semantic & { current: string; selected?: Declaration }) {
+  const [outline, narrow] = useState("");
   const [q, search] = useState(""),
     [kind, filter] = useState(""),
     [exported, toggle] = useState(false);
+  const matches = useMemo(
+    () => index.searchSymbols(q, kind, exported),
+    [index, q, kind, exported],
+  );
   const row = (s: Declaration) => (
     <button className="row text-left" onClick={() => go(s.at, s)}>
       {s.qualified} · {s.kind} {s.roles.join(" ")} · {s.at.path}:{s.at.line} ·{" "}
@@ -213,11 +218,28 @@ export function Symbols({
           Exported only
         </label>
       </div>
-      <Rows items={index.searchSymbols(q, kind, exported)} render={row} />
+      <Rows items={matches} render={row} />
       <h3>File outline · {current}</h3>
+      <Input
+        aria-label="File symbols"
+        placeholder="Outline · Ctrl Shift O"
+        value={outline}
+        onChange={(e) => narrow(e.target.value)}
+      />
       <Rows
-        items={index.getSymbolsForFile(current).filter((s) => s.kind !== "Parameter")}
-        render={row}
+        items={index
+          .getSymbolsForFile(current)
+          .filter(
+            (s) =>
+              s.kind !== "Parameter" &&
+              s.qualified.toLowerCase().includes(outline.toLowerCase()),
+          )}
+        render={(s) => (
+          <div style={{ paddingLeft: s.parent ? 14 : 0 }}>
+            {s.parent && <small>↳ {index.getSymbolById(s.parent)?.qualified}</small>}
+            {row(s)}
+          </div>
+        )}
       />
       {(
         [
@@ -266,7 +288,7 @@ export function Symbols({
             <CopyButton label="Copy symbol name" value={selected.name} />
             <CopyButton label="Copy qualified name" value={selected.qualified} />
           </div>
-          <details key={selected.id}>
+          <details data-references key={selected.id}>
             <summary>Find references · {index.findReferences(selected.id).length}</summary>
             <Rows
               items={index.findReferences(selected.id)}

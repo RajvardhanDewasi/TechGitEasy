@@ -74,3 +74,7 @@ One read-write transaction checks the saved version, replaces the two child sets
 ## IndexedDB v4 · local map preferences
 
 The additive maps store uses [scope, repo, snapshot] with an additional unique [scope, token] index. A saved analysis stamps its local version with graphTime. A stale map write is rejected. Settings are validated on restore and include numeric display IDs, filters, node coordinates, orientation and viewport. Writes are debounced by 200 ms. Changing layout clears manual coordinates. Reanalysis invalidates saved positions and link targets. Local deletion and analysis cleanup include maps. Unsaved imports keep view state in memory. No Neon changes.
+
+## IndexedDB v5 · editor sessions
+
+The additive editors table uses [scope, repo, snapshot] and unique [scope, token]. Saved imports store ordered paths, pinned tabs, the active file and one-based cursor and pixel scroll coordinates. Writes check the manifest and debounce for 250 ms. A local #code fragment carries the opaque token, ordinal in sorted paths, line and column. It requires the same partition, browser and stored revision. Deleting the import or local workspace removes it. Clearing only analysis retains source positions. History, searches and selections are transient. Unsaved projects never write editor state. No server schema changes.

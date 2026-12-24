@@ -20,6 +20,12 @@ it("publishes a complete scoped semantic cache or retains the previous result", 
     db.saveSemantic({ ...r, graph: { ...r.graph, snapshot: "wrong" } }, signal),
   ).rejects.toThrow();
   await expect(db.readSemantic(p.meta)).resolves.toEqual(r);
+  const editor = await db.saveEditor(p.meta, { tabs: ["a.ts"] });
+  expect(await db.readEditor(p.meta)).toEqual({ tabs: ["a.ts"] });
+  expect(await db.readEditor({ ...p.meta, snapshot: "other" })).toBeNull();
+  expect(await localWorkspace("guest").editorLink(editor)).toBeNull();
+  expect((await db.editorLink(editor))?.snapshot).toBe(p.meta.snapshot);
+  await expect(db.saveEditor({ ...p.meta, manifest: "stale" }, {})).rejects.toThrow();
   const token = await db.saveMap(r, { viewport: { x: 1, y: 2, zoom: 1 } });
   expect((await db.readMap(p.meta))?.token).toBe(token);
   expect(await localWorkspace("guest").mapLink(token)).toBeNull();

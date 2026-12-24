@@ -67,12 +67,14 @@ export function Dashboard() {
           catalog.opened.meta.repo,
           catalog.opened.meta.snapshot,
           catalog.opened.mapLink,
+          catalog.opened.sourceLink,
         ])}
         mapLink={catalog.opened.mapLink}
+        sourceLink={catalog.opened.sourceLink}
         auto={catalog.opened.analyzeOnOpen}
         project={catalog.opened}
         close={() => {
-          if (location.hash.startsWith("#map="))
+          if (/^#(map|code)=/.test(location.hash))
             history.replaceState(history.state, "", location.pathname);
           catalog.open(undefined);
           catalog.refresh();
@@ -203,12 +205,14 @@ export function Repositories() {
           catalog.opened.meta.repo,
           catalog.opened.meta.snapshot,
           catalog.opened.mapLink,
+          catalog.opened.sourceLink,
         ])}
         mapLink={catalog.opened.mapLink}
+        sourceLink={catalog.opened.sourceLink}
         auto={catalog.opened.analyzeOnOpen}
         project={catalog.opened}
         close={() => {
-          if (location.hash.startsWith("#map="))
+          if (/^#(map|code)=/.test(location.hash))
             history.replaceState(history.state, "", location.pathname);
           catalog.open(undefined);
           catalog.refresh();

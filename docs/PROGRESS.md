@@ -1,6 +1,6 @@
 # Project progress
 
-**Current checkpoint · Phase 7 implemented, 2026-12-24.** See [Phase 8 inputs](CODE_EXPLORER_HANDOFF.md). Phase 8 awaits authorization.
+**Current checkpoint · Phase 8 implemented, 2026-12-24.** See [Phase 9 inputs](IMPACT_ANALYSIS_HANDOFF.md). Phase 9 awaits authorization.
 
 **Previous checkpoint · Phase 4.** See [ingestion](REPOSITORY_INGESTION.md) for manual verification and [analysis handoff](ANALYSIS_ENGINE_HANDOFF.md) for the next boundary. Live public reads and local ZIP imports verified. The configured database passed its read-only connectivity check. The new migration and authenticated writes were tested only in isolation. Phase 5 requires separate authorization.
 
@@ -16,7 +16,7 @@
 | 5 | AST parsing and semantic analysis | Implemented · [local engine](SEMANTIC_ANALYSIS.md) |
 | 6 | Dependency and knowledge graph | Implemented · local worker and list explorer |
 | 7 | Interactive architecture visualization | Implemented · imported maps and evidence list |
-| 8 | Source code explorer | Pending |
+| 8 | Source code explorer | Implemented · local navigation and worker search |
 | 9 | Change impact analysis | Pending |
 | 10 | AI-powered repository intelligence | Pending |
 | 11 | Code quality and technical debt | Pending |
@@ -367,3 +367,13 @@ Lint, typecheck, format check, production build and 79 tests in 21 files passed.
 The canvas and exports show up to 300 nodes and 600 links. Dense links can cross. Use All for exact vertex paths across groups. Durable links require a saved analysis in the same browser profile and partition. Reanalysis invalidates them. No new dependencies or server changes.
 
 Suggested commit `feat: visualize imported snapshot graphs with interactive architecture maps`. Stop before [Phase 8](CODE_EXPLORER_HANDOFF.md).
+
+## Phase 8 · Source explorer and semantic navigation
+
+Added source.tsx, source-files.tsx, source.css, source-search.ts and search.worker.ts. Updated Inspect, Monaco, Symbols, catalog, pages and local storage. Imported projects now have resizable panels, pinned and reopened tabs, history, keyboard and mouse navigation, grouped search, local links and graph round trips. The existing Phase 5 index and Phase 6 evidence supply targets. No new dependencies, accounts, server migrations or changes to PaperTrade data. Updated README, architecture, database, testing, roadmap and the Phase 9 handoff.
+
+Passed lint, typecheck, formatting, 81 tests in 22 files, production build and 37 development Chrome tests. Production Chrome passed 34 with one missing-settings case skipped and covered in development. The source and ingestion tests cover S7 → P2–5, duplicate names, unresolved sites, UTF-16 and CRLF, partition and stale-write checks, ZIP navigation, model replacement, returning to line 132, saved pins, local links and both public imports. Checked desktop and 390 px phone screenshots. Earlier checks exposed regex wrapping, ambiguous search locators, compressed search rows and a mobile scroll effect returning a promise. Fixed these and reran both full suites after a development hot reload interrupted the map test.
+
+Limits include first match per line, 100 lines, 120 query units and 1.8 seconds per worker. Accepted strings already reside in the bounded project. Only the active file gets an editor model. Links need the saved local partition. Navigation depends on available semantic records and TriageDesk analysis remains partial. No claims of observed test coverage.
+
+Suggested commit `feat: add snapshot-aware source exploration and semantic navigation`. Stop before Phase 9.
