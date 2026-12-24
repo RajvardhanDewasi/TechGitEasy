@@ -1,6 +1,6 @@
 # Project progress
 
-**Current checkpoint · Phase 2 completed, 2026-12-23.** Subphases 2A through 2H are verified for Guest Mode. Phase 3 awaits explicit instruction. The public home, guest workspace and worker sandbox are operational locally. No external integrations or deployment are configured.
+**Current checkpoint · Phase 3A–3E implemented, 2026-12-24.** Local checks passed. Live GitHub OAuth and Neon verification remain pending because no credentials were present. See the [backend handoff](BACKEND_HANDOFF.md) and [environment guide](ENVIRONMENT_SETUP.md). Phase 4 requires separate authorization.
 
 ## Phase register
 
@@ -9,7 +9,7 @@
 | 0 | Planning and architecture | Complete |
 | 1 | Project initialization and technical foundation | Complete |
 | 2 | UI/UX and design system | Complete · 2A–2H in Guest Mode |
-| 3 | Local storage, authentication and database | Pending |
+| 3 | Local storage, authentication and database | Local implementation complete · live checks pending |
 | 4 | Repository ingestion | Pending |
 | 5 | AST parsing and semantic analysis | Pending |
 | 6 | Dependency and knowledge graph | Pending |
@@ -247,6 +247,35 @@ All 15 workspace pages passed the horizontal overflow checks at 375, 390, 768, 1
 
 **Gate.** Keyboard navigation into and out of the labeled sample, evidence list selection, report download, preferences, mobile tree, focus restoration and unavailable functionality meet the Phase 2 interface gate. Chrome viewport and touch emulation do not establish device, screen reader, cross-engine or hosted performance results. No real ingestion, production analysis, cloud setup, deployment, commit or push.
 
-**Next action.** Await explicit Phase 3 authorization. Begin with local opt-in storage and review the identity and ownership prerequisites in the handoff.
+**Phase 2 handoff at that time.** Await explicit Phase 3 authorization. Begin with local opt-in storage and review the identity and ownership prerequisites in the handoff.
 
 Suggested commit — `feat(workspace): connect PaperTrade exploration, impact analysis and reports`
+
+## Phase 3 · 2026-12-24
+
+The user authorized 3A through 3E in a single cycle, in that order. Started at `c6abcb2` with a clean worktree. Reviewed the specification, phase gates, frontend implementation, fixture, storage and trust boundaries. No real environment file was present. No deployment, external account creation, live migration, database reset, commit or push.
+
+| Checkpoint | Expected result and outcome |
+|---|---|
+| 3A · database | Nine models, no source or provider token columns. Prisma 7.10.1 validation and generation passed without a service. Offline SQL generation needed a CLI datasource setting, supplied as a command-local unused loopback address. SQL applied to empty PGlite. Prisma deploy, nine-table read check and migration status passed separately in another ephemeral instance. |
+| 3B · authentication | Stable NextAuth v4 authorization request uses read:user, state, S256 PKCE and the registered route shape. Isolated Auth.js checks verified CSRF, callback URL, minimal session and revocation. GitHub exchange awaits credentials. Missing configuration leaves guest mode usable. |
+| 3C · storage | Explicit saves survive reload. Duplicate child rollback, two-user and guest separation, stale snapshots, corrupt records, eviction, report storage and scoped cleanup verified. Quota and migration error messages exercised using simulated failures. |
+| 3D · persistence | Catalog, file inspector, last open, rename, confirmed removal, account settings and explicit preferences connected. Browser checks include local-only saving, credential-free fallback, mocked profile, expiry, cloud-only notice and sign-out switching back to guest data. |
+| 3E · API | Isolated SQL verified owner-scoped CRUD, foreign-resource denial, validation, oversized bodies, stale account header, origin checks, freshness, nested writes and cascades. An initial development browser run timed out on the assistant draft before Send became active. Editability now waits for hydration. Full reruns passed. |
+
+### File register
+
+- **Configuration and documentation** · `.env.example`, `.gitignore`, `.prettierignore`, `eslint.config.mjs`, `next.config.ts`, `package.json`, `package-lock.json`, `AGENTS.md`, `README.md` and docs for API, ARCHITECTURE, DATABASE, DECISIONS, DEPLOYMENT, FRONTEND_HANDOFF, PROGRESS, ROADMAP and TESTING. Added ENVIRONMENT_SETUP and BACKEND_HANDOFF.
+- **Database** · `prisma.config.ts`, `prisma/schema.prisma`, `prisma/migrations/migration_lock.toml`, `prisma/migrations/20261223000000_foundation/migration.sql`, `scripts/check-db.mjs` and `scripts/check-migration.mjs`.
+- **Server and storage** · `src/server/{api,auth,db,http,identity,repositories}.ts`, `src/lib/metadata.ts`, `src/storage/local.ts` and the ten `route.ts` files in [src/app/api](../src/app/api), enumerated in [the handoff](BACKEND_HANDOFF.md).
+- **UI** · `src/app/{landing.css,layout.tsx}`, `src/app/login/{page.tsx,login.tsx,login.css}`, `src/components/landing/navigation.tsx`, `src/config/app.ts`, `src/features/account.tsx`, `src/features/workspace/cloud.ts` and workspace `assistant`, `catalog`, `controls`, `device`, `navigation`, `pages`, `profile`, `publications` and `settings` TSX files.
+- **Tests** · `tests/integration/backend.test.ts`, `tests/unit/local.test.ts` and `tests/e2e/persistence.spec.ts`.
+
+### Results and remaining evidence
+
+- Passed `npm run prisma:validate`, `npm run prisma:generate`, `npm run test:migration`, `npm run lint`, `npm run typecheck`, `npm run format:check` and `npm run test` (51 tests in 17 files).
+- Passed `npm run build` (29 static pages generated) and `npm run test:e2e` in Chrome, 28 development tests and 26 production tests including the dedicated worker. The component showcase is development-only.
+- Standalone `npm run db:check` reported missing DATABASE_URL and exited with status 1 as designed. Only the isolated database was connected. No Neon branch, live GitHub sign-in, hosted environment, real-device quota pressure or provider backup policy was verified. [Setup and live checklist](ENVIRONMENT_SETUP.md).
+- Limits remain deliberate. Only PaperTrade A and B can be saved, the tools still use reviewed fixture data, browser-local partitions are unencrypted and appearance preferences apply to the entire browser profile. No real import, production analysis, AI calls or deployment.
+
+**Next gate** · Keep provider checks visibly pending. Phase 4 is ready for separate authorization of local ingestion work. Suggested commit `feat: add optional GitHub sessions, scoped IndexedDB storage and repository metadata APIs`.

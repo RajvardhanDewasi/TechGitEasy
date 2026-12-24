@@ -709,3 +709,13 @@ html:has(.landing) {
   :is(.map-node, .wire, .wire-pulse, .impact-strip, .impact-path > span, .hero-copy) {
   animation-play-state: paused;
 }
+.nav-theme {
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+}
+@media (min-width: 901px) {
+  .nav-theme {
+    display: flex;
+  }
+}

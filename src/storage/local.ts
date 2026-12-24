@@ -1,0 +1,317 @@
+import Dexie from "dexie";
+import { z } from "zod";
+import { analysisVersion, label, counts } from "@/lib/metadata";
+import type { Repository, Snapshot } from "@/analysis/sample/repository";
+const dbName = "TechGitEasy";
+const parent = "scope, [scope+repo]";
+const children = parent + ", [scope+repo+revision]";
+const key = "[scope+repo+revision+id], " + children;
+function connect() {
+  const db = new Dexie(dbName);
+  db.version(1).stores({
+    repositories: "[scope+repo], scope, [scope+lastOpenedAt]",
+    snapshots: "[scope+repo+revision], " + parent,
+    files: key + ", &[scope+repo+revision+path]",
+    symbols: key + ", [scope+repo+revision+file]",
+    edges: key + ", [scope+repo+revision+from], [scope+repo+revision+to]",
+    summaries: "[scope+repo+revision], " + parent,
+    reports: key,
+    coverage: key,
+    answers: key + ", [scope+expires]",
+    history: key + ", [scope+time]",
+  });
+  return db;
+}
+const id = z.string().regex(/^[\w-]{1,128}$/);
+const row = z.object({
+  repo: id,
+  name: label,
+  lastOpenedAt: z.number().nonnegative(),
+  createdAt: z.number().nonnegative(),
+});
+const revision = z.enum(["A", "B"]);
+const saved = z.object({
+  repo: id,
+  revision,
+  version: z.string(),
+  fileCount: z.int().positive(),
+  cached: z.boolean(),
+});
+const file = z.object({
+  id,
+  path: z
+    .string()
+    .min(1)
+    .max(512)
+    .refine((p) => !/(^\/|\\|:|(^|\/)\.\.?($|\/))/.test(p)),
+  code: z.string().max(500000),
+  language: z.string(),
+  test: z.boolean(),
+});
+const symbol = z.object({
+  id,
+  file: id,
+  name: z.string(),
+  kind: z.enum([
+    "Function",
+    "Test",
+    "Component",
+    "Route",
+    "Model",
+    "Constant",
+    "File",
+    "Class",
+  ]),
+  line: z.int().positive(),
+  end: z.int().positive(),
+});
+const relation = z.object({
+  from: id,
+  to: id,
+  line: z.int().positive(),
+  type: z.enum(["IMPORTS", "CALLS", "HANDLED_BY", "REQUESTS", "READS_FROM"]),
+  reason: z.string(),
+  inferred: z.boolean(),
+});
+const report = z.object({
+  id,
+  repo: id,
+  revision,
+  title: z.string().min(1).max(120),
+  markdown: z.string().max(1000000),
+  version: z.string(),
+});
+export type LocalRepository = z.infer<typeof row> & { snapshots: z.infer<typeof saved>[] };
+type Revision = Snapshot["revision"];
+type Store = ReturnType<typeof connect>;
+const analysis = ["symbols", "edges", "summaries", "coverage", "answers"];
+class StorageIssue extends Error {}
+export function storageMessage(error: unknown) {
+  if (error instanceof StorageIssue) return error.message;
+  const code = error instanceof Error ? error.name : "";
+  if (code === "QuotaExceededError")
+    return "Browser storage is full. Free space and try again.";
+  if (["VersionError", "UpgradeError", "BlockedError"].includes(code))
+    return "Storage upgrade blocked. Close other tabs and reload.";
+  if (code === "ZodError")
+    return "A saved record is invalid. Remove affected local data and save again.";
+  if (code === "ConstraintError")
+    return "A local copy already exists or contains duplicate entries.";
+  return "Browser storage unavailable. Check site permissions or use the in-memory demo.";
+}
+// Each transaction is confined to one partition. Never create a database during discovery.
+export function localWorkspace(partition: string) {
+  const scope = z
+    .string()
+    .regex(/^(guest|user:[\w-]{1,128})$/)
+    .parse(partition);
+  async function run<T>(
+    mode: "r" | "rw",
+    fn: (db: Store) => Promise<T>,
+    empty?: T,
+  ): Promise<T> {
+    const db = connect();
+    try {
+      if (!globalThis.indexedDB)
+        throw new StorageIssue("IndexedDB unavailable. You can still use the demo.");
+      if (mode === "r" && !(await Dexie.exists(dbName))) {
+        if (empty !== undefined) return empty;
+        throw new StorageIssue("Local copy missing or evicted. Save it again.");
+      }
+      const blocked = new Promise<never>((_, reject) => {
+        db.on("blocked", () =>
+          reject(new StorageIssue("Storage upgrade blocked. Close other tabs and reload.")),
+        );
+      });
+      await Promise.race([db.open(), blocked]);
+      return await db.transaction(mode, db.tables, () => fn(db));
+    } finally {
+      db.close();
+    }
+  }
+  const scoped = (db: Store, store: string) => db.table(store).where("scope").equals(scope);
+  async function requireRepo(db: Store, repo: string) {
+    const data = await db.table("repositories").get([scope, id.parse(repo)]);
+    if (!data) throw new StorageIssue("Local copy missing or evicted. Save it again.");
+    return row.parse(data);
+  }
+  async function requireSnapshot(db: Store, repo: string, rev: Revision) {
+    const data = await db.table("snapshots").get([scope, id.parse(repo), revision.parse(rev)]);
+    if (!data) throw new StorageIssue("Snapshot missing. Save the local copy again.");
+    const meta = saved.parse(data);
+    if (meta.version !== analysisVersion)
+      throw new StorageIssue("Snapshot version changed. Remove the old copy and save again.");
+    return meta;
+  }
+  async function list(db: Store) {
+    const repos = row.array().parse(await scoped(db, "repositories").toArray());
+    const snaps = saved.array().parse(await scoped(db, "snapshots").toArray());
+    return repos.map((r) => ({ ...r, snapshots: snaps.filter((s) => s.repo === r.repo) }));
+  }
+  // The small reviewed fixture fits one transaction. Any failed child insert aborts it all.
+  async function insert(db: Store, repo: string, s: Snapshot) {
+    const ref = { scope, repo, revision: revision.parse(s.revision) };
+    const summary = counts(s);
+    const files = file.array().min(1).max(500).parse(s.files);
+    const symbols = symbol.array().parse(s.symbols);
+    const links = relation.array().parse(s.links);
+    const paths = new Set(files.map((f) => f.id)),
+      ids = new Set([...paths, ...symbols.map((n) => n.id)]);
+    if (
+      symbols.some((n) => !paths.has(n.file) || n.end < n.line) ||
+      links.some((e) => !ids.has(e.from) || !ids.has(e.to))
+    )
+      throw new StorageIssue("Missing snapshot references.");
+    await db.table("files").bulkAdd(files.map((f, order) => ({ ...f, ...ref, order })));
+    await db.table("symbols").bulkAdd(symbols.map((n, order) => ({ ...n, ...ref, order })));
+    await db.table("edges").bulkAdd(links.map((e, id) => ({ ...e, ...ref, id })));
+    await db.table("summaries").add({ ...summary, ...ref });
+    await db
+      .table("snapshots")
+      .add({ ...ref, fileCount: files.length, cached: true, version: analysisVersion });
+  }
+  async function read(db: Store, repo: string, rev: Revision) {
+    const meta = await requireSnapshot(db, repo, rev);
+    const records = (name: string) =>
+      db.table(name).where("[scope+repo+revision]").equals([scope, repo, rev]);
+    const files = file.array().parse(await records("files").sortBy("order"));
+    const symbols = symbol.array().parse(await records("symbols").sortBy("order"));
+    const links = relation.array().parse(await records("edges").sortBy("id"));
+    const summary = await db.table("summaries").get([scope, repo, rev]);
+    if (
+      files.length !== meta.fileCount ||
+      (meta.cached &&
+        (summary?.symbolCount !== symbols.length || summary?.dependencyCount !== links.length))
+    )
+      throw new StorageIssue("Incomplete snapshot. Remove the local copy and save again.");
+    return { files, symbols, links, cached: meta.cached };
+  }
+  const getReports = (repo?: string) =>
+    run(
+      "r",
+      async (db) =>
+        report
+          .array()
+          .parse(
+            await (
+              repo
+                ? db
+                    .table("reports")
+                    .where("[scope+repo]")
+                    .equals([scope, id.parse(repo)])
+                : scoped(db, "reports")
+            ).toArray(),
+          )
+          .filter((r) => r.version === analysisVersion),
+      [],
+    );
+  return {
+    listLocalRepositories: () => run("r", list, []),
+    getLocalRepository: (repo: string) => run("r", (db) => requireRepo(db, repo)),
+    createLocalRepository: (input: Repository, name: string) =>
+      run("rw", async (db) => {
+        const repo = id.parse(input.id);
+        await db
+          .table("repositories")
+          .add({ ...row.parse({ repo, name, lastOpenedAt: 0, createdAt: Date.now() }), scope });
+        for (const rev of ["A", "B"] as const) {
+          const snapshot = input.snapshots[rev];
+          if (snapshot?.revision !== rev)
+            throw new StorageIssue("Missing snapshot. Save a complete local copy.");
+          await insert(db, repo, snapshot);
+        }
+      }),
+    getSnapshot: (repo: string, rev: Revision) => run("r", (db) => read(db, repo, rev)),
+    getSourceFile: (repo: string, rev: Revision, path: string) =>
+      run("r", async (db) => {
+        await requireSnapshot(db, repo, rev);
+        return file.parse(
+          await db
+            .table("files")
+            .where("[scope+repo+revision+path]")
+            .equals([scope, repo, rev, path])
+            .first(),
+        );
+      }),
+    updateLocalRepository: (repo: string, action: { name: string } | { open: Revision }) =>
+      run("rw", async (db) => {
+        await requireRepo(db, repo);
+        const time = Date.now();
+        if ("open" in action) {
+          await read(db, repo, action.open);
+          await db
+            .table("history")
+            .put({ scope, repo, revision: action.open, id: "last", time });
+        }
+        await db
+          .table("repositories")
+          .update(
+            [scope, repo],
+            "name" in action ? { name: label.parse(action.name) } : { lastOpenedAt: time },
+          );
+      }),
+    saveReport: (repo: string, rev: Revision, title: string, markdown: string) =>
+      run("rw", async (db) => {
+        await requireSnapshot(db, repo, rev);
+        await db.table("reports").add({
+          scope,
+          ...report.parse({
+            id: crypto.randomUUID(),
+            repo,
+            revision: rev,
+            title,
+            markdown,
+            version: analysisVersion,
+          }),
+        });
+      }),
+    getReports,
+    deleteLocalRepository: (repo: string) =>
+      run("rw", async (db) => {
+        id.parse(repo);
+        for (const table of db.tables) {
+          if (table.name === "repositories") await table.delete([scope, repo]);
+          else await table.where("[scope+repo]").equals([scope, repo]).delete();
+        }
+      }),
+    clearLocalWorkspace: (target: "analysis" | "reports" | "workspace") =>
+      run("rw", async (db) => {
+        const stores =
+          target === "analysis"
+            ? analysis
+            : target === "reports"
+              ? ["reports"]
+              : db.tables.map((t) => t.name);
+        for (const name of stores) await scoped(db, name).delete();
+        if (target === "analysis") await scoped(db, "snapshots").modify({ cached: false });
+      }),
+    async getStorageUsage() {
+      const empty = {
+        repositories: [] as LocalRepository[],
+        snapshots: 0,
+        reports: 0,
+        categories: [] as string[],
+      };
+      const data = await run(
+        "r",
+        async (db) => {
+          const categories: string[] = [];
+          for (const name of [...analysis, "files", "history"])
+            if (await scoped(db, name).count()) categories.push(name);
+          return {
+            repositories: await list(db),
+            snapshots: await scoped(db, "snapshots").count(),
+            reports: await scoped(db, "reports").count(),
+            categories,
+          };
+        },
+        empty,
+      );
+      const estimate = await navigator.storage?.estimate?.().catch(() => undefined);
+      return { ...data, usage: estimate?.usage, quota: estimate?.quota };
+    },
+  };
+}
+export type StorageUsage = Awaited<
+  ReturnType<ReturnType<typeof localWorkspace>["getStorageUsage"]>
+>;

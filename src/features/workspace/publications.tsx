@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { documents, reports, generate } from "@/analysis/sample/documents";
 import { entity } from "@/analysis/sample/repository";
 import { download, type ToolProps } from "./tools";
+import { SaveReport } from "./device";
 import { Session } from "./session";
 function Publication({ s, id, compare, report }: ToolProps & { report: boolean }) {
   const names = report ? reports : documents;
@@ -58,6 +59,14 @@ function Publication({ s, id, compare, report }: ToolProps & { report: boolean }
             >
               Generate report
             </Button>
+            {generated && (
+              <SaveReport
+                key={title + data.revision}
+                rev={data.revision === "A" ? "A" : "B"}
+                title={title}
+                markdown={data.markdown}
+              />
+            )}
             {generated && <Toast message={generated + " generated locally"} />}
             <h3 className="mt-5">This session</h3>
             {session.reports.length ? (

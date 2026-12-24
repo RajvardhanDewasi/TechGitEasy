@@ -1,4 +1,5 @@
 "use client";
+import { useAccount, Avatar } from "@/features/account";
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import { ArrowUpRight, Menu } from "lucide-react";
@@ -13,6 +14,15 @@ const sections = [
   ["faq", "FAQ"],
 ] as const;
 export function MarketingNavbar() {
+  const { account, user } = useAccount();
+  const accountLink = account.state !== "unavailable" && account.state !== "loading" && (
+    <Link
+      href={user ? "/workspace/settings" : "/login"}
+      aria-label={user ? "Account settings" : "Sign in with GitHub"}
+    >
+      {user ? <Avatar size={26} /> : "Sign in"}
+    </Link>
+  );
   const [drawer, setDrawer] = useState(false);
   const [active, mark] = useState("");
   useEffect(() => {
@@ -66,6 +76,7 @@ export function MarketingNavbar() {
         {links}
         <div className="nav-actions">
           <div className="nav-theme">
+            {accountLink}
             <ThemeToggle />
           </div>
           <Link href="/workspace" className="nav-demo">
@@ -89,6 +100,7 @@ export function MarketingNavbar() {
           >
             <div className="mobile-sections">
               {links}
+              {accountLink}
               <a href="#demo" onClick={() => setDrawer(false)}>
                 Interactive Demo
               </a>

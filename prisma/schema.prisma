@@ -1,0 +1,146 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id            String           @id @default(cuid())
+  name          String?
+  email         String?          @unique
+  emailVerified DateTime?
+  image         String?
+  login         String
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  accounts      Account[]
+  sessions      Session[]
+  preferences   UserPreferences?
+  repositories  Repository[]
+  usage         AiUsage[]
+  requests      AiRequest[]
+}
+
+// Store the durable identity only. No provider tokens.
+model Account {
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  user              User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([provider, providerAccountId])
+  @@unique([userId, provider])
+}
+
+model Session {
+  sessionToken String   @id
+  userId       String
+  expires      DateTime
+  createdAt    DateTime @default(now())
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expires])
+}
+
+model UserPreferences {
+  userId     String   @id
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  appearance String
+  collapsed  Boolean
+  size       String
+  wrap       Boolean
+  lines      Boolean
+  mini       Boolean
+  theme      String
+  layout     String
+  labels     Boolean
+  map        Boolean
+  motion     Boolean
+  reduce     Boolean
+  dense      Boolean
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+enum Source {
+  SAMPLE
+  PUBLIC_GITHUB
+}
+
+model Repository {
+  id            String               @id @default(cuid())
+  ownerId       String
+  owner         User                 @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name          String
+  source        Source
+  publicKey     String
+  githubUrl     String?
+  defaultBranch String?
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+  lastOpenedAt  DateTime?
+  snapshots     RepositorySnapshot[]
+
+  @@unique([ownerId, publicKey])
+  @@index([ownerId, updatedAt, id])
+}
+
+model RepositorySnapshot {
+  id              String           @id @default(cuid())
+  repositoryId    String
+  repository      Repository       @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  hash            String
+  analysisVersion String
+  fileCount       Int
+  functionCount   Int
+  dependencyCount Int
+  languages       Json
+  analyzedAt      DateTime         @default(now())
+  summary         AnalysisSummary?
+
+  @@unique([repositoryId, hash, analysisVersion])
+  @@index([repositoryId, analyzedAt])
+}
+
+model AnalysisSummary {
+  id          String             @id @default(cuid())
+  snapshotId  String             @unique
+  snapshot    RepositorySnapshot @relation(fields: [snapshotId], references: [id], onDelete: Cascade)
+  symbolCount Int
+  status      String
+  durationMs  Int?
+  createdAt   DateTime           @default(now())
+}
+
+// NULL user means application scope. Migration adds a partial unique index.
+model AiUsage {
+  id              String   @id @default(cuid())
+  userId          String?
+  user            User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  model           String
+  windowStart     DateTime
+  windowSeconds   Int
+  requests        Int      @default(0)
+  estimatedTokens Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@unique([userId, model, windowStart, windowSeconds])
+}
+
+model AiRequest {
+  requestId String   @id
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status    String
+  model     String
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}

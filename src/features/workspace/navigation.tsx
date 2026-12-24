@@ -1,4 +1,5 @@
 "use client";
+import { Avatar, useAccount } from "@/features/account";
 import Link from "next/link";
 import {
   ChevronRight,
@@ -8,7 +9,6 @@ import {
   Menu,
   Keyboard,
   CircleHelp,
-  UserRound,
   LockKeyhole,
   type LucideIcon,
 } from "lucide-react";
@@ -91,6 +91,7 @@ export function WorkspaceSidebar({
   help,
   mobile,
 }: SidebarProps) {
+  const { name } = useAccount();
   const { active, context } = location;
   const selected = context.status === "demo";
   const globalItem = (item: (typeof globalPages)[keyof typeof globalPages]) => (
@@ -156,11 +157,11 @@ export function WorkspaceSidebar({
       <div className="ws-bottom">
         {globalItem(globalPages.settings)}
         <NavigationItem label="Help" icon={CircleHelp} collapsed={collapsed} action={help} />
-        <div className="ws-guest" title="Guest Mode">
+        <div className="ws-guest" title={name}>
           <span className="ws-avatar">
-            <UserRound size={15} />
+            <Avatar size={23} />
           </span>
-          <span className="ws-label">Guest Mode</span>
+          <span className="ws-label truncate">{name}</span>
           {mobile && <ThemeToggle />}
         </div>
       </div>

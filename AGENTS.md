@@ -27,6 +27,10 @@ TechGitEasy is Rajvardhan Dewasi's B.Tech capstone. Help a developer understand 
 - Server-only keys, atomic per-user and shared budgets, unique request IDs, bounded tokens, no automatic retries or paid upgrades. Apply [API rules](docs/API.md), validate citations, show local evidence on failure. Keep answer caches user-scoped. Never present predicted impact as guaranteed breakage.
 - Never commit secrets, environment values, archives, private examples, user code, dependency directories or generated builds. Use focused `feat`, `fix`, `docs`, `refactor`, `test`, `perf` or `chore` messages. Avoid unrelated edits and destructive Git operations.
 
+## Account and storage checks
+
+Read [backend handoff](docs/BACKEND_HANDOFF.md) and [environment setup](docs/ENVIRONMENT_SETUP.md) before changing persistence. Keep the credential-free path. Run `npm run prisma:validate` and `npm run prisma:generate` after schema changes. Review new migration SQL. Exercise PostgreSQL changes only with disposable test data. Never point tests at configured service URLs. Keep the generated client out of Git. Distinguish isolated checks from live provider verification.
+
 ## Verification standard
 
 From Phase 1 configure and use `npm run lint`, `npm run typecheck`, `npm run test` and `npm run build` where applicable. Run browser tests for interactive changes and a production worker smoke test for bundling changes. Follow the [test plan](docs/TESTING.md). Include negative cases, no-secret mode and privacy checks. Compare algorithms against hand-labeled cases. Never change expected values just to make tests pass.

@@ -4,7 +4,7 @@
 
 B.Tech capstone · Rajvardhan Dewasi · [Original specification](TechGitEasy_Specification.md)
 
-> **Phase 2 complete · Guest Mode frontend.** Follow source evidence across two bundled PaperTrade snapshots. A separate browser worker parses a two-file example. Import processing, production analysis, accounts and live AI are planned. No deployment has been made.
+> **Phase 3 · Local storage and optional accounts implemented.** Explore the bundled snapshots without credentials. GitHub OAuth and Neon require [external setup and verification](docs/ENVIRONMENT_SETUP.md). Repository ingestion, production analysis and live AI remain planned. No deployment has been made.
 
 ## Review the design system
 
@@ -41,7 +41,13 @@ Choose **Open Workspace** in the public header or open [the dashboard](http://lo
 
 The workspace uses reviewed fixture relationships. The [frontend handoff](docs/FRONTEND_HANDOFF.md) documents each page, local state and boundaries for future integrations.
 
-Use **Ctrl/Cmd+K** to search commands, **↑/↓** and **Enter** to run one, **Ctrl/Cmd+B** to toggle navigation, **?** for help and **Escape** to close an overlay. The browser remembers the theme and sidebar preference. The workspace stores no repository data.
+Use **Ctrl/Cmd+K** to search commands, **↑/↓** and **Enter** to run one, **Ctrl/Cmd+B** to toggle navigation, **?** for help and **Escape** to close an overlay. The browser remembers the theme and sidebar preference. PaperTrade stays in memory unless you save a copy.
+
+### Optional persistence
+
+In [Repositories](http://localhost:3000/workspace/repositories) choose **Save local copy**, review the browser storage notice and name your copy. Reload and open A or B to inspect the saved source. Generate a report and explicitly save it to the copy. Use **Settings** for counts, report downloads, cache controls and local erasure. A browser profile is a shared storage boundary.
+
+[Sign in](http://localhost:3000/login) is optional. After [configuration](docs/ENVIRONMENT_SETUP.md), approve a separate PaperTrade label and summary or save and restore interface preferences. Signing in leaves guest data separate. Source files, reports and private paths remain on device. See [backend handoff](docs/BACKEND_HANDOFF.md) for API behavior, verification and limits.
 
 ## Development commands
 
@@ -54,6 +60,8 @@ Use **Ctrl/Cmd+K** to search commands, **↑/↓** and **Enter** to run one, **C
 | `npm run format` / `npm run format:check` | Write or verify Prettier formatting for implementation files |
 | `npm run test` / `npm run test:watch` | Run Vitest once or watch for changes |
 | `npm run test:e2e` | Run Playwright against a managed local server. See [browser setup](docs/TESTING.md). |
+
+Generate and validate with `npm run prisma:generate` and `npm run prisma:validate`. The [setup guide](docs/ENVIRONMENT_SETUP.md) covers `db:deploy`, `db:migrate`, `db:check` and `db:studio`. Never run migrations against an unverified target.
 
 See [installed versions](docs/DECISIONS.md), [directory guide](docs/ARCHITECTURE.md) and [environment template](.env.example). Use `npm ci` for a fresh checkout. Keep any future local secrets in an ignored `.env.local`.
 
@@ -97,4 +105,4 @@ The target is ₹0 for personal, non-commercial use within free allowances. A vi
 | 14 | Optional extensions reviewed separately |
 | 15–17 | Evaluation, authorized deployment and academic defense |
 
-Start with [progress](docs/PROGRESS.md), the [roadmap](docs/ROADMAP.md) and [working instructions](AGENTS.md). See the [product requirements](docs/PRD.md) for acceptance criteria, [design system](docs/DESIGN_SYSTEM.md) for interaction patterns and [architecture](docs/ARCHITECTURE.md) for data flow. The [data model](docs/DATABASE.md), [contracts](docs/API.md) and [algorithms](docs/ALGORITHMS.md) define proposed interfaces. Phase 3 remains pending separate authorization.
+Start with [progress](docs/PROGRESS.md), the [roadmap](docs/ROADMAP.md) and [working instructions](AGENTS.md). See the [product requirements](docs/PRD.md) for acceptance criteria, [design system](docs/DESIGN_SYSTEM.md) for interaction patterns and [architecture](docs/ARCHITECTURE.md) for data flow. The [data model](docs/DATABASE.md), [contracts](docs/API.md) and [algorithms](docs/ALGORITHMS.md) distinguish current interfaces from future work. Phase 4 requires separate authorization.

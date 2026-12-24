@@ -8,11 +8,11 @@ import {
   Folders,
   Import,
   X,
-  UserRound,
   MonitorCog,
   Keyboard,
   House,
 } from "lucide-react";
+import { Avatar, useAccount } from "@/features/account";
 import Link from "next/link";
 import { paperTrade } from "@/config/sample";
 import { Badge, Shortcut } from "@/components/ui/display";
@@ -83,7 +83,7 @@ export function HelpDialog({
           ],
           [
             "Imports and privacy",
-            "GitHub addresses and ZIP metadata are validated locally. Files are never uploaded or extracted. Only interface preferences persist.",
+            "GitHub addresses and ZIP metadata are validated locally. Files are never uploaded or extracted. Saving a local sample copy is optional.",
           ],
           [
             "Architecture",
@@ -99,7 +99,7 @@ export function HelpDialog({
           ],
           [
             "Demo limitations",
-            "The graph is hand-authored. No live AI, authentication, imports, test execution or runtime coverage.",
+            "The graph is hand-authored. No live AI, imports, test execution or runtime coverage.",
           ],
         ].map(([label, body]) => (
           <details key={label}>
@@ -212,10 +212,11 @@ export function RepositoryPrompt({
   );
 }
 export function GuestProfile({ help }: { help: () => void }) {
+  const { account, user, name, logout } = useAccount();
   return (
     <Menu.Root>
-      <Menu.Trigger className="ws-avatar" aria-label="Guest Mode menu">
-        <UserRound size={17} />
+      <Menu.Trigger className="ws-avatar" aria-label={name + " menu"}>
+        <Avatar size={26} />
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Content
@@ -225,15 +226,33 @@ export function GuestProfile({ help }: { help: () => void }) {
           collisionPadding={12}
         >
           <Menu.Label>
-            Guest Mode<small>No account connected</small>
+            {name}
+            <small>
+              {user
+                ? "@" + user.login
+                : account.state === "expired"
+                  ? "Session expired"
+                  : "No account connected"}
+            </small>
           </Menu.Label>
           <Menu.Separator />
           <Menu.Item asChild>
             <Link href={globalPages.settings.href}>
               <MonitorCog size={16} />
-              Appearance settings
+              {user ? "Account settings" : "Appearance settings"}
             </Link>
           </Menu.Item>
+          {user ? (
+            <Menu.Item onSelect={logout}>Sign out</Menu.Item>
+          ) : (
+            <Menu.Item asChild>
+              <Link href="/login">
+                {account.state === "unavailable"
+                  ? "Sign-in availability"
+                  : "Sign in with GitHub"}
+              </Link>
+            </Menu.Item>
+          )}
           <Menu.Item onSelect={() => requestAnimationFrame(help)}>
             <Keyboard size={16} />
             Keyboard shortcuts

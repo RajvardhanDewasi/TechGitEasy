@@ -51,7 +51,7 @@ Make the evidence workflow navigable with keyboard and pointer.
 - [x] **Phase 2G** — Remaining application pages and settings
 - [x] **Phase 2H** — Responsive refinement, accessibility and interaction polish
 
-2A supplied the development showcase and reusable components. 2B added the public home, interactive graph and PaperTrade examples. The worker demonstration remains at `/sandbox`. See [verified results](PROGRESS.md). Phase 2C added the persistent Guest Mode workspace with URL-based sample navigation. 2D–2H delivered the sample workflows, reports, preferences and responsive verification. See the [frontend handoff](FRONTEND_HANDOFF.md). Phase 3 awaits separate authorization.
+2A supplied the development showcase and reusable components. 2B added the public home, interactive graph and PaperTrade examples. The worker demonstration remains at `/sandbox`. See [verified results](PROGRESS.md). Phase 2C added the persistent Guest Mode workspace with URL-based sample navigation. 2D–2H delivered the sample workflows, reports, preferences and responsive verification. See the [frontend handoff](FRONTEND_HANDOFF.md). Phase 3 was subsequently authorized as one five-part cycle.
 
 | Gate | Plan |
 |---|---|
@@ -72,14 +72,20 @@ Keep the default session local and make optional summaries private to their owne
 | Gate | Plan |
 |---|---|
 | Prerequisites | Phase 2 shell and data boundaries reviewed. |
-| Dependencies | IndexedDB first. Stable auth adapter decision, optional GitHub OAuth, Prisma, isolated PostgreSQL and approved credentials only where needed. |
+| Dependencies | The explicit Phase 3 brief orders Prisma, GitHub OAuth, IndexedDB, persistence and API verification sequentially. |
 | Tasks | Implement memory and saved stores, migrations, erasure, optional login and server ownership checks. Add approved summary and budget tables. |
 | Deliverables | Versioned stores, optional account routes and migration/retention notes. |
 | Testing | Exercise eviction, interrupted writes, no-secret mode, two-user isolation, duplicate writes and independent local/cloud deletion. Use isolated integrations and distinguish live checks. |
 | Acceptance | Signed-out work survives optional service outages. No unauthorized read or write succeeds. Cloud work lacking verification stays explicitly pending. |
 
-- [ ] Verify local save and forget
-- [ ] Verify ownership and transaction boundaries
+- [x] 3A · Validate Prisma, generate the client and apply the migration in isolated PostgreSQL
+- [x] 3B · Implement GitHub OAuth and database sessions with a guest fallback
+- [x] 3C · Verify opt-in IndexedDB save, rollback, scoped reads and erasure
+- [x] 3D · Connect profile preferences, dashboard and repository management
+- [x] 3E · Verify API validation, ownership and transaction boundaries locally
+- [ ] Verify live Neon deployment of the migration, pooled connectivity and two GitHub logins after [external setup](ENVIRONMENT_SETUP.md)
+
+Phase 3 implementation ends here. The [handoff](BACKEND_HANDOFF.md) identifies pending provider verification. Phase 4 needs separate authorization.
 
 ## Phase 4 · Repository ingestion
 

@@ -22,13 +22,15 @@ import { BranchBadge } from "@/components/ui/developer";
 
 import { A, repository } from "@/analysis/sample/repository";
 import { demoHref, globalPages } from "./routes";
+import { Recent, useCatalog, SavedCard, SaveActions } from "./catalog";
+import { useOptions } from "./options";
 import { Session } from "./session";
 import { PageHeader, ResourceRow, DemoLink, ImportLink, SampleArt } from "./common";
 export { ImportPage } from "./importer";
-const catalog = [repository];
+
 const languages = Array.from(new Set(A.files.map((f) => f.language))).join(" · ");
 const stats = [
-  catalog.length + " demo repository",
+  "1 demo repository",
   Object.keys(repository.snapshots).length + " snapshots",
   A.files.length + " files in A",
   languages,
@@ -54,6 +56,7 @@ function Actions() {
   );
 }
 export function Dashboard() {
+  const prefs = useOptions();
   const { visits } = useContext(Session);
   return (
     <div className="ws-page lab">
@@ -97,6 +100,7 @@ export function Dashboard() {
           <span key={x}>{x}</span>
         ))}
       </div>
+      <Recent />
       <div className="ws-columns">
         <section>
           <h2>Quick actions</h2>
@@ -124,11 +128,12 @@ export function Dashboard() {
             <p className="py-4">Open a sample tool to see your recent visits here.</p>
           )}
           <p className="ws-note">
-            No personal imports.{" "}
+            {prefs.dense ? "Compact" : "Standard"} spacing · {prefs.layout} graph · {prefs.size}
+            px editor.{" "}
             <Link className="jump" href={globalPages.import.href}>
               Review import options
             </Link>{" "}
-            or try the sample without signing in.
+            or explore the sample.
           </p>
         </section>
       </div>
@@ -141,25 +146,28 @@ export function Repositories() {
     [sort, order] = useState("Name A–Z"),
     [grid, layout] = useState(false);
   const { visits } = useContext(Session);
-  const results = catalog
+  const catalog = useCatalog();
+  const results = catalog.entries
     .filter(
       (r) =>
-        type !== "Personal" &&
-        [r.name, r.description, languages]
+        (type === "All types" || (type === "Personal" ? r.kind !== "Demo" : type === r.kind)) &&
+        [r.name, r.kind, repository.description, languages]
           .join(" ")
           .toLowerCase()
           .includes(q.trim().toLowerCase()),
     )
     .sort((a, b) =>
       sort === "Most files"
-        ? b.snapshots.A.files.length - a.snapshots.A.files.length
-        : a.name.localeCompare(b.name) * (sort === "Name A–Z" ? 1 : -1),
+        ? b.files - a.files
+        : sort === "Recently opened"
+          ? b.last - a.last
+          : a.name.localeCompare(b.name) * (sort === "Name A–Z" ? 1 : -1),
     );
   return (
     <div className="ws-page lab">
       <PageHeader
         page={globalPages.repositories}
-        description="One bundled project is available in Guest Mode."
+        description="Manage saved copies and explore the bundled example."
       >
         <ImportLink />
       </PageHeader>
@@ -175,7 +183,7 @@ export function Repositories() {
           value={type}
           onChange={(e) => filter(e.target.value)}
         >
-          {["All types", "Demo", "Personal"].map((x) => (
+          {["All types", "Demo", "Personal", "Local", "Cloud"].map((x) => (
             <option key={x}>{x}</option>
           ))}
         </Select>
@@ -184,7 +192,7 @@ export function Repositories() {
           value={sort}
           onChange={(e) => order(e.target.value)}
         >
-          {["Name A–Z", "Name Z–A", "Most files"].map((x) => (
+          {["Name A–Z", "Name Z–A", "Most files", "Recently opened"].map((x) => (
             <option key={x}>{x}</option>
           ))}
         </Select>
@@ -198,39 +206,46 @@ export function Repositories() {
         </div>
       </div>
       <p className="my-4" role="status">
-        {results.length} of {catalog.length} repositories
+        {results.length} of {catalog.entries.length}{" "}
+        {catalog.entries.length === 1 ? "repository" : "repositories"}
       </p>
+      {catalog.error && <p role="alert">{catalog.error}</p>}
       <div className={grid ? "repo-grid" : ""}>
-        {results.map((r) => (
-          <article className="box" key={r.id}>
-            <div className="bar spread">
-              <h2 className="bar">
-                <FolderGit2 className="text-primary" size={19} />
-                <Link href={demoHref()}>{r.name}</Link>
-                <Badge tone="success">Demo · Ready</Badge>
-              </h2>
-              <Actions />
-            </div>
-            <p className="py-3">{r.description}</p>
-            <div className="bar spread">
-              <div className="bar">
-                <BranchBadge name={r.branch} />
-                {languages} · {A.files.length} files
+        {results.map((r) =>
+          r.kind !== "Demo" ? (
+            <SavedCard key={r.kind + r.id} item={r} catalog={catalog} />
+          ) : (
+            <article className="box" key={r.id}>
+              <div className="bar spread">
+                <h2 className="bar">
+                  <FolderGit2 className="text-primary" size={19} />
+                  <Link href={demoHref()}>{r.name}</Link>
+                  <Badge tone="success">Demo · Ready</Badge>
+                </h2>
+                <Actions />
               </div>
-              <Link className="jump" href={demoHref()}>
-                Open repository →
-              </Link>
-            </div>
-            <details>
-              <summary>Repository details</summary>
-              <p>
-                Snapshots {Object.keys(r.snapshots).join(", ")} ·{" "}
-                {visits.length ? "Last opened " + visits[0]?.time : "Unopened this session"} ·
-                Hand-authored relationships
-              </p>
-            </details>
-          </article>
-        ))}
+              <p className="py-3">{repository.description}</p>
+              <div className="bar spread">
+                <div className="bar">
+                  <BranchBadge name={repository.branch} />
+                  {languages} · {A.files.length} files
+                </div>
+                <Link className="jump" href={demoHref()}>
+                  Open repository →
+                </Link>
+              </div>
+              <SaveActions catalog={catalog} />
+              <details>
+                <summary>Repository details</summary>
+                <p>
+                  Snapshots {Object.keys(repository.snapshots).join(", ")} ·{" "}
+                  {visits.length ? "Last opened " + visits[0]?.time : "Unopened this session"} ·
+                  Hand-authored relationships
+                </p>
+              </details>
+            </article>
+          ),
+        )}
       </div>
       {!results.length && (
         <div className="box stack">

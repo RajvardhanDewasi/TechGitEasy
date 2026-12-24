@@ -2,9 +2,11 @@
 import { useState, useContext } from "react";
 import { useTheme } from "next-themes";
 import { appConfig } from "@/config/app";
+import { Profile } from "./profile";
 import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Switch, Select } from "@/components/ui/fields";
+import { DeviceSettings, Confirm } from "./device";
 import { PageHeader } from "./common";
 import { globalPages } from "./routes";
 import { Session } from "./session";
@@ -50,6 +52,7 @@ export function SettingsPage() {
         page={globalPages.settings}
         description="Personalize this browser’s workspace."
       />
+      <Profile />
       <section className="ws-setting">
         <h2>Appearance</h2>
         <div className="bar">
@@ -92,35 +95,31 @@ export function SettingsPage() {
           configured service.
         </p>
       </section>
+      <DeviceSettings />
       <section className="ws-setting">
-        <h2>Local storage</h2>
+        <h2>Interface preferences</h2>
         <div className="stack">
-          <p>
-            Theme, sidebar, editor and graph preferences stay in this browser. Activity and
-            reports live in memory.
-          </p>
+          <p>These defaults apply to every user of this browser profile.</p>
           <div className="bar">
-            <button
-              className="pill"
-              onClick={() => {
+            <Confirm
+              label="Clear demo preferences"
+              description="Clear in-memory demo activity, report history and device tool options."
+              action={() => {
                 session.clear();
                 saveOptions();
                 announce("Cleared demo activity, report history and tool preferences.");
               }}
-            >
-              Clear demo preferences
-            </button>
-            <button
-              className="pill"
-              onClick={() => {
+            />
+            <Confirm
+              label="Reset workspace preferences"
+              description="Restore dark theme, automatic sidebar and default tool settings in this browser. Cloud preferences stay unchanged."
+              action={() => {
                 saveOptions();
                 resetSidebar();
                 setTheme("dark");
                 announce("Workspace preferences reset. Session activity is unchanged.");
               }}
-            >
-              Reset workspace preferences
-            </button>
+            />
           </div>
           <p role="status">{notice}</p>
         </div>
@@ -128,7 +127,7 @@ export function SettingsPage() {
       <section className="ws-setting">
         <h2>About</h2>
         <Logo />
-        <p>v{appConfig.version} · Rajvardhan Dewasi’s B.Tech capstone · Guest Mode</p>
+        <p>v{appConfig.version} · Rajvardhan Dewasi’s B.Tech capstone</p>
       </section>
     </div>
   );

@@ -1,0 +1,60 @@
+.login-screen {
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: radial-gradient(
+    ellipse at 50% 10%,
+    color-mix(in srgb, var(--primary) 7%, transparent),
+    transparent 60%
+  );
+}
+.login-screen section {
+  width: min(100%, 410px);
+  min-width: 0;
+  display: grid;
+  gap: 14px;
+  padding: clamp(20px, 5vw, 34px);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.login-screen header,
+.login-screen footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.login-screen h1 {
+  font-size: 23px;
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+  font-weight: 600;
+  margin-top: 16px;
+}
+.login-screen p {
+  color: var(--muted-foreground);
+  line-height: 1.55;
+}
+.login-screen footer {
+  border-top: 1px solid var(--border);
+  padding-top: 18px;
+  margin-top: 6px;
+  font-size: 13px;
+  align-items: flex-start;
+}
+.login-screen footer svg {
+  flex: none;
+  color: var(--primary);
+}
+.login-screen p[role="alert"] {
+  color: var(--destructive);
+}
+.login-screen section > a:last-child {
+  color: var(--primary);
+  font-size: 13px;
+}

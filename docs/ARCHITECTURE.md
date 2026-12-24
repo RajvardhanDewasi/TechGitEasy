@@ -1,5 +1,11 @@
 # System architecture
 
+## Implemented in Phase 3
+
+The workspace remains publicly navigable. A client [account provider](../src/features/account.tsx) probes the same-origin session endpoint after hydration. It rechecks on focus, restored pages and expiry. An identity change remounts account-bound state. A cross-tab signal contains only a timestamp. UI preferences are shared browser defaults until explicit save or restore. Server and client share [narrow input schemas](../src/lib/metadata.ts).
+
+The [catalog](../src/features/workspace/catalog.tsx) merges bundled, scoped local and owner-only cloud rows. The [storage module](../src/storage/local.ts) loads on demand and performs small all-or-nothing IndexedDB writes. The [server](../src/server) uses Auth.js database sessions, an identity-only Prisma adapter and a lazy PostgreSQL pool. Each protected [handler](../src/app/api) checks the server-side cookie, expiry, owner, operation and payload. A header rejects stale account contexts. The session identity alone selects the owner. A cloud-only row has no source. Reviewed fixture files are bundled separately. The detailed [backend handoff](BACKEND_HANDOFF.md) supersedes earlier planning assumptions.
+
 ## Implemented in Phase 1
 
 The Phase 1 sandbox, now at `/sandbox`, renders a static shell with a client-side worker control and a theme switch. A click creates a named module worker using a bundler-resolved URL. TypeScript is imported only inside the worker's dependency tree. The initial HTML contains no reference to the emitted compiler chunk. No cloud calls, durable storage or imported user code are involved.
@@ -23,17 +29,17 @@ The landing page at `/` owns the marketing header, interactive graph and footer.
 
 | Route | Current behavior |
 |---|---|
-| `/workspace` | Guest dashboard and demo entry |
-| `/workspace/repositories` | Bundled sample selector |
+| `/workspace` | Demo entry and recent scoped saves |
+| `/workspace/repositories` | Bundled sample and personal local/cloud metadata |
 | `/workspace/import` | Validates GitHub and ZIP metadata locally and opens PaperTrade |
-| `/workspace/settings` | Appearance and local preference information |
+| `/workspace/settings` | Account, preferences, storage and independent erasure |
 | `/workspace/[repositoryId]/[view]` | Validates the public sample ID and view before mounting a demonstration tool |
 
 [Navigation configuration](../src/features/workspace/routes.ts) defines labels, icons, command names, destinations, active matching, breadcrumbs and the static parameters for eleven views. The public ID `papertrade` supports `overview`, `architecture`, `code`, `dependencies`, `assistant`, `impact`, `tests`, `quality`, `api`, `documentation` and `reports`. The [sample identity](../src/config/sample.ts) and [inert excerpts](../src/components/landing/sample.ts) are shared with the landing demo.
 
 The URL determines selection on refresh, direct entry and history navigation. Global routes have no selection. From these pages a repository command opens a chooser that remembers the requested view until dismissed. Clearing the selection returns to the dashboard. Unknown IDs display an unavailable state with a recovery link. Unknown views use the missing-page boundary. Next.js loading and error boundaries provide pending and retry states without starting an analysis job.
 
-The URL exception applies only to the fixed, public sample identifier. Never construct routes from user source, paths or repository names. Guest Mode uses no session, API or repository storage. A hydration-safe subscription reads the sidebar preference and listens for storage changes. The existing provider handles themes. Read [the decisions](DECISIONS.md) before introducing private workspace identifiers.
+The URL exception applies only to the fixed, public sample identifier. Never construct routes from user source, paths or repository names. Guest Mode requires no authenticated session. The same-origin probe can fail without disabling the demo. IndexedDB repository writes require an explicit save. A hydration-safe subscription reads the sidebar preference and listens for storage changes. The existing provider handles themes. Read [the decisions](DECISIONS.md) before introducing private workspace identifiers.
 
 ## Local demonstration architecture · Phases 2D–2H
 

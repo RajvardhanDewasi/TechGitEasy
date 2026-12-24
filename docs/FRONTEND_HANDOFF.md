@@ -1,5 +1,9 @@
 # Frontend handoff · PaperTrade Guest Mode
 
+## Phase 3 integration
+
+[Sign in](http://localhost:3000/login) uses the same brand, typography and theme. Header, sidebar and profile menu read the shared account provider. The workspace stays public. Repositories now supports a bundled sample, a scoped copy with file inspection and an optional cloud record. Search and sort run in the browser. Settings displays the profile, explicit preference synchronization, storage estimates and scoped erasure. Reports offers an explicit local save after generation. The built-in sample cannot be renamed or deleted. Guest and account records are separate. The [backend handoff](BACKEND_HANDOFF.md) supersedes Phase 2 storage and authentication assumptions below.
+
 ## Walkthrough
 
 Run `npm ci` and `npm run dev` with Node 24. No environment file is needed. Open [the workspace](http://localhost:3000/workspace), select PaperTrade, then open Architecture. In List view pick calculatePortfolioValue, open the source, analyze impact and review the proposed tests. Export the checklist or follow the test report link and download JSON. Use the comparison to inspect why the old fee test belongs to A alone.
@@ -49,8 +53,8 @@ All subsequent paths start with `/workspace/papertrade/`. The [dynamic route](..
 3. Replace reviewed key matching with content hashes and explicit cross-version match evidence. Implement cancellation, limits, partial results, stale-message rejection and the full manifest lifecycle before enabling import. Replace sample scans with worker-backed search and real AST/coverage rules. The small text tokenizer and metric rules apply only to the controlled fixture.
 4. Connect local import and analysis independently of cloud accounts. Revalidate and sanitize all future Markdown, file labels, exports and deep links for untrusted data. Structural documentation remains available without AI.
 
-## Phase 3 prerequisites and limits
+## Historical Phase 2 handoff and limits
 
-Review [database ownership](DATABASE.md), [architecture](ARCHITECTURE.md), [decisions](DECISIONS.md) and [verification](TESTING.md). Obtain separate authorization. Start with a memory implementation and explicit IndexedDB save/forget controls, staged writes and recovery. Verify stable auth adapter, driver and transaction compatibility, free allowances, privacy and deletion behavior before optional GitHub OAuth, Prisma and Neon summaries. Verify signed-out operation and ownership isolation with two accounts. Distinguish cloud deletion from local erasure. Never persist private code by default.
+Review [database ownership](DATABASE.md), [architecture](ARCHITECTURE.md), [decisions](DECISIONS.md) and [verification](TESTING.md). The original handoff requested separate authorization. Start with a memory implementation and explicit IndexedDB save/forget controls, staged writes and recovery. Verify stable auth adapter, driver and transaction compatibility, free allowances, privacy and deletion behavior before optional GitHub OAuth, Prisma and Neon summaries. Verify signed-out operation and ownership isolation with two accounts. Distinguish cloud deletion from local erasure. Never persist private code by default.
 
-The frontend adds no server endpoints, login, database, repository ingestion, production parser, live AI, test execution or deployment. The public sample is small and synthetic. Switches, filters and graph positions do not establish production scalability. Review physical devices, screen readers, other browser engines, production worker assets and hosting separately. See [progress](PROGRESS.md) for local verification.
+Phase 2 alone added no server endpoints, login, database, repository ingestion, production parser, live AI, test execution or deployment. The public sample is small and synthetic. Switches, filters and graph positions do not establish production scalability. Review physical devices, screen readers, other browser engines, production worker assets and hosting separately. See [progress](PROGRESS.md) for local verification.

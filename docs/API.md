@@ -1,25 +1,35 @@
-# Proposed HTTP and worker contracts
+# HTTP and worker contracts
 
-Phase 0 design. These endpoints and messages are unimplemented. The credential-free workspace needs only same-origin static assets. There is **no HTTP endpoint for uploading source, archives, coverage or a graph**.
+## Phase 3 routes
 
-## HTTP conventions
+All handlers in [src/app/api](../src/app/api) use Node.js. There is no upload endpoint. HTTPS in hosting, canonical same origin and UTF-8 JSON for application routes. Responses are private and no-store. The public health check reports process liveness only. The optional session probe is safe without provider settings. No API requires a client-supplied owner to select a record.
 
-Use HTTPS, same-origin requests and UTF-8 JSON. Validate path, params, content type, byte count during reading, schema, field lengths and unknown keys before processing. Reject cross-origin mutations and require the session framework's CSRF protections. Use secure HTTP-only cookies with appropriate SameSite settings. Resolve owner from the session. Never pass tokens or repository content in application URLs. No credentials in logs or error bodies.
+Application mutations require the exact configured Origin and an `X-Workspace` header matching the signed-in user's opaque ID from `GET /api/session`. This comparison rejects stale tabs. The server independently resolves the database session cookie and ownership and denies cross-site mutations. Auth.js endpoints use their own CSRF cookies and form token. Authorization accepts only the GitHub provider and a fixed workspace destination. OAuth state and PKCE protect callbacks.
 
-For application routes propose 16 KiB maximum JSON requests and 64 KiB responses, paginated as needed. These transport bounds are separate from model token caps. Dates are ISO 8601 UTC. IDs are opaque, nonempty and capped at 128 characters unless specified. Digests are lowercase SHA-256 hex. Return `Cache-Control: no-store` for user data. The following shapes use `?` for optional fields and brackets for arrays.
+| Method and route | Input | Success |
+|---|---|---|
+| GET /api/health | Public | 200 `{status:"ok"}` |
+| GET /api/session | Public session probe | 200 state unavailable, guest, expired, error or authenticated. Only authenticated includes user profile, ISO expiry and fresh flag. |
+| GET, POST /api/auth/[...nextauth] | Auth.js CSRF, provider discovery, session, callback/github, errors, signin/github and signout | Framework responses with minimal session, no OAuth tokens. POST form only with trusted origin. |
+| GET /api/profile | Authenticated | 200 session profile with nullable preferences |
+| PATCH /api/profile/preferences | Complete validated preferences object | 200 `{preferences}`. Last explicit save wins. |
+| DELETE /api/account | `{confirm:true}` within ten minutes of session creation | 204. Cascade account records and expire the cookie. |
+| GET /api/repositories | Optional limit and offset | 200 page of owned metadata including summaries |
+| POST /api/repositories | `{name,revision,approved:true}` | 201 PaperTrade metadata with the first summary |
+| GET /api/repositories/[id] | Owned ID | 200 metadata and summaries |
+| PATCH /api/repositories/[id] | `{name,approved:true}` or `{open:true}` | 200 updated label or server last-open time |
+| DELETE /api/repositories/[id] | No body | 204, cascading saved summaries. No browser erasure. |
+| GET /api/repositories/[id]/snapshots | Optional limit and offset | 200 owned snapshot page |
+| POST /api/repositories/[id]/snapshots | `{revision,approved:true}` | 201 updated repository with new summary |
+| GET /api/usage | Authenticated | 200 `{enabled:false,remainingDay:0,remainingMinute:0}`. No model call. |
 
-| Method and path | Access and input | Success | Enforcement |
-|---|---|---|---|
-| GET/POST /api/auth/[...nextauth] | Optional provider-managed sign-in, callback, session and sign-out. OAuth callback receives provider code and state. | Redirect or minimal session including expiry, per stable adapter. | Fixed callback origins, state, CSRF, PKCE where supported. No tokens returned to application code in the browser. |
-| GET /api/projects | Signed in. Optional opaque `cursor`, `limit` 1–50, default 20. | 200 `{items:[{id,label,createdAt,latestSummary}],nextCursor?}` | Scope by owner. Stable createdAt and ID ordering. Cursor cannot change owner. |
-| POST /api/projects | Signed in. `{projectId?,label,summary,approved:true}` | 201 create or 200 update `{id,label,latestSummary}` | Verify explicit preview approval. Update only owned project. Upsert same digest. UI permits public summaries only. |
-| DELETE /api/projects/:id | Signed in. Project ID in path, no body. | 204 empty | Owner-scoped transactional cascade across all project summaries. Show count before deletion. |
-| DELETE /api/account | Signed in, fresh authentication. `{confirm:true}` | 204 empty | Confirm account-wide deletion. Revoke sessions and remove dependent data per [retention policy](DATABASE.md). |
-| GET /api/usage | Signed in. No query. | 200 `{enabled,remainingDay,remainingMinute,resetAt,retryAt?}` | Return effective remaining app capacity, zero when unavailable. Never reveal another user's activity or secret configuration. |
-| POST /api/github/resolve | Optional, public and rate-limited. `{owner,repo,ref?}` | 200 `{owner,repo,commitSha,treeSha,visibility:"public"}` | Fixed REST host, public metadata only, no private scopes, no arbitrary proxy or archive. |
-| POST /api/assistant | Eligible signed-in user. Reviewed request below. | 200 `{requestId,answer,references,usage}` | Approved sample only. Unique request ID, server checks all limits and validates references. |
+All routes after authentication in this table require a live database session. Identifiers are limited to 128 ASCII letters, digits, hyphens or underscores. List responses use `{items,nextOffset}` with limit 1–50 (default 20), offset 0–99999 (default 0), descending creation/analysis time and ID. The current single public fixture permits at most one repository and two active revisions per owner. Server calculates the digest and metrics for A or B. Counts describe hand-authored evidence. Labels accept 1–80 trimmed letters, digits, spaces, parentheses and hyphens starting with a letter or digit, with path, control and common secret checks. Never put confidential information in a label. The [shared schemas](../src/lib/metadata.ts) specify editor, layout, theme and boolean settings. No unknown input properties.
 
-`summary` and `latestSummary` hold `{snapshotHash,fileCount,symbolCount,edgeCount}`. Require finite nonnegative integers, fileCount ≤ 500 and other counts within signed 32-bit range. Require a neutral trimmed label of 1–80 characters. Reject controls, path-like text, obvious secrets and arbitrary nested metadata. Inform the user that labels and digests leave the device. The route cannot establish provenance from counts. Treat summaries as unverified and never use them to grant AI access.
+Application JSON bodies are limited to 16 KiB while streaming. Response ceiling is 64 KiB. Dates are ISO UTC. Empty deletes use 204. Errors use `{error:{code}}`. Invalid fields, encoding, duplicate query keys or syntax give 400, missing or changed sessions 401, invalid origin or freshness 403, missing or foreign records 404, unsupported methods 405, duplicates 409, oversized bodies 413, unsupported content types 415 and disabled or unreachable account services 503. Only fixed event categories and resource names are logged by application handlers. Auth.js handles protocol redirects and cookie responses separately.
+
+## Future proposals
+
+`POST /api/github/resolve` and `POST /api/assistant` are unimplemented. The following requirements apply only after their separate authorizations.
 
 For public import parse only HTTPS github.com owner/repository URLs, optionally a trailing slash or .git suffix. Reject credentials, ports, query, fragments, encoded separators, traversal, unexpected hosts and extra segments. Validate owner and repository against a conservative character and length allowlist. Pass a separate bounded ref with permitted branch segments or commit ID. Reject controls, traversal and ambiguous encodings. Build requests from fixed templates, encode each parameter and reject off-host redirects. Confirm public visibility, resolve commit and tree once. The browser fetches public blobs by immutable identity directly, checks truncation and rate headers, and offers ZIP on exhaustion. Do not forward the sign-in token.
 

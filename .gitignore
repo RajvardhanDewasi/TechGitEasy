@@ -16,3 +16,5 @@ test-results/
 blob-report/
 *.zip
 .DS_Store
+
+/src/generated/prisma/

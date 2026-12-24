@@ -4,6 +4,7 @@ import { GeistMono } from "geist/font/mono";
 import { ThemeProvider } from "next-themes";
 import { appConfig } from "@/config/app";
 import "./globals.css";
+import { AccountProvider } from "@/features/account";
 export const metadata: Metadata = { title: appConfig.name, description: appConfig.description };
 export const viewport: Viewport = {
   width: "device-width",
@@ -24,7 +25,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           storageKey="techgiteasy-theme"
           enableSystem
         >
-          {children}
+          <AccountProvider>{children}</AccountProvider>
         </ThemeProvider>
       </body>
     </html>

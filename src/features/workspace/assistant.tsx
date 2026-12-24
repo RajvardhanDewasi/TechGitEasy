@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { MessagesSquare, Send, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/fields";
@@ -70,7 +70,14 @@ const examples: Answer[] = [
   },
 ];
 type Message = { text: string; reply?: Answer };
+const subscribe = () => () => {};
 export default function Assistant() {
+  // An editable server-rendered draft could be lost before React attaches its handlers.
+  const interactive = useSyncExternalStore(
+    subscribe,
+    () => true,
+    () => false,
+  );
   const [threads, save] = useState<Message[][]>([[]]),
     [index, choose] = useState(0),
     [draft, write] = useState("");
@@ -137,6 +144,7 @@ export default function Assistant() {
         </p>
         <div className="box">
           <Textarea
+            disabled={!interactive}
             aria-label="Ask a sample question"
             placeholder="Ask about PaperTrade…"
             value={draft}

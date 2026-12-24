@@ -6,7 +6,7 @@ Planning review · 2026-12-23. **No deployment, provider account setup, keys, qu
 
 On 2026-12-23 the local Next.js 16.5.3 production build succeeded on Node 24.14.1 with no credentials. Playwright started `next start` and exercised the actual worker in Chrome. The [test guide](TESTING.md) gives the exact commands. Hosted preview and production deployment were explicitly excluded from this phase. Vercel asset paths and cloud limits remain unverified.
 
-The [environment template](../.env.example) documents empty placeholders only. No integration is read or activated by Phase 1. Changing `AI_ENABLED` cannot enable a service. `.env*` is ignored except for `.env.example`. Keep all future secrets server-side and out of version control. No remote fonts or provider requests are required at runtime.
+The [environment template](../.env.example) includes the local callback origin and empty secret placeholders. No integration is read or activated by Phase 1. Changing `AI_ENABLED` cannot enable a service. `.env*` is ignored except for `.env.example`. Keep all future secrets server-side and out of version control. No remote fonts or provider requests are required at runtime.
 
 ## Release profiles
 
@@ -36,13 +36,13 @@ These are planning snapshots from public documentation. Provider dashboards, pro
 
 Keep the general demo disconnected from Gemini. Consider a separately restricted, eligible developer evaluation only after confirming the audience, permitted purpose, region, content rights and privacy notice. Login or a checkbox alone is insufficient. If unresolved, run local retrieval and controlled provider doubles, and label live evaluation unavailable. Do not purchase access.
 
-## Proposed environment contract
+## Phase 3 environment and deployment boundary
 
-Names describe intended server configuration, with no values or secrets in this document. Confirm adapter-specific names and callbacks in Phase 3. Do not use `NEXT_PUBLIC_` for secrets. Keep local values in ignored environment files and scope hosted secrets separately for each authorized environment.
+Follow the [Windows setup guide](ENVIRONMENT_SETUP.md). In Phase 3 the pooled URL, fixed origin, secret and GitHub pair together enable accounts. Only a deliberate release task runs `npm run db:deploy` with the direct connection. Keep `npm run db:check` separate from the public health endpoint. The current generated client is installed through postinstall. Use a fresh build environment with dev dependencies. The AI settings below describe future proposals. Do not use `NEXT_PUBLIC_` for secrets. Keep local values in ignored environment files and scope hosted secrets separately for each authorized environment.
 
 | Names | Purpose and default |
 |---|---|
-| `ACCOUNTS_ENABLED`, `APP_ORIGIN` | Off by default. Fixed trusted HTTPS origin for callbacks and mutation validation. |
+| `NEXTAUTH_URL` | Stable Auth.js v4 canonical origin for redirects and mutations. HTTPS outside local development. |
 | `DATABASE_URL`, `DIRECT_URL` | Pooled TLS URL for runtime. Direct URL only in controlled migration environment if required. |
 | `AUTH_SECRET`, `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET` | Server session and GitHub OAuth configuration. No personal access token for browsing public code. |
 | `AI_ENABLED`, `GEMINI_API_KEY`, `GEMINI_MODEL` | Off by default. Server-only key and explicitly reviewed model. |

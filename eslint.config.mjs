@@ -7,6 +7,7 @@ import prettier from "eslint-config-prettier/flat";
 export default defineConfig([
   globalIgnores([
     ".next/**",
+    "src/generated/**",
     "next-env.d.ts",
     "coverage/**",
     "playwright-report/**",

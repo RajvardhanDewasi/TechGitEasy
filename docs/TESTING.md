@@ -98,3 +98,28 @@ Profile small, intermediate and near-limit projects including dense graphs and d
 Measure initial assets, import time, parse and resolution time, first interactive graph, main-thread long tasks, memory where available, cancellation latency, reanalysis time, storage growth, network bytes and failure rate. Compare full semantic and syntax-only modes separately. Capture median and range, never substitute a zero for unavailable memory. Check cleanup across repeated opens. Revisit input limits with evidence.
 
 For each run record revision, fixture/version hash, expected-label revision, browser, OS, CPU, RAM, dependencies, runner, mode, settings, seeds, budget, timestamps, outputs and exclusions. Keep sanitized raw measurements, method changes and reproducible instructions with the academic report. Exclude private source, credentials and personal data. See [roadmap gates](ROADMAP.md).
+
+## Phase 3 checks
+
+Run these from a development checkout without provider settings. Do not use a real account or configured database for automated destructive tests.
+
+~~~powershell
+npm run prisma:validate
+npm run prisma:generate
+npm run test:migration
+npm run lint
+npm run typecheck
+npm run format:check
+npm run test
+$env:PLAYWRIGHT_CHANNEL = 'chrome'
+$env:E2E_PRODUCTION = '0'
+npm run test:e2e
+npm run build
+$env:E2E_PRODUCTION = '1'
+npm run test:e2e
+~~~
+
+- [Migration smoke](../scripts/check-migration.mjs) creates an in-memory PostgreSQL instance on a random loopback port, overrides both database URLs for child processes only and runs Prisma deploy, the read-only check and migration status. [Backend integration](../tests/integration/backend.test.ts) separately applies the SQL in memory, uses PrismaPg, and exercises relationships, uniqueness, ownership, expiration, account deletion, validation, CSRF and a disabled provider. Auth.js uses an isolated request context to verify the generated authorization URL and logout. No authorization code is exchanged.
+- [IndexedDB tests](../tests/unit/local.test.ts) exercise first use, persistence after reopening, guest and two-user isolation, report storage, rollback on a duplicate file, selective cleanup, stale versions, corruption and eviction. Quota and upgrade messages are simulated. Real browser quota saturation and blocked upgrades across old app versions still need device checks.
+- [Browser tests](../tests/e2e/persistence.spec.ts) exercise login fallback, mobile width, guest save, rename, both revisions, reload, report lifecycle, cancellation and scoped erasure. Intercepted session responses exercise authenticated rendering, preferences, missing source, expiry and sign-out. Existing suites cover the production worker, guest tools, themes, navigation and responsive routes. The credential-free health test expects a generic unavailable response from protected endpoints.
+- Run the [live verification checklist](ENVIRONMENT_SETUP.md) separately after credentials and a disposable branch are available. Verify two distinct identities, denied consent, persistence on another browser, session revocation and cloud-only deletion. Never log cookies, tokens, connection strings or provider callbacks. Live Neon, GitHub and hosted deployments remain unverified.
