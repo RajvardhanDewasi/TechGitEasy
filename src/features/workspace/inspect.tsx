@@ -1,6 +1,10 @@
 "use client";
 import dynamic from "next/dynamic";
-import { useState, useEffect } from "react";
+import { useAnalysis } from "./use-analysis";
+import { Summary, Routes, Symbols, type Navigate } from "./semantic";
+import type { Result, Declaration, Span } from "@/analysis/semantic/model";
+import type { Index } from "@/analysis/semantic";
+import { useState, useEffect, useCallback } from "react";
 import { CopyButton } from "@/components/ui/developer";
 import { Input } from "@/components/ui/fields";
 import { Button } from "@/components/ui/button";
@@ -48,22 +52,56 @@ function Folders({
     </div>
   );
 }
-function Explorer({ project }: { project: Project }) {
+function Explorer({
+  project,
+  r,
+  index,
+  initial,
+  symbol,
+}: {
+  project: Project;
+  r?: Result;
+  index?: Index;
+  initial?: Span;
+  symbol?: Declaration;
+}) {
+  const [span, highlight] = useState(initial),
+    [selected, select] = useState(symbol),
+    [hint, message] = useState("");
   const { files, root } = project;
-  const [tabs, setTabs] = useState([files[0]!.path]),
-    [current, set] = useState(files[0]!.path),
-    [line, jump] = useState(1),
+  const [tabs, setTabs] = useState([initial?.path ?? files[0]!.path]),
+    [current, set] = useState(initial?.path ?? files[0]!.path),
+    [line, jump] = useState(initial?.line ?? 1),
     [filter, find] = useState(""),
     [query, write] = useState(""),
     [hits, results] = useState<Hit[]>(),
     [single, scope] = useState(false);
   const file = files.find((f) => f.path === current);
-  function pick(path: string, n = 1) {
+  const pick = useCallback((path: string, n = 1) => {
+    highlight(undefined);
+    select(undefined);
+    message("");
     set(path);
     jump(n);
     find("");
     setTabs((t) => (t.includes(path) ? t : [...t, path]));
-  }
+  }, []);
+  const go: Navigate = useCallback(
+    (at, s) => {
+      pick(at.path, at.line);
+      highlight(at);
+      select(s);
+    },
+    [pick],
+  );
+  const definition = useCallback(
+    (l: number, c: number) => {
+      const d = index?.atPosition(current, l, c);
+      if (d) go(d.at, d);
+      else message("No project declaration at that position.");
+    },
+    [current, index, go],
+  );
   useEffect(() => {
     if (!query.trim()) return;
     const id = crypto.randomUUID();
@@ -89,118 +127,140 @@ function Explorer({ project }: { project: Project }) {
     };
   }, [query, files, current, single]);
   return (
-    <div className="real-code">
-      <section className="box stack min-w-0">
-        <h2>Files</h2>
-        <Input
-          aria-label="Search filenames"
-          placeholder="Find a file…"
-          value={filter}
-          onChange={(e) => find(e.target.value)}
-        />
-        <div className="max-h-80 overflow-auto" key={current}>
-          {filter ? (
-            files
-              .filter((f) => f.path.toLowerCase().includes(filter.toLowerCase()))
-              .map((f) => (
-                <button className="row" key={f.path} onClick={() => pick(f.path)}>
-                  {f.path}
-                </button>
-              ))
-          ) : (
-            <Folders node={root} active={current} pick={pick} />
-          )}
-        </div>
-        <Input
-          aria-label="Search repository text"
-          placeholder="Search text…"
-          value={query}
-          onChange={(e) => {
-            write(e.target.value);
-            results(undefined);
-          }}
-        />
-        <label>
-          <input
-            type="checkbox"
-            checked={single}
-            onChange={() => {
-              scope(!single);
+    <>
+      <div className="real-code">
+        <section className="box stack min-w-0">
+          <h2>Files</h2>
+          <Input
+            aria-label="Search filenames"
+            placeholder="Find a file…"
+            value={filter}
+            onChange={(e) => find(e.target.value)}
+          />
+          <div className="max-h-80 overflow-auto" key={current}>
+            {filter ? (
+              files
+                .filter((f) => f.path.toLowerCase().includes(filter.toLowerCase()))
+                .map((f) => (
+                  <button className="row" key={f.path} onClick={() => pick(f.path)}>
+                    {f.path}
+                  </button>
+                ))
+            ) : (
+              <Folders node={root} active={current} pick={pick} />
+            )}
+          </div>
+          <Input
+            aria-label="Search repository text"
+            placeholder="Search text…"
+            value={query}
+            onChange={(e) => {
+              write(e.target.value);
               results(undefined);
             }}
-          />{" "}
-          Current file only
-        </label>
-        {query.trim() && (
-          <div className="max-h-72 overflow-auto">
-            <p>{hits ? hits.length + " matching lines (first 100)" : "Searching…"}</p>
-            {hits?.map((h) => (
-              <button
-                className="row text-left"
-                key={h.path + ":" + h.line}
-                onClick={() => pick(h.path, h.line)}
-              >
-                {h.path}:{h.line} · {h.text}
-              </button>
-            ))}
-          </div>
-        )}
-      </section>
-      <section className="box stack min-w-0">
-        <div className="bar">
-          {tabs.map((t) => (
-            <span key={t}>
-              <button
-                className="pill inline-flex"
-                aria-pressed={current === t}
-                onClick={() => pick(t)}
-              >
-                {t.split("/").at(-1)}
-              </button>
-              <button
-                className="p-2"
-                aria-label={"Close " + t}
-                onClick={() => {
-                  const rest = tabs.filter((x) => x !== t);
-                  setTabs(rest);
-                  if (t === current) {
-                    set(rest.at(-1) ?? "");
-                    jump(1);
-                  }
-                }}
-              >
-                ×
-              </button>
-            </span>
-          ))}
-        </div>
-        {file ? (
-          <>
-            <div className="bar">
-              {current.split("/").map((part, i, a) => (
+          />
+          <label>
+            <input
+              type="checkbox"
+              checked={single}
+              onChange={() => {
+                scope(!single);
+                results(undefined);
+              }}
+            />{" "}
+            Current file only
+          </label>
+          {query.trim() && (
+            <div className="max-h-72 overflow-auto">
+              <p>{hits ? hits.length + " matching lines (first 100)" : "Searching…"}</p>
+              {hits?.map((h) => (
                 <button
-                  className="jump"
-                  key={i}
-                  onClick={() => find(a.slice(0, i + 1).join("/"))}
+                  className="row text-left"
+                  key={h.path + ":" + h.line}
+                  onClick={() => pick(h.path, h.line)}
                 >
-                  {part}
-                  {i < a.length - 1 ? " /" : ""}
+                  {h.path}:{h.line} · {h.text}
                 </button>
               ))}
-              <CopyButton value={file.path} label="Copy path" />
-              <CopyButton value={file.code} label="Copy file" />
             </div>
-            <p>
-              {file.language} · {file.kind} · {file.bytes} bytes · {file.lines} lines ·{" "}
-              {file.blank} blank · Line {line}
-            </p>
-            <Editor code={file.code} line={line} />
-          </>
-        ) : (
-          <p>Choose a file from the tree.</p>
-        )}
-      </section>
-    </div>
+          )}
+        </section>
+        <section className="box stack min-w-0">
+          <div className="bar">
+            {tabs.map((t) => (
+              <span key={t}>
+                <button
+                  className="pill inline-flex"
+                  aria-pressed={current === t}
+                  onClick={() => pick(t)}
+                >
+                  {t.split("/").at(-1)}
+                </button>
+                <button
+                  className="p-2"
+                  aria-label={"Close " + t}
+                  onClick={() => {
+                    const rest = tabs.filter((x) => x !== t);
+                    setTabs(rest);
+                    if (t === current) {
+                      set(rest.at(-1) ?? "");
+                      jump(1);
+                    }
+                  }}
+                >
+                  ×
+                </button>
+              </span>
+            ))}
+          </div>
+          {file ? (
+            <>
+              <div className="bar">
+                {current.split("/").map((part, i, a) => (
+                  <button
+                    className="jump"
+                    key={i}
+                    onClick={() => find(a.slice(0, i + 1).join("/"))}
+                  >
+                    {part}
+                    {i < a.length - 1 ? " /" : ""}
+                  </button>
+                ))}
+                <CopyButton value={file.path} label="Copy path" />
+                <CopyButton value={file.code} label="Copy file" />
+              </div>
+              <p>
+                {file.language} · {file.kind} · {file.bytes} bytes · {file.lines} lines ·{" "}
+                {file.blank} blank · Line {line}
+              </p>
+              <Editor
+                code={file.code}
+                line={line}
+                span={span}
+                onDefinition={index ? definition : undefined}
+              />
+              {index && (
+                <p>
+                  Ctrl-click or press F12 on a resolved reference to open its declaration.{" "}
+                  {hint}
+                </p>
+              )}
+            </>
+          ) : (
+            <p>Choose a file from the tree.</p>
+          )}
+        </section>
+      </div>
+      {r && index && (
+        <Symbols
+          r={r}
+          index={index}
+          go={go}
+          current={current}
+          selected={selected && index.getSymbolById(selected.id)}
+        />
+      )}
+    </>
   );
 }
 function Sync({ meta }: { meta: Meta }) {
@@ -247,9 +307,37 @@ function Sync({ meta }: { meta: Meta }) {
     </details>
   );
 }
-export function Inspect({ project, close }: { project: Project; close: () => void }) {
+export function Inspect({
+  project,
+  close,
+  saved = true,
+  auto = false,
+}: {
+  project: Project;
+  close: () => void;
+  saved?: boolean;
+  auto?: boolean;
+}) {
   const { meta: m, files } = project;
-  const [code, view] = useState(false);
+  const [code, view] = useState(false),
+    [api, showApi] = useState(false),
+    [initial, start] = useState<Span>(),
+    [symbol, choose] = useState<Declaration>();
+  const {
+    result: r,
+    index,
+    busy,
+    run,
+    cancel,
+    status,
+    available,
+  } = useAnalysis(project, saved, auto);
+  const go: Navigate = (at, s) => {
+    start(at);
+    choose(s);
+    showApi(false);
+    view(true);
+  };
   return (
     <div className="ws-page lab stack">
       <div className="bar spread">
@@ -259,15 +347,59 @@ export function Inspect({ project, close }: { project: Project; close: () => voi
         </button>
       </div>
       <div className="bar">
-        <Button variant={code ? "outline" : "primary"} onClick={() => view(false)}>
+        <Button
+          variant={code || api ? "outline" : "primary"}
+          onClick={() => {
+            view(false);
+            showApi(false);
+          }}
+        >
           Overview
         </Button>
-        <Button variant={code ? "primary" : "outline"} onClick={() => view(true)}>
+        <Button
+          variant={code ? "primary" : "outline"}
+          onClick={() => {
+            view(true);
+            showApi(false);
+          }}
+        >
           Code Explorer
         </Button>
+        {r && (
+          <Button
+            variant={api ? "primary" : "outline"}
+            onClick={() => {
+              view(false);
+              showApi(true);
+            }}
+          >
+            API Explorer
+          </Button>
+        )}
       </div>
-      {code ? (
-        <Explorer project={project} />
+      <div className="bar">
+        <span role="status">{status}</span>
+        {busy
+          ? status !== "Checking local analysis…" && (
+              <Button variant="outline" onClick={cancel}>
+                Cancel analysis
+              </Button>
+            )
+          : available && (
+              <>
+                <Button onClick={() => run("semantic")}>
+                  {r ? "Reanalyze repository" : "Run analysis"}
+                </Button>
+                <Button variant="outline" onClick={() => run("syntax")}>
+                  Run syntax only
+                </Button>
+              </>
+            )}
+      </div>
+      {api && r && index ? (
+        <Routes r={r} index={index} go={go} />
+      ) : code ? (
+        <Explorer project={project} r={r} index={index} initial={initial} symbol={symbol} />
       ) : (
         <>
           <section className="box stack">
@@ -302,6 +434,15 @@ export function Inspect({ project, close }: { project: Project; close: () => voi
               </p>
             ))}
           </section>
+          {r && index && (
+            <Summary
+              r={r}
+              index={index}
+              go={go}
+              explore={() => view(true)}
+              api={() => showApi(true)}
+            />
+          )}
           <div className="ws-columns">
             <section className="box stack">
               <h2>Languages by accepted bytes</h2>
@@ -365,10 +506,7 @@ export function Inspect({ project, close }: { project: Project; close: () => voi
             <p>
               Available · File tree and search, language statistics and technology evidence.
             </p>
-            <p>
-              Analysis pending · Semantic symbols, internal dependencies, graph, impact, AI,
-              coverage and quality require future analysis.
-            </p>
+            <p>Graph, impact, AI, coverage and quality require future analysis.</p>
           </section>
           <Sync meta={m} />
         </>

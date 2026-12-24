@@ -19,7 +19,18 @@ if (!languages.getLanguages().some((l) => l.id === "papertrade")) {
     },
   });
 }
-export default function Monaco({ code, line }: { code: string; line: number }) {
+import type { Span } from "@/analysis/semantic/model";
+export default function Monaco({
+  code,
+  line,
+  span,
+  onDefinition,
+}: {
+  code: string;
+  line: number;
+  span?: Span;
+  onDefinition?: (line: number, column: number) => void;
+}) {
   const host = useRef<HTMLDivElement>(null);
   const { resolvedTheme } = useTheme();
   const { size, lines, wrap, theme, mini } = useOptions();
@@ -48,19 +59,35 @@ export default function Monaco({ code, line }: { code: string; line: number }) {
     });
     view.createDecorationsCollection([
       {
-        range: new Range(line, 1, line, 1),
+        range: span
+          ? new Range(span.line, span.column, span.endLine, span.endColumn)
+          : new Range(line, 1, line, 1),
         options: {
-          isWholeLine: true,
+          isWholeLine: !span,
+          inlineClassName: span ? "line-focus" : undefined,
           className: "line-focus",
           linesDecorationsClassName: "gutter-focus",
         },
       },
     ]);
+    if (onDefinition) {
+      view.onMouseDown((e) => {
+        const p = e.target.position;
+        if (p && (e.event.ctrlKey || e.event.metaKey)) onDefinition(p.lineNumber, p.column);
+      });
+      view.onKeyDown((e) => {
+        const p = view.getPosition();
+        if (p && e.browserEvent.key === "F12") {
+          e.preventDefault();
+          onDefinition(p.lineNumber, p.column);
+        }
+      });
+    }
     view.revealLineInCenterIfOutsideViewport(line);
     return () => {
       view.dispose();
       model.dispose();
     };
-  }, [code, line, light, lines, mini, size, wrap]);
+  }, [code, line, light, lines, mini, size, wrap, span, onDefinition]);
   return <div ref={host} className="monaco-host" data-line={line} />;
 }

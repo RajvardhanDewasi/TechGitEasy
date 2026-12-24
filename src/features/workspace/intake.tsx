@@ -16,7 +16,7 @@ export function Intake({
   select,
   open,
 }: {
-  open: (project: Project) => void;
+  open: (project: Project & { memory?: boolean }) => void;
   url: string;
   branch: string;
   file?: File;
@@ -212,8 +212,8 @@ export function Intake({
       {result && !busy && (
         <>
           <p>
-            {result.meta.warnings.join(" ")} Saving keeps accepted files and diagnostics in this
-            browser profile.
+            {result.meta.warnings.join(" ")} Opening a small import starts local analysis.
+            Saving keeps accepted files, analysis and diagnostics in this browser profile.
           </p>
           <Button
             onClick={() =>
@@ -234,7 +234,7 @@ export function Intake({
           >
             {old ? "Save new snapshot of " + old : "Save local repository"}
           </Button>
-          <Button variant="outline" onClick={() => open(result)}>
+          <Button variant="outline" onClick={() => open({ ...result, memory: true })}>
             Explore in memory
           </Button>
         </>

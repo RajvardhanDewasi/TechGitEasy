@@ -16,6 +16,7 @@ const display = z
   .min(1)
   .max(160)
   .regex(/^[^\\/\p{Cc}\p{Cf}]+$/u);
+import { engine, type Result, type Identity } from "@/analysis/semantic/model";
 import Dexie from "dexie";
 import { z } from "zod";
 import { analysisVersion, label, counts } from "@/lib/metadata";
@@ -42,6 +43,18 @@ function connect() {
     imports: "[scope+repo], scope, [scope+lastOpenedAt]",
     versions: "[scope+repo+snapshot], " + parent,
     texts: "[scope+repo+snapshot+path], " + parent + ", [scope+repo+snapshot]",
+  });
+  const group = parent + ", [scope+repo+snapshot]";
+  db.version(3).stores({
+    semantic: "[scope+repo+snapshot], " + parent + ", [scope+version]",
+    declarations:
+      "[scope+repo+snapshot+id], " +
+      group +
+      ", [scope+repo+snapshot+file], [scope+repo+snapshot+kind], [scope+repo+snapshot+qualified]",
+    usages:
+      "[scope+repo+snapshot+order], " +
+      group +
+      ", [scope+repo+snapshot+target], [scope+repo+snapshot+file]",
   });
   return db;
 }
@@ -107,7 +120,16 @@ const report = z.object({
 export type LocalRepository = z.infer<typeof row> & { snapshots: z.infer<typeof saved>[] };
 type Revision = Snapshot["revision"];
 type Store = ReturnType<typeof connect>;
-const analysis = ["symbols", "edges", "summaries", "coverage", "answers"];
+const analysis = [
+  "semantic",
+  "declarations",
+  "usages",
+  "symbols",
+  "edges",
+  "summaries",
+  "coverage",
+  "answers",
+];
 class StorageIssue extends Error {}
 export function storageMessage(error: unknown) {
   if (error instanceof StorageIssue) return error.message;
@@ -229,6 +251,73 @@ export function localWorkspace(partition: string) {
       [],
     );
   return {
+    saveSemantic: (result: Result, signal: AbortSignal) =>
+      run("rw", async (db) => {
+        signal.throwIfAborted();
+        const tx = Dexie.currentTransaction!;
+        const stop = () => tx.abort();
+        signal.addEventListener("abort", stop, { once: true });
+        try {
+          const { repo, snapshot, symbols, refs, ...rest } = result;
+          const group = { scope, repo, snapshot },
+            pk = [scope, repo, snapshot];
+          const source = await db.table("versions").get(pk);
+          if (!source || source.meta.manifest !== result.manifest || result.version !== engine)
+            throw new StorageIssue("Missing or outdated source.");
+          for (const table of ["declarations", "usages"])
+            await db.table(table).where("[scope+repo+snapshot]").equals(pk).delete();
+          for (let i = 0; i < symbols.length; i += 500)
+            await db.table("declarations").bulkAdd(
+              symbols.slice(i, i + 500).map((s, j) => ({
+                data: s,
+                ...group,
+                file: s.at.file,
+                id: s.id,
+                kind: s.kind,
+                qualified: s.qualified,
+                order: i + j,
+              })),
+            );
+          for (let i = 0; i < refs.length; i += 500)
+            await db.table("usages").bulkAdd(
+              refs.slice(i, i + 500).map((r, j) => ({
+                data: r,
+                ...group,
+                file: r.at.file,
+                target: r.target,
+                order: i + j,
+              })),
+            );
+          await db.table("semantic").put({
+            ...group,
+            version: engine,
+            rest,
+            symbolCount: symbols.length,
+            refCount: refs.length,
+          });
+          signal.throwIfAborted();
+        } finally {
+          signal.removeEventListener("abort", stop);
+        }
+      }),
+    readSemantic: ({ repo, snapshot, manifest }: Identity) =>
+      run<Result | null>(
+        "r",
+        async (db) => {
+          const pk = [scope, repo, snapshot];
+          const row = await db.table("semantic").get(pk);
+          if (!row || row.version !== engine || row.rest?.manifest !== manifest) return null;
+          const rows = async (name: string) =>
+            (
+              await db.table(name).where("[scope+repo+snapshot]").equals(pk).sortBy("order")
+            ).map((item) => item.data);
+          const symbols = await rows("declarations"),
+            refs = await rows("usages");
+          if (symbols.length !== row.symbolCount || refs.length !== row.refCount) return null;
+          return { ...row.rest, repo, snapshot, symbols, refs };
+        },
+        null,
+      ),
     listImports: () => run<Imported[]>("r", async (db) => scoped(db, "imports").toArray(), []),
     saveImport: (project: Project, signal: AbortSignal) =>
       run("rw", async (db) => {

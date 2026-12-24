@@ -35,7 +35,7 @@ export function useCatalog() {
   const owner = user?.id;
   const [imports, setImports] = useState<Imported[]>([]),
     [external, setExternal] = useState<External[]>([]),
-    [opened, open] = useState<Project>();
+    [opened, open] = useState<Project & { analyzeOnOpen?: boolean }>();
   const [local, setLocal] = useState<LocalRepository[]>([]),
     [remote, setRemote] = useState<CloudRow[]>([]);
   const [localError, failLocal] = useState(""),
@@ -486,7 +486,7 @@ export function SavedCard({
         remote.snapshots[0]!.analysisVersion === "reported-" + h.origin.commit,
     ) ??
     [];
-  async function act(action: "open" | "delete" | "rename", snapshot?: string) {
+  async function act(action: "open" | "delete" | "rename" | "analyze", snapshot?: string) {
     try {
       const name =
         action === "rename" ? window.prompt("New repository label", item.name) : null;
@@ -501,7 +501,11 @@ export function SavedCard({
       }
       if (local || match) {
         const db = await device(catalog.scope);
-        if (snapshot) catalog.open(await db.openImport((local ?? match)!.repo, snapshot));
+        if (snapshot)
+          catalog.open({
+            ...(await db.openImport((local ?? match)!.repo, snapshot)),
+            analyzeOnOpen: action === "analyze",
+          });
         else if (local && name) await db.renameImport(item.id, name);
         else if (local && action === "delete") await db.deleteLocalRepository(item.id);
       }
@@ -547,6 +551,11 @@ export function SavedCard({
         </p>
       )}
       {item.last > 0 && <p>Last opened {new Date(item.last).toLocaleString()}</p>}
+      {local && head && !compact && (
+        <button className="pill" onClick={() => act("analyze", head.snapshot)}>
+          Open analysis
+        </button>
+      )}
       {history.map((h, i) => (
         <button className="pill" key={h.snapshot} onClick={() => act("open", h.snapshot)}>
           {i ? "Open older snapshot" : "Open repository"} · {h.snapshot.slice(0, 10)} ·{" "}

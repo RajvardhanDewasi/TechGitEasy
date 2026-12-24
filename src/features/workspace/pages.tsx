@@ -63,6 +63,7 @@ export function Dashboard() {
   if (catalog.opened)
     return (
       <Inspect
+        auto={catalog.opened.analyzeOnOpen}
         project={catalog.opened}
         close={() => {
           catalog.open(undefined);
@@ -190,6 +191,7 @@ export function Repositories() {
   if (catalog.opened)
     return (
       <Inspect
+        auto={catalog.opened.analyzeOnOpen}
         project={catalog.opened}
         close={() => {
           catalog.open(undefined);

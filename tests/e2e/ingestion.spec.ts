@@ -27,7 +27,10 @@ test("real ZIP to explorer and persisted snapshot cleanup", async ({ page }) => 
   await expect(page.locator("main")).not.toContainText("PaperTrade");
   await page.locator("main").getByText("Code Explorer").click();
   await page.getByLabel("Search repository text").fill("localNeedle");
-  await page.getByText(/src\/main.ts:2/).click();
+  await page
+    .locator(".real-code")
+    .getByText(/src\/main.ts:2/)
+    .click();
   await expect(page.locator(".monaco-host")).toHaveAttribute("data-line", "2", {
     timeout: 30000,
   });
@@ -57,6 +60,23 @@ if (process.env.LIVE_GITHUB === "1")
       await page.getByText("Save local repository").click({ timeout: 90000 });
       await page.getByText("Open existing repository").click();
       const hash = await page.getByTestId("snapshot").innerText();
+      const main = page.locator("main");
+      await expect(main.getByText("Analysis complete · Saved locally")).toBeVisible({
+        timeout: 45000,
+      });
+      console.log(
+        "Semantic",
+        await main
+          .locator("section")
+          .filter({ hasText: "Semantic analysis ·" })
+          .first()
+          .innerText()
+          .then((s) => s.slice(0, 500)),
+      );
+      await main.getByText(/Unresolved references ·/).click();
+      await main.getByRole("button", { name: "API Explorer" }).click();
+      await expect(main.getByRole("heading", { name: "API Explorer" })).toBeVisible();
+      await main.getByRole("button", { name: "Overview", exact: true }).click();
       console.log(
         repo,
         hash.slice(0, 40),
@@ -65,6 +85,25 @@ if (process.env.LIVE_GITHUB === "1")
       );
       await expect(page.locator("main h2").first()).toContainText("Import complete");
       await page.locator("main").getByText("Code Explorer").click();
+      await main.getByLabel("Symbol kind").selectOption("Function");
+      await main
+        .getByRole("button", { name: / · (Function|Arrow) / })
+        .first()
+        .click();
+      await main.getByText(/Find references ·/).click();
+      await main.getByText(/Imports ·/).click();
+      const def = main.getByRole("button", { name: /Go to definition ·/ }).first();
+      if (repo.includes("TriageDesk")) {
+        const candidates = main.getByRole("button", { name: / · (Function|Arrow) / });
+        for (
+          let i = 1;
+          i < Math.min(40, await candidates.count()) && !(await def.isVisible());
+          i++
+        )
+          await candidates.nth(i).click();
+        await expect(def).toBeVisible();
+      }
+      if (await def.isVisible()) await def.click();
       await page.getByLabel("Search repository text").fill("export");
       await page
         .locator(".real-code button.row")
@@ -76,6 +115,14 @@ if (process.env.LIVE_GITHUB === "1")
       await page.reload();
       await page.getByRole("button", { name: /Open repository ·/ }).click();
       await expect(page.getByTestId("snapshot")).toHaveText(hash);
+      await expect(main.getByText("Restored local analysis")).toBeVisible();
+      await main.getByText("Reanalyze repository").click();
+      await expect(main.getByText("Analysis complete · Saved locally")).toBeVisible({
+        timeout: 45000,
+      });
+      await main.getByText("Reanalyze repository").click();
+      await main.getByText("Cancel analysis", { exact: true }).click();
+      await expect(main.getByText(/Analysis cancelled/)).toBeVisible();
       await page.getByText("Back to repositories").click();
       await page.getByText("Remove local copy").click();
       await page
@@ -155,6 +202,9 @@ test("mocked GitHub cancellation and optional account outage leave local imports
   await page.getByText("Import public repository").click();
   await page.getByText("Save local repository").click({ timeout: 15000 });
   await page.getByText("Open existing repository").click();
+  await expect(page.getByText("Analysis complete · Saved locally")).toBeVisible({
+    timeout: 30000,
+  });
   await page.getByText("Save public metadata to account").click();
   await page.getByLabel("Public label").fill("Study");
   await page.getByText("Approve metadata").click();

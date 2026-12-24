@@ -20,13 +20,18 @@ export function ImportPage() {
     [file, setFile] = useState<File>(),
     [drag, setDrag] = useState(false);
 
-  const [opened, open] = useState<Project>();
+  const [opened, open] = useState<Project & { memory?: boolean }>();
   const input = useRef<HTMLInputElement>(null);
   const error =
     tab === 0 && url ? githubError(url, branch) : tab === 1 && file ? zipError(file) : "";
   if (opened)
     return (
-      <Inspect project={opened} close={() => location.assign("/workspace/repositories")} />
+      <Inspect
+        auto
+        saved={!opened.memory}
+        project={opened}
+        close={() => location.assign("/workspace/repositories")}
+      />
     );
   return (
     <div className="ws-page lab">

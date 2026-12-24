@@ -6,6 +6,27 @@ import { scan, checkPaths, category } from "@/ingestion/scan";
 import { analyze } from "@/ingestion/analyze";
 import { preview, parseAddress, github } from "@/ingestion/github";
 import { localWorkspace } from "@/storage/local";
+import { analyze as semantic } from "@/analysis/semantic/engine";
+import { input } from "@/analysis/semantic/model";
+it("publishes a complete scoped semantic cache or retains the previous result", async () => {
+  const p = await build({ "index.ts": "export function f(){};f()" });
+  const db = localWorkspace("user:semantic");
+  await db.saveImport(p, signal);
+  const r = semantic(input(p.meta, p.files));
+  await db.saveSemantic(r, signal);
+  await expect(db.readSemantic(p.meta)).resolves.toEqual(r);
+  await expect(db.readSemantic({ ...p.meta, manifest: "other" })).resolves.toBeNull();
+  await expect(localWorkspace("guest").readSemantic(p.meta)).resolves.toBeNull();
+  await expect(
+    db.saveSemantic({ ...r, symbols: [...r.symbols, ...r.symbols] }, signal),
+  ).rejects.toThrow();
+  await expect(db.saveSemantic(r, AbortSignal.abort())).rejects.toThrow();
+  await expect(db.readSemantic(p.meta)).resolves.toEqual(r);
+  await db.clearLocalWorkspace("analysis");
+  expect(await db.readSemantic(p.meta)).toBeNull();
+  expect((await db.openImport(p.meta.repo, p.meta.snapshot)).files).toHaveLength(1);
+  await db.deleteLocalRepository(p.meta.repo);
+});
 const signal = new AbortController().signal,
   noop = () => {};
 const extract = (data: Buffer, token = signal) =>

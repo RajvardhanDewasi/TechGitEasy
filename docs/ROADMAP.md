@@ -107,7 +107,7 @@ Produce safe, repeatable inputs without running projects.
 - [x] 4E · Verify scoped persistence, history and optional metadata isolation
 - [x] 4F · Verify all three input paths, search, reload, deletion and ZIP fallback
 
-See [ingestion](REPOSITORY_INGESTION.md) and the [analysis handoff](ANALYSIS_ENGINE_HANDOFF.md). The next phase requires separate authorization.
+See [ingestion](REPOSITORY_INGESTION.md) and the [analysis handoff](ANALYSIS_ENGINE_HANDOFF.md). Phase 5 was authorized as one cycle.
 
 ## Phase 5 · AST parsing and semantic analysis
 
@@ -116,14 +116,21 @@ Find scoped declarations and resolve supported source references.
 | Gate | Plan |
 |---|---|
 | Prerequisites | Phase 4 normalized snapshots and diagnostics. |
-| Dependencies | Worker-compatible TypeScript API, virtual host, bundled declarations and safe config subset. |
+| Dependencies | Worker-compatible TypeScript API, virtual host, no default libraries and safe config subset. |
 | Tasks | Extract symbols, aliases, imports, exports, calls, JSX, methods, routes, source spans and parser diagnostics. Provide syntax-only fallback. |
 | Deliverables | Versioned symbol/reference index and supported-construct matrix. |
 | Testing | Test TypeScript, JavaScript, JSX, TSX, path aliases, barrels, identical names, Unicode, missing types, malformed input and resource fallback. |
 | Acceptance | Same names remain distinct. Renamed calls reach P2–5 with accurate source ranges. Unresolved calls stay explicit. |
 
-- [ ] Verify no host filesystem access
-- [ ] Review supported and unsupported cases
+- [x] 5A · Verify virtual host isolation and compiler loading
+- [x] 5B · Exercise recovery and UTF-16 spans
+- [x] 5C · Distinguish duplicate and nested symbols
+- [x] 5D · Follow the S7 alias to P2–5 and preserve uncertainty
+- [x] 5E · Verify framework and ORM candidates
+- [x] 5F · Exercise saved and memory paths, navigation and cancellation
+- [x] 5G · Review [supported cases](SEMANTIC_ANALYSIS.md) and [evaluation](ANALYSIS_EVALUATION.md)
+
+Stop at the [graph handoff](GRAPH_ENGINE_HANDOFF.md).
 
 ## Phase 6 · Dependency and knowledge graph
 

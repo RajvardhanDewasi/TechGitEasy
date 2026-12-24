@@ -1,6 +1,6 @@
 # Phase 5 input contract
 
-Phase 4 ends at inert text, identity, statistics and declared technology evidence. Further analysis requires separate authorization.
+Phase 4 ends at inert text, identity, statistics and declared technology evidence. Phase 5 now consumes this contract. See [semantic records](SEMANTIC_ANALYSIS.md) and the [next handoff](GRAPH_ENGINE_HANDOFF.md).
 
 ## Reading a snapshot
 
@@ -26,7 +26,7 @@ async function read(scope: string, repo: string, snapshot: string): Promise<Proj
 - [Worker contracts](../src/ingestion/messages.ts) define Start and Reply. Every message has an id. Start variants are zip with File, github with Preview, search with query and path/code rows, and cancel. Reply variants are progress with stage, done, total, bytes, skipped and elapsed, ready with project, matches with hits, and error with message. A zero total means unknown. Search hits have path, one-based line and bounded text. The [worker](../src/workers/import.worker.ts) is single-use. The [controller](../src/features/workspace/intake.tsx) rejects stale jobs and terminates the worker on exit. Ready means the scan returned. Check meta.partial separately.
 - [Existing parser sandbox](../src/workers/analysis.worker.ts) has a different two-file protocol. Keep its smoke test. PaperTrade fixture symbols and relationships must never populate imported results.
 
-## Later work
+## Consumer requirements
 
 Select files by extension, including configuration and test candidates written in JavaScript or TypeScript. Use read-only virtual compiler inputs, one-based displayed lines and half-open UTF-16 offsets into unchanged code. Never execute configuration, resolve through Node filesystem access or install packages. A missing or excluded file is unknown evidence. Propagate partial results and diagnostics.
 

@@ -141,3 +141,7 @@ Remove-Item Env:LIVE_GITHUB
 Only public GitHub reads are made. This test imports p-limit and TriageDesk in disposable browser contexts. It checks completed retrieval, source search, persistent snapshot identity and local deletion. Upstream revisions and counts may change. Test credentials are unnecessary. A provider-configured installation skips the unavailable-provider test. Use an isolated environment without accounts for that negative case. Do not change a real environment file or run migration tests against a user's database.
 
 Before increasing limits, measure memory and cancellation under full-size fixtures on physical devices. Review blocked native streams, malformed central records, forged size fields, symlinks, encrypted ZIPs, nested compressed inputs, quota eviction and large searches across browser engines. These are ongoing hardening checks.
+
+## Phase 5 verification
+
+Run `npm run test -- tests/unit/semantic.test.ts --reporter=verbose --silent=false` for [controlled evaluation](ANALYSIS_EVALUATION.md). The ingestion suite adds transaction rollback and cache isolation. Browser coverage in [semantic.spec.ts](../tests/e2e/semantic.spec.ts) and [ingestion.spec.ts](../tests/e2e/ingestion.spec.ts) exercises production and development workers, source navigation, persistence and cancellation. LIVE_GITHUB=1 opts into public read-only requests. Use Chrome and the production flag after building. No imported source is executed. See [manual checks](SEMANTIC_ANALYSIS.md).

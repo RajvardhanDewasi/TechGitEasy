@@ -228,3 +228,7 @@ Use one-based inclusive line ranges for imported coverage. Convert to comparable
 | Optional incremental refresh | File digests → invalidate changed files and reverse closure on old and new indexes, rebuild affected links or fully rebuild on settings change → refreshed graph | O(N + V + E) plus reanalysis / O(V + E) plus compiler | Alias or global changes can affect unrelated files. Require equality with clean rebuilds on add, rename and delete. |
 
 Use explicit observations and review prompts in place of a composite maintainability score. Future extensions need their own methods and evaluation before adoption. [Evaluation protocol](TESTING.md)
+
+## Phase 5 implementation notes
+
+See the [engine](SEMANTIC_ANALYSIS.md). For F files, A nodes and R emitted sites, path sorting costs O(F log F). The structural walk is O(A) excluding compiler queries and text extraction. Module lookups cache by importer and specifier. Conflicting barrel checks also enumerate the exported names of each star source. Mount chains stop at 32 steps. Exact request matches use method/path buckets. Grouped symbol, reference and file indexes take expected O(S + R) time and space for S declarations, excluding string lengths. A target lookup returns its existing bucket. Position lookup scans one file and text filtering scans the symbol list. Compiler inference, nested type expansion, structured cloning and storage can dominate. AST and declaration caps do not bound compiler peak memory.

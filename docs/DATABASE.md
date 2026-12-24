@@ -64,3 +64,9 @@ These are proposed app defaults. Confirm provider backups, region and retention 
 | Request IDs and budget windows | Proposed 48 hours after creation or window end respectively | Purge expired rows on bounded maintenance during authorized usage. Expired rows are logically inactive. Remove user-scoped counters on account deletion. Keep anonymous global reservations until expiry. |
 
 **Forget local copy** and **Delete cloud summary** require separate confirmation. The latter acts on the selected cloud project and all its saved revisions. Show the affected count. Never claim deletion of downloaded reports, browser backups or third-party processing history. Reopening a cloud summary shows aggregate metadata only until the matching revision is imported locally.
+
+## Local schema v3 · imported analysis
+
+[Dexie](../src/storage/local.ts) adds three stores without rewriting v1 or v2. All are indexed by scope and scope plus repository for cleanup. The semantic key is scope, repo and snapshot. It holds the version index, manifest identity, counts and result except declarations and usages. Declarations append symbol ID to that key and index file, qualified name and kind. Usages append ordinal and index file and target. Child payloads preserve lexical scope separately from account keys. Both restore in original order. Each has a composite snapshot index.
+
+One read-write transaction checks the saved version, replaces the two child sets in batches of 500 and writes the manifest. Abort or duplicate inserts roll back the replacement. Cache reads reject version, manifest or child-count mismatches. The controller checks IDs and spans against the active source. Reuse is whole-snapshot only. Local cache clearing preserves source. Deletion removes all child rows. Memory exploration skips semantic persistence. Records contain sensitive excerpts and remain unencrypted within the browser profile. No cloud schema or upload changes.

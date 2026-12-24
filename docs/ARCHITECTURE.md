@@ -195,3 +195,9 @@ Cache only static app assets publicly. Set private routes to no-store. Reuse loc
 ## Deployment and unresolved risks
 
 Serve static assets and lazy browser chunks from the Next.js deployment on Vercel Hobby. Keep optional Node functions short and data bounded. Use pooled Neon access only for cloud mode. No queue or background server. Verify worker paths, compiler compatibility, CSP, memory and cancellation in a production build early. Test no-secret mode first and permit preview or production publishing only after authorization. [Deployment checklist](DEPLOYMENT.md) · [Decision record](DECISIONS.md)
+
+## Phase 5 · Imported source analysis
+
+Intake and catalog open the same Inspect component. Its [job controller](../src/features/workspace/use-analysis.ts) handles an exact local cache or a single-use [worker](../src/workers/semantic.worker.ts). START_ANALYSIS, ANALYSIS_PROGRESS, ANALYSIS_COMPLETE and ANALYSIS_ERROR carry job, repository, snapshot and engine identity. Progress includes elapsed milliseconds and optional file counts. Worker construction initializes a job. Termination is hard cancellation and disposal even during synchronous checking. Diagnostics travel with the completed result. The abort signal covers storage. Unmounting the account partition cancels work.
+
+The [pure package](../src/analysis/semantic) produces data without React, filesystem, network or database imports. The UI imports only the model and navigation index. The demo sandbox and PaperTrade stay independent. The presence of a validated result enables imported symbols and API views. Graph, AI, impact, regression and scoring remain unavailable on imports. See [implementation](SEMANTIC_ANALYSIS.md).

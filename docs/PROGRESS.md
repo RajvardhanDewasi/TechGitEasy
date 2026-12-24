@@ -1,6 +1,8 @@
 # Project progress
 
-**Current checkpoint · Phase 4A–4F implemented, 2026-12-24.** See [ingestion](REPOSITORY_INGESTION.md) for manual verification and [analysis handoff](ANALYSIS_ENGINE_HANDOFF.md) for the next boundary. Live public reads and local ZIP imports verified. The configured database passed its read-only connectivity check. The new migration and authenticated writes were tested only in isolation. Phase 5 requires separate authorization.
+**Current checkpoint · Phase 5A–5G implemented, 2026-12-24.** See [measurements](ANALYSIS_EVALUATION.md) and [Phase 6 inputs](GRAPH_ENGINE_HANDOFF.md). Phase 6 awaits authorization.
+
+**Previous checkpoint · Phase 4.** See [ingestion](REPOSITORY_INGESTION.md) for manual verification and [analysis handoff](ANALYSIS_ENGINE_HANDOFF.md) for the next boundary. Live public reads and local ZIP imports verified. The configured database passed its read-only connectivity check. The new migration and authenticated writes were tested only in isolation. Phase 5 requires separate authorization.
 
 ## Phase register
 
@@ -11,7 +13,7 @@
 | 2 | UI/UX and design system | Complete · 2A–2H in Guest Mode |
 | 3 | Local storage, authentication and database | Local implementation complete · live checks pending |
 | 4 | Repository ingestion | Implemented · public GitHub and ZIP verified |
-| 5 | AST parsing and semantic analysis | Pending |
+| 5 | AST parsing and semantic analysis | Implemented · [local engine](SEMANTIC_ANALYSIS.md) |
 | 6 | Dependency and knowledge graph | Pending |
 | 7 | Interactive architecture visualization | Pending |
 | 8 | Source code explorer | Pending |
@@ -316,3 +318,21 @@ Live Chrome imports completed without an OAuth token. A development run includin
 `npm run lint`, `npm run typecheck`, `npm run format:check`, `npm run test` (63 tests across 18 files), `npm run build`, `npm run prisma:generate`, `npm run prisma:validate`, `npm run test:migration` and the read-only `npm run db:check` all passed. `npm run test:e2e` passed 30 development tests with authentication disabled for that process. Production Chrome with live GitHub reads passed 29 tests, including both public imports, source search, Monaco and deletion. One missing-provider case was skipped due to configured credentials and passed in development. The application build generated 29 static pages. Local documentation checks verified 238 links and paired fences. `git diff --check` passed.
 
 Phase 4 ends here. [Phase 5 input contract](ANALYSIS_ENGINE_HANDOFF.md) is ready for separate authorization. Suggested commit `feat: import public GitHub repositories and local ZIP snapshots in browser workers`.
+
+## Phase 5A–5G · 24 December 2026
+
+| Checkpoint | Implemented and checked |
+|---|---|
+| 5A | Reused TypeScript 6.0.3 in a single-use browser worker. A virtual current directory fixed paths mappings without baseUrl. Tested root containment and local package entries. |
+| 5B | Parsed eight extensions and retained diagnostics and half-open UTF-16 locations. Recovery against the deliberate error left independent files analyzable. |
+| 5C | Scoped identifiers, parameters, signatures, modifiers and named or anonymous declarations. Nested shadowing and same-named methods have separate targets. |
+| 5D | Compiler alias lookup, calls, references, imports, exports and navigation. S7 resolves to P2–5. Conflicting stars and type-only invocations remain unresolved. |
+| 5E | Fixture evidence for React, Express, Next, request matches and Prisma candidates. No imported execution. |
+| 5F | Dexie v3 rolled back a failed replacement. Fixed a lexical scope collision with partition keys. Verified Monaco locations, references, API handlers, scoped saves, refresh, cancellation and a separate memory-only syntax retry. |
+| 5G | [Measured evaluation](ANALYSIS_EVALUATION.md) and production GitHub reads for TriageDesk and p-limit. No added packages, backend changes or hosted actions. |
+
+**File inventory.** Added src/analysis/semantic/{model,host,declarations,references,frameworks,engine,index}.ts, src/workers/semantic.worker.ts, src/features/workspace/{semantic.tsx,use-analysis.ts}, tests/fixtures/semantic.ts, tests/unit/semantic.test.ts and tests/e2e/semantic.spec.ts. Updated src/storage/local.ts, src/features/workspace/{catalog,importer,inspect,intake,monaco,pages}.tsx and both ingestion test suites. Added SEMANTIC_ANALYSIS, ANALYSIS_EVALUATION and GRAPH_ENGINE_HANDOFF. Updated README, ROADMAP, PROGRESS, ARCHITECTURE, DATABASE, ALGORITHMS, DECISIONS, TESTING and ANALYSIS_ENGINE_HANDOFF.
+
+**Verification.** Lint, typecheck, format:check, build, 70 tests in 19 files and the separate six-test semantic suite passed. Chrome development with auth disabled passed 31 tests. Production Chrome with LIVE_GITHUB passed 30 with the no-settings check skipped and covered in development. A subsequent targeted production run passed both semantic tests including the added memory-only case. Browser tests use a simulated authenticated session. Live OAuth and account writes remain unverified. No Neon change. The ZIP sentinel check found no outbound source request or console error. Browser test selectors were narrowed to distinguish duplicate UI text and the public test now returns to Overview before checking import statistics.
+
+**Boundary.** Review [limitations](SEMANTIC_ANALYSIS.md) before interpreting the measurements. Check [graph inputs](GRAPH_ENGINE_HANDOFF.md) for the next separately authorized phase. Suggested commit `feat: analyze imported JavaScript and TypeScript snapshots in a browser worker`.
