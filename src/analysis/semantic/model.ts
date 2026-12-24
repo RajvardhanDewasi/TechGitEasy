@@ -118,6 +118,7 @@ export type Records = {
     config?: string;
   }[];
 };
+import type { Graph } from "../graph/build";
 export type Result = Records &
   Identity & {
     version: string;
@@ -126,6 +127,7 @@ export type Result = Records &
     completed: number;
     duration: number;
     stats: Record<string, number>;
+    graph?: Graph;
   };
 export type Progress = (stage: string, done?: number, total?: number) => void;
 export const supported = /\.[cm]?[jt]s$|\.[jt]sx$/i;

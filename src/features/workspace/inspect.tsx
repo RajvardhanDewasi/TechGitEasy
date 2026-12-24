@@ -1,5 +1,6 @@
 "use client";
 import dynamic from "next/dynamic";
+import { GraphExplorer, GraphSummary } from "./graph-explorer";
 import { useAnalysis } from "./use-analysis";
 import { Summary, Routes, Symbols, type Navigate } from "./semantic";
 import type { Result, Declaration, Span } from "@/analysis/semantic/model";
@@ -321,6 +322,7 @@ export function Inspect({
   const { meta: m, files } = project;
   const [code, view] = useState(false),
     [api, showApi] = useState(false),
+    [graph, showGraph] = useState(false),
     [initial, start] = useState<Span>(),
     [symbol, choose] = useState<Declaration>();
   const {
@@ -336,6 +338,7 @@ export function Inspect({
     start(at);
     choose(s);
     showApi(false);
+    showGraph(false);
     view(true);
   };
   return (
@@ -348,10 +351,11 @@ export function Inspect({
       </div>
       <div className="bar">
         <Button
-          variant={code || api ? "outline" : "primary"}
+          variant={code || api || graph ? "outline" : "primary"}
           onClick={() => {
             view(false);
             showApi(false);
+            showGraph(false);
           }}
         >
           Overview
@@ -361,6 +365,7 @@ export function Inspect({
           onClick={() => {
             view(true);
             showApi(false);
+            showGraph(false);
           }}
         >
           Code Explorer
@@ -371,9 +376,22 @@ export function Inspect({
             onClick={() => {
               view(false);
               showApi(true);
+              showGraph(false);
             }}
           >
             API Explorer
+          </Button>
+        )}
+        {r?.graph && (
+          <Button
+            variant={graph ? "primary" : "outline"}
+            onClick={() => {
+              showGraph(true);
+              showApi(false);
+              view(false);
+            }}
+          >
+            Dependency Explorer
           </Button>
         )}
       </div>
@@ -396,7 +414,9 @@ export function Inspect({
               </>
             )}
       </div>
-      {api && r && index ? (
+      {graph && r?.graph ? (
+        <GraphExplorer key={r.completed} graph={r.graph} go={go} />
+      ) : api && r && index ? (
         <Routes r={r} index={index} go={go} />
       ) : code ? (
         <Explorer project={project} r={r} index={index} initial={initial} symbol={symbol} />
@@ -434,6 +454,7 @@ export function Inspect({
               </p>
             ))}
           </section>
+          {r?.graph && <GraphSummary graph={r.graph} open={() => showGraph(true)} />}
           {r && index && (
             <Summary
               r={r}
@@ -506,7 +527,7 @@ export function Inspect({
             <p>
               Available · File tree and search, language statistics and technology evidence.
             </p>
-            <p>Graph, impact, AI, coverage and quality require future analysis.</p>
+            <p>Impact, AI, coverage and quality require future analysis.</p>
           </section>
           <Sync meta={m} />
         </>

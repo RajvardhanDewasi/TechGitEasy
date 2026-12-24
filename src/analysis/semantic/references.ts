@@ -252,8 +252,16 @@ export function link(ctx: Context, progress: Progress) {
       else if (ts.isTypeNode(p)) kind = "Type";
       else if (ts.isJsxOpeningElement(p) || ts.isJsxSelfClosingElement(p)) kind = "JSX";
       else if (ts.isJsxClosingElement(p)) continue;
-      else if (ts.isCallExpression(p)) kind = p.expression === n ? "Call" : "Argument";
-      else if (ts.isNewExpression(p) && p.expression === n) kind = "New";
+      else if (ts.isCallExpression(p)) {
+        kind = p.expression === n ? "Call" : "Argument";
+        if (
+          p.arguments[1] === n &&
+          ts.isIdentifier(p.expression) &&
+          ["test", "it"].includes(p.expression.text) &&
+          !lookup(p.expression)
+        )
+          kind = "Test callback";
+      } else if (ts.isNewExpression(p) && p.expression === n) kind = "New";
       else if (
         ts.isPropertyAccessExpression(p) &&
         p.name === n &&

@@ -73,6 +73,10 @@ if (process.env.LIVE_GITHUB === "1")
           .innerText()
           .then((s) => s.slice(0, 500)),
       );
+      console.log("GRAPH", repo, await main.getByTestId("graph-stats").innerText());
+      await main.getByRole("button", { name: "Dependency Explorer" }).click();
+      await expect(main.getByText(/reachable nodes ·/)).toBeVisible();
+      await main.getByRole("button", { name: "Overview", exact: true }).click();
       await main.getByText(/Unresolved references ·/).click();
       await main.getByRole("button", { name: "API Explorer" }).click();
       await expect(main.getByRole("heading", { name: "API Explorer" })).toBeVisible();
@@ -116,6 +120,7 @@ if (process.env.LIVE_GITHUB === "1")
       await page.getByRole("button", { name: /Open repository ·/ }).click();
       await expect(page.getByTestId("snapshot")).toHaveText(hash);
       await expect(main.getByText("Restored local analysis")).toBeVisible();
+      await expect(main.getByTestId("graph-stats")).toBeVisible();
       await main.getByText("Reanalyze repository").click();
       await expect(main.getByText("Analysis complete · Saved locally")).toBeVisible({
         timeout: 45000,

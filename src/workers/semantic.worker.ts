@@ -1,3 +1,4 @@
+import { buildGraph } from "@/analysis/graph/build";
 import { engine, type Reply, type Start } from "@/analysis/semantic/model";
 self.onmessage = async ({ data }: MessageEvent<Start>) => {
   if (
@@ -20,7 +21,7 @@ self.onmessage = async ({ data }: MessageEvent<Start>) => {
   const start = performance.now();
   try {
     const { analyze } = await import("@/analysis/semantic/engine");
-    const result = analyze(data.input, data.mode, (stage, done = 0, total = 0) =>
+    const progress = (stage: string, done = 0, total = 0) =>
       send({
         ...job,
         type: "ANALYSIS_PROGRESS",
@@ -28,8 +29,9 @@ self.onmessage = async ({ data }: MessageEvent<Start>) => {
         done,
         total,
         elapsed: Math.round(performance.now() - start),
-      }),
-    );
+      });
+    const result = analyze(data.input, data.mode, progress);
+    result.graph = buildGraph(result, progress);
     send({ ...job, type: "ANALYSIS_COMPLETE", result });
   } catch (e) {
     send({

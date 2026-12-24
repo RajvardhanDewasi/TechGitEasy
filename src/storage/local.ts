@@ -1,3 +1,4 @@
+import { validGraph } from "@/analysis/graph/build";
 import { version as importVersion, type Project, type Meta } from "@/ingestion/analyze";
 export type Imported = {
   repo: string;
@@ -258,6 +259,8 @@ export function localWorkspace(partition: string) {
         const stop = () => tx.abort();
         signal.addEventListener("abort", stop, { once: true });
         try {
+          if (result.graph && !validGraph(result.graph, result))
+            throw new StorageIssue("Invalid dependency graph.");
           const { repo, snapshot, symbols, refs, ...rest } = result;
           const group = { scope, repo, snapshot },
             pk = [scope, repo, snapshot];

@@ -4,7 +4,7 @@
 
 B.Tech capstone · Rajvardhan Dewasi · [Original specification](TechGitEasy_Specification.md)
 
-> **Phase 5 · Browser semantic analysis.** Import public GitHub projects or local ZIPs, explore source and save snapshots without credentials. Optional accounts use [external setup](docs/ENVIRONMENT_SETUP.md). Open a small import for automatic local analysis or select Run analysis on a saved snapshot. Inspect symbols, calls and API evidence in Code Explorer and API Explorer. AI remains unavailable. No deployment has been made.
+> **Phase 6 · Local dependency graph.** Import public GitHub projects or local ZIPs, explore source and save snapshots without credentials. Optional accounts use [external setup](docs/ENVIRONMENT_SETUP.md). Open a small import for automatic local analysis or select Run analysis on a saved snapshot. Inspect symbols, calls and API evidence in Code Explorer and API Explorer. Use Dependency Explorer for relationship evidence, cycles and shortest paths. AI remains unavailable. No deployment has been made.
 
 ## Review the design system
 
@@ -69,7 +69,7 @@ See [installed versions](docs/DECISIONS.md), [directory guide](docs/ARCHITECTURE
 
 A developer can read a calculation in isolation and still miss a screen that relies on it through an API. Running every test during every edit may be slow. Choosing tests by filename alone can miss indirect callers.
 
-TechGitEasy will let a developer import a JS or TS project and ask **how it works**, **what an edit might affect** and **which tests to run first**. A local TypeScript worker identifies declarations and references. A directed graph will connect them to the source lines that justify each answer. Following incoming links finds consumers of a change, even through several layers.
+TechGitEasy will let a developer import a JS or TS project and ask **how it works**, **what an edit might affect** and **which tests to run first**. A local TypeScript worker identifies declarations and references. A directed graph connects them to the source lines that justify each answer. Following incoming links finds consumers of a change, even through several layers.
 
 In the [PaperTrade example](docs/REFERENCE_FIXTURE.md), `getSummary` calls `calculatePortfolioValue`. A controller calls the service and handles `GET /portfolio`. A matching fetch suggests that `PortfolioCard` may depend on the response. The application will show that last step as an inference. Each result is a reason to inspect code. Only testing can establish how the program behaved in a given run.
 
@@ -105,4 +105,4 @@ The target is ₹0 for personal, non-commercial use within free allowances. A vi
 | 14 | Optional extensions reviewed separately |
 | 15–17 | Evaluation, authorized deployment and academic defense |
 
-Start with [progress](docs/PROGRESS.md), the [roadmap](docs/ROADMAP.md) and [working instructions](AGENTS.md). See the [product requirements](docs/PRD.md) for acceptance criteria, [design system](docs/DESIGN_SYSTEM.md) for interaction patterns and [architecture](docs/ARCHITECTURE.md) for data flow. The [data model](docs/DATABASE.md), [contracts](docs/API.md) and [algorithms](docs/ALGORITHMS.md) distinguish current interfaces from future work. See [semantic analysis](docs/SEMANTIC_ANALYSIS.md), [measured results](docs/ANALYSIS_EVALUATION.md) and the [graph handoff](docs/GRAPH_ENGINE_HANDOFF.md). Phase 6 requires separate authorization.
+Start with [progress](docs/PROGRESS.md), the [roadmap](docs/ROADMAP.md) and [working instructions](AGENTS.md). See the [product requirements](docs/PRD.md) for acceptance criteria, [design system](docs/DESIGN_SYSTEM.md) for interaction patterns and [architecture](docs/ARCHITECTURE.md) for data flow. The [data model](docs/DATABASE.md), [contracts](docs/API.md) and [algorithms](docs/ALGORITHMS.md) distinguish current interfaces from future work. See [semantic analysis](docs/SEMANTIC_ANALYSIS.md), [measured results](docs/ANALYSIS_EVALUATION.md) and the [graph handoff](docs/GRAPH_ENGINE_HANDOFF.md). See [Phase 7 inputs](docs/GRAPH_VISUALIZATION_HANDOFF.md). Phase 7 requires separate authorization.

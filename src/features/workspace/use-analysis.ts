@@ -8,6 +8,7 @@ import {
   type Mode,
   type Start,
 } from "@/analysis/semantic/model";
+import { validGraph } from "@/analysis/graph/build";
 import { valid, createIndex } from "@/analysis/semantic";
 import type { Project } from "@/ingestion/analyze";
 import { device } from "./device";
@@ -81,7 +82,7 @@ export function useAnalysis(project: Project, saved: boolean, auto: boolean) {
           }
           worker?.terminate();
           try {
-            if (!valid(r.result, data)) {
+            if (!valid(r.result, data) || !validGraph(r.result.graph, r.result)) {
               finish("Invalid analysis. Retry analysis.");
               return;
             }
@@ -122,8 +123,13 @@ export function useAnalysis(project: Project, saved: boolean, auto: boolean) {
         const cached = await (await device(scope)).readSemantic(project.meta);
         if (disposed) return;
         if (cached && valid(cached, data)) {
+          if (!validGraph(cached.graph, cached)) cached.graph = undefined;
           publish(cached);
-          tell("Restored local analysis");
+          tell(
+            cached.graph
+              ? "Restored local analysis"
+              : "Reanalyze to build the dependency graph.",
+          );
           setBusy(false);
           return;
         }

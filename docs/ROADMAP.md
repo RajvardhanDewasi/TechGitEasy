@@ -130,7 +130,7 @@ Find scoped declarations and resolve supported source references.
 - [x] 5F · Exercise saved and memory paths, navigation and cancellation
 - [x] 5G · Review [supported cases](SEMANTIC_ANALYSIS.md) and [evaluation](ANALYSIS_EVALUATION.md)
 
-Stop at the [graph handoff](GRAPH_ENGINE_HANDOFF.md).
+Phase 6 consumes the [graph handoff](GRAPH_ENGINE_HANDOFF.md).
 
 ## Phase 6 · Dependency and knowledge graph
 
@@ -145,8 +145,10 @@ Turn references into traceable, queryable relationships.
 | Testing | Compare every labeled site in both snapshots. Cross-check generated small graphs with independent reachability and cycle checks. |
 | Acceptance | Imports and calls each match 12 in A and 11 in B. X/Y and left/right cycles, unresolved sites and evidence classes agree with the fixture. |
 
-- [ ] Verify reciprocal adjacency and paths
-- [ ] Record mismatches and their resolution
+- [x] Verify reciprocal adjacency and paths
+- [x] Record mismatches and their resolution
+
+Verified the labeled import and call sites in A and B, all 512 directed three-node graphs and a long chain. See [progress](PROGRESS.md) and [visualization inputs](GRAPH_VISUALIZATION_HANDOFF.md). Stop before Phase 7.
 
 ## Phase 7 · Interactive architecture visualization
 

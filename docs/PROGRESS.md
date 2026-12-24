@@ -1,6 +1,6 @@
 # Project progress
 
-**Current checkpoint · Phase 5A–5G implemented, 2026-12-24.** See [measurements](ANALYSIS_EVALUATION.md) and [Phase 6 inputs](GRAPH_ENGINE_HANDOFF.md). Phase 6 awaits authorization.
+**Current checkpoint · Phase 6 implemented, 2026-12-24.** See [Phase 7 inputs](GRAPH_VISUALIZATION_HANDOFF.md). Phase 7 awaits authorization.
 
 **Previous checkpoint · Phase 4.** See [ingestion](REPOSITORY_INGESTION.md) for manual verification and [analysis handoff](ANALYSIS_ENGINE_HANDOFF.md) for the next boundary. Live public reads and local ZIP imports verified. The configured database passed its read-only connectivity check. The new migration and authenticated writes were tested only in isolation. Phase 5 requires separate authorization.
 
@@ -14,7 +14,7 @@
 | 3 | Local storage, authentication and database | Local implementation complete · live checks pending |
 | 4 | Repository ingestion | Implemented · public GitHub and ZIP verified |
 | 5 | AST parsing and semantic analysis | Implemented · [local engine](SEMANTIC_ANALYSIS.md) |
-| 6 | Dependency and knowledge graph | Pending |
+| 6 | Dependency and knowledge graph | Implemented · local worker and list explorer |
 | 7 | Interactive architecture visualization | Pending |
 | 8 | Source code explorer | Pending |
 | 9 | Change impact analysis | Pending |
@@ -336,3 +336,24 @@ Phase 4 ends here. [Phase 5 input contract](ANALYSIS_ENGINE_HANDOFF.md) is ready
 **Verification.** Lint, typecheck, format:check, build, 70 tests in 19 files and the separate six-test semantic suite passed. Chrome development with auth disabled passed 31 tests. Production Chrome with LIVE_GITHUB passed 30 with the no-settings check skipped and covered in development. A subsequent targeted production run passed both semantic tests including the added memory-only case. Browser tests use a simulated authenticated session. Live OAuth and account writes remain unverified. No Neon change. The ZIP sentinel check found no outbound source request or console error. Browser test selectors were narrowed to distinguish duplicate UI text and the public test now returns to Overview before checking import statistics.
 
 **Boundary.** Review [limitations](SEMANTIC_ANALYSIS.md) before interpreting the measurements. Check [graph inputs](GRAPH_ENGINE_HANDOFF.md) for the next separately authorized phase. Suggested commit `feat: analyze imported JavaScript and TypeScript snapshots in a browser worker`.
+
+## Phase 6 · 24 December 2026
+
+Implemented src/analysis/graph/{build,network,service}.ts, src/workers/dependency.worker.ts and src/features/workspace/graph-explorer.tsx. Updated the semantic model, reference classifier, analysis worker and controller, Inspect and local storage. Added tests/unit/graph.test.ts and tests/e2e/graph.spec.ts and extended ingestion tests. Updated README, roadmap, architecture, algorithms and this log. See [Phase 7 handoff](GRAPH_VISUALIZATION_HANDOFF.md).
+
+| Source | Nodes | Relationships | IMPORTS | CALLS | Module / call cycle groups | Graph ms |
+|---|---:|---:|---:|---:|---:|---:|
+| Reference A | 53 | 80 | 12 | 12 | 1 / 1 | 6.20 |
+| Reference B | 52 | 77 | 11 | 11 | 1 / 1 | 1.09 |
+| p-limit a8a6fbec | 533 | 626 | 4 | 85 | 0 / 0 | 2.90 |
+| TriageDesk 38f6ca41 | 2,513 | 3,215 | 145 | 510 | 0 / 5 | 7.70 |
+
+Single runs on the [Phase 5 machine](ANALYSIS_EVALUATION.md). Graph construction includes cycle extraction and ranking, excludes compiler, transfer, UI and persistence. The fixture run used `npm run test -- tests/unit/graph.test.ts --reporter=verbose --silent=false`. Public projects used production Chrome with LIVE_GITHUB. Counts group repeated sites by endpoints, relation and layer. TriageDesk's 646 resolved invocations yielded 510 CALLS edges. Its partial semantic result left 2,243 unresolved graph sites including external calls and unmatched requests. Public graphs are smoke measurements without ground truth.
+
+All 46 labeled import and call triples matched including their lines. Both versions retained the missing module and two unresolved dispatch calls, the X/Y and left/right cycles and four then three portfolio importers. The demo route excerpt lacks an Express declaration. It produced no handler edge until an isolated fixture variant supplied the factory on the blank lines. That variant checks R4 registration, U4 request and M4 model evidence. Actual PaperTrade data is unchanged. Tested reachability and SCCs against independent transitive closure for all 512 directed graphs on three nodes, including loops, and a 20,000-edge chain. No imported code ran.
+
+Scope limits include source-only file nodes, snapshot-local inferred model names, named test callback candidates, no observed coverage and full rebuild on reanalysis. No new dependencies or server changes. Phase 7 visualization, impact and AI remain outside this phase.
+
+Verification passed lint, typecheck, format:check, 77 tests in 20 files, production build and 33 development Chrome tests. Production Chrome passed 32 with one missing-settings check skipped and covered in development. A PaperTrade keyboard test timed out on the concurrent run and passed on the full standalone rerun without code changes. The ZIP graph test verified a reverse two-hop path, cycle inspection, line 3 navigation and restoration after cancellation. The first assertion compared two different DOM whitespace representations. Both reads now use rendered text. Verified 352 local links and git diff whitespace checks.
+
+Suggested commit `feat: build and explore snapshot dependency graphs in browser workers`. Stop before Phase 7.

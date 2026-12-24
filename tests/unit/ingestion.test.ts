@@ -1,4 +1,5 @@
 import "fake-indexeddb/auto";
+import { buildGraph } from "@/analysis/graph/build";
 import { it, expect, vi, afterEach } from "vitest";
 import { archive, fixture } from "../archive";
 import { unzip } from "@/ingestion/zip";
@@ -13,7 +14,11 @@ it("publishes a complete scoped semantic cache or retains the previous result", 
   const db = localWorkspace("user:semantic");
   await db.saveImport(p, signal);
   const r = semantic(input(p.meta, p.files));
+  r.graph = buildGraph(r);
   await db.saveSemantic(r, signal);
+  await expect(
+    db.saveSemantic({ ...r, graph: { ...r.graph, snapshot: "wrong" } }, signal),
+  ).rejects.toThrow();
   await expect(db.readSemantic(p.meta)).resolves.toEqual(r);
   await expect(db.readSemantic({ ...p.meta, manifest: "other" })).resolves.toBeNull();
   await expect(localWorkspace("guest").readSemantic(p.meta)).resolves.toBeNull();
