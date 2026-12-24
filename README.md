@@ -4,7 +4,7 @@
 
 B.Tech capstone · Rajvardhan Dewasi · [Original specification](TechGitEasy_Specification.md)
 
-> **Phase 6 · Local dependency graph.** Import public GitHub projects or local ZIPs, explore source and save snapshots without credentials. Optional accounts use [external setup](docs/ENVIRONMENT_SETUP.md). Open a small import for automatic local analysis or select Run analysis on a saved snapshot. Inspect symbols, calls and API evidence in Code Explorer and API Explorer. Use Dependency Explorer for relationship evidence, cycles and shortest paths. AI remains unavailable. No deployment has been made.
+> **Phase 7 · Interactive architecture maps.** Import public GitHub projects or local ZIPs, explore source and save snapshots without credentials. Optional accounts use [external setup](docs/ENVIRONMENT_SETUP.md). Open a small import for automatic local analysis or select Run analysis on a saved snapshot. Inspect symbols, calls and API evidence in Code Explorer and API Explorer. Choose Architecture to explore the local graph, focus nodes, inspect evidence and export a view. Dependency Explorer provides detailed queries. AI remains unavailable. No deployment has been made.
 
 ## Review the design system
 
@@ -105,4 +105,4 @@ The target is ₹0 for personal, non-commercial use within free allowances. A vi
 | 14 | Optional extensions reviewed separately |
 | 15–17 | Evaluation, authorized deployment and academic defense |
 
-Start with [progress](docs/PROGRESS.md), the [roadmap](docs/ROADMAP.md) and [working instructions](AGENTS.md). See the [product requirements](docs/PRD.md) for acceptance criteria, [design system](docs/DESIGN_SYSTEM.md) for interaction patterns and [architecture](docs/ARCHITECTURE.md) for data flow. The [data model](docs/DATABASE.md), [contracts](docs/API.md) and [algorithms](docs/ALGORITHMS.md) distinguish current interfaces from future work. See [semantic analysis](docs/SEMANTIC_ANALYSIS.md), [measured results](docs/ANALYSIS_EVALUATION.md) and the [graph handoff](docs/GRAPH_ENGINE_HANDOFF.md). See [Phase 7 inputs](docs/GRAPH_VISUALIZATION_HANDOFF.md). Phase 7 requires separate authorization.
+Start with [progress](docs/PROGRESS.md), the [roadmap](docs/ROADMAP.md) and [working instructions](AGENTS.md). See the [product requirements](docs/PRD.md) for acceptance criteria, [design system](docs/DESIGN_SYSTEM.md) for interaction patterns and [architecture](docs/ARCHITECTURE.md) for data flow. The [data model](docs/DATABASE.md), [contracts](docs/API.md) and [algorithms](docs/ALGORITHMS.md) distinguish current interfaces from future work. See [semantic analysis](docs/SEMANTIC_ANALYSIS.md), [measured results](docs/ANALYSIS_EVALUATION.md) and the [graph handoff](docs/GRAPH_ENGINE_HANDOFF.md). See [Phase 7 inputs](docs/GRAPH_VISUALIZATION_HANDOFF.md). See the [code explorer handoff](docs/CODE_EXPLORER_HANDOFF.md). Phase 8 requires separate authorization.

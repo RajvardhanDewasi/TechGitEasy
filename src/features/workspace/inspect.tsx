@@ -15,6 +15,10 @@ import { cloud, cloudMessage } from "./cloud";
 import type { Project, Meta } from "@/ingestion/analyze";
 import type { Folder } from "@/ingestion/scan";
 import type { Start, Reply, Hit } from "@/ingestion/messages";
+const ImportedMap = dynamic(() => import("./imported-map"), {
+  ssr: false,
+  loading: () => <p role="status">Loading architecture…</p>,
+});
 const Editor = dynamic(() => import("./monaco"), { ssr: false });
 export function jobWorker() {
   return new Worker(new URL("../../workers/import.worker.ts", import.meta.url), {
@@ -313,16 +317,21 @@ export function Inspect({
   close,
   saved = true,
   auto = false,
+  mapLink,
 }: {
   project: Project;
   close: () => void;
   saved?: boolean;
   auto?: boolean;
+  mapLink?: { node: string; completed: number };
 }) {
   const { meta: m, files } = project;
   const [code, view] = useState(false),
     [api, showApi] = useState(false),
     [graph, showGraph] = useState(false),
+    [map, setMap] = useState(!!mapLink),
+    [loaded, mount] = useState(!!mapLink),
+    [dependency, seed] = useState(0),
     [initial, start] = useState<Span>(),
     [symbol, choose] = useState<Declaration>();
   const {
@@ -339,6 +348,7 @@ export function Inspect({
     choose(s);
     showApi(false);
     showGraph(false);
+    setMap(false);
     view(true);
   };
   return (
@@ -351,11 +361,12 @@ export function Inspect({
       </div>
       <div className="bar">
         <Button
-          variant={code || api || graph ? "outline" : "primary"}
+          variant={code || api || graph || map ? "outline" : "primary"}
           onClick={() => {
             view(false);
             showApi(false);
             showGraph(false);
+            setMap(false);
           }}
         >
           Overview
@@ -366,6 +377,7 @@ export function Inspect({
             view(true);
             showApi(false);
             showGraph(false);
+            setMap(false);
           }}
         >
           Code Explorer
@@ -377,6 +389,7 @@ export function Inspect({
               view(false);
               showApi(true);
               showGraph(false);
+              setMap(false);
             }}
           >
             API Explorer
@@ -384,9 +397,25 @@ export function Inspect({
         )}
         {r?.graph && (
           <Button
+            variant={map ? "primary" : "outline"}
+            onClick={() => {
+              view(false);
+              showApi(false);
+              showGraph(false);
+              mount(true);
+              setMap(true);
+            }}
+          >
+            Architecture
+          </Button>
+        )}
+        {r?.graph && (
+          <Button
             variant={graph ? "primary" : "outline"}
             onClick={() => {
               showGraph(true);
+              setMap(false);
+              seed(0);
               showApi(false);
               view(false);
             }}
@@ -414,8 +443,27 @@ export function Inspect({
               </>
             )}
       </div>
-      {graph && r?.graph ? (
-        <GraphExplorer key={r.completed} graph={r.graph} go={go} />
+      {loaded && r?.graph && index && (
+        <div hidden={!map} className="min-w-0">
+          <ImportedMap
+            key={r.completed}
+            saved={saved}
+            result={r}
+            graph={r.graph}
+            index={index}
+            active={map}
+            link={mapLink}
+            go={go}
+            dependencies={(i) => {
+              seed(i);
+              setMap(false);
+              showGraph(true);
+            }}
+          />
+        </div>
+      )}
+      {map && r?.graph ? null : graph && r?.graph ? (
+        <GraphExplorer initial={dependency} key={r.completed} graph={r.graph} go={go} />
       ) : api && r && index ? (
         <Routes r={r} index={index} go={go} />
       ) : code ? (

@@ -35,13 +35,44 @@ export function useCatalog() {
   const owner = user?.id;
   const [imports, setImports] = useState<Imported[]>([]),
     [external, setExternal] = useState<External[]>([]),
-    [opened, open] = useState<Project & { analyzeOnOpen?: boolean }>();
+    [opened, open] = useState<
+      Project & { analyzeOnOpen?: boolean; mapLink?: { node: string; completed: number } }
+    >();
   const [local, setLocal] = useState<LocalRepository[]>([]),
     [remote, setRemote] = useState<CloudRow[]>([]);
   const [localError, failLocal] = useState(""),
     [cloudError, failCloud] = useState("");
   const [version, bump] = useState(0);
   const ready = account.state !== "loading";
+  const [linkError, linkFail] = useState("");
+  useEffect(() => {
+    if (!ready) return;
+    let id = 0;
+    async function follow() {
+      const seq = ++id;
+      const match = /^#map=([a-f0-9-]{36})\.([nd]\d+)$/.exec(location.hash);
+      if (!match) return;
+      try {
+        const db = await device(scope),
+          ref = await db.mapLink(match[1]!);
+        if (!ref) throw Error();
+        const project = await db.openImport(ref.repo, ref.snapshot);
+        if (seq === id) {
+          linkFail("");
+          open({ ...project, mapLink: { node: match[2]!, completed: ref.completed } });
+        }
+      } catch {
+        if (seq === id)
+          linkFail("This map link is unavailable in the current browser profile or account.");
+      }
+    }
+    void follow();
+    window.addEventListener("hashchange", follow);
+    return () => {
+      id++;
+      window.removeEventListener("hashchange", follow);
+    };
+  }, [ready, scope]);
   useEffect(() => {
     let active = true;
     if (!ready) return;
@@ -133,7 +164,7 @@ export function useCatalog() {
     scope,
     owner,
     ready,
-    error: [localError, cloudError].filter(Boolean).join(" "),
+    error: [localError, cloudError, linkError].filter(Boolean).join(" "),
     refresh: () => bump((x) => x + 1),
   };
 }

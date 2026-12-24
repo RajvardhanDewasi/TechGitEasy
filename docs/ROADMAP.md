@@ -148,7 +148,7 @@ Turn references into traceable, queryable relationships.
 - [x] Verify reciprocal adjacency and paths
 - [x] Record mismatches and their resolution
 
-Verified the labeled import and call sites in A and B, all 512 directed three-node graphs and a long chain. See [progress](PROGRESS.md) and [visualization inputs](GRAPH_VISUALIZATION_HANDOFF.md). Stop before Phase 7.
+Verified the labeled import and call sites in A and B, all 512 directed three-node graphs and a long chain. See [progress](PROGRESS.md) and [visualization inputs](GRAPH_VISUALIZATION_HANDOFF.md). Phase 7 consumes these records.
 
 ## Phase 7 · Interactive architecture visualization
 
@@ -163,8 +163,10 @@ Help users find a relationship without loading the entire graph into the canvas.
 | Testing | Test keyboard equivalence, grouping above 300 nodes, filtering, late layouts, cycles and selected-path preservation. |
 | Acceptance | Expand and focus without losing the selected path. Initially render at most 300 nodes and preserve full query results. |
 
-- [ ] Check canvas and list parity
-- [ ] Verify layout cleanup and grouping
+- [x] Check canvas and list parity
+- [x] Verify layout cleanup and grouping
+
+See the [Phase 8 handoff](CODE_EXPLORER_HANDOFF.md). Stop before Phase 8.
 
 ## Phase 8 · Source code explorer
 

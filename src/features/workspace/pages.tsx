@@ -63,9 +63,17 @@ export function Dashboard() {
   if (catalog.opened)
     return (
       <Inspect
+        key={JSON.stringify([
+          catalog.opened.meta.repo,
+          catalog.opened.meta.snapshot,
+          catalog.opened.mapLink,
+        ])}
+        mapLink={catalog.opened.mapLink}
         auto={catalog.opened.analyzeOnOpen}
         project={catalog.opened}
         close={() => {
+          if (location.hash.startsWith("#map="))
+            history.replaceState(history.state, "", location.pathname);
           catalog.open(undefined);
           catalog.refresh();
         }}
@@ -191,9 +199,17 @@ export function Repositories() {
   if (catalog.opened)
     return (
       <Inspect
+        key={JSON.stringify([
+          catalog.opened.meta.repo,
+          catalog.opened.meta.snapshot,
+          catalog.opened.mapLink,
+        ])}
+        mapLink={catalog.opened.mapLink}
         auto={catalog.opened.analyzeOnOpen}
         project={catalog.opened}
         close={() => {
+          if (location.hash.startsWith("#map="))
+            history.replaceState(history.state, "", location.pathname);
           catalog.open(undefined);
           catalog.refresh();
         }}

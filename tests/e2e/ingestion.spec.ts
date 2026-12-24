@@ -74,6 +74,13 @@ if (process.env.LIVE_GITHUB === "1")
           .then((s) => s.slice(0, 500)),
       );
       console.log("GRAPH", repo, await main.getByTestId("graph-stats").innerText());
+      await main.getByRole("button", { name: "Architecture", exact: true }).click();
+      const canvas = main.getByTestId("import-canvas");
+      await expect(canvas.locator(".graph-card").first()).toBeVisible({ timeout: 25000 });
+      console.log("MAP", repo, await canvas.locator(".graph-card").count());
+      expect(await canvas.locator(".graph-card").count()).toBeLessThanOrEqual(300);
+      await main.getByRole("button", { name: "List view", exact: true }).click();
+      await expect(main.getByText("Visible relationships")).toBeVisible();
       await main.getByRole("button", { name: "Dependency Explorer" }).click();
       await expect(main.getByText(/reachable nodes ·/)).toBeVisible();
       await main.getByRole("button", { name: "Overview", exact: true }).click();

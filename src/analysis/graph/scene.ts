@@ -1,0 +1,228 @@
+import { network } from "./network";
+import type { Graph, Vertex } from "./build";
+import { topology, type Topology } from "./service";
+export const views = [
+  "Architecture",
+  "Directories",
+  "Files",
+  "Functions",
+  "API",
+  "Tests",
+  "All",
+] as const;
+export type View = (typeof views)[number];
+export type Options = {
+  view: View;
+  expanded: string[];
+  kind: string;
+  relation: string;
+  horizontal: boolean;
+  selected: string;
+  target: string;
+  depth: number;
+  direction: "in" | "out" | "both";
+  focus: boolean;
+  cycles: boolean;
+};
+export const defaults: Options = {
+  view: "Architecture",
+  expanded: [],
+  kind: "",
+  relation: "",
+  horizontal: false,
+  selected: "",
+  target: "",
+  depth: 1,
+  direction: "both",
+  focus: false,
+  cycles: false,
+};
+export type Point = { x: number; y: number };
+export type Source = Topology & {
+  nodes: { kind: Vertex["kind"]; file: string; dir: string }[];
+  cycles: Graph["cycles"];
+};
+export function source(g: Graph): Source {
+  return {
+    ...topology(g),
+    nodes: g.nodes.map((n) => ({
+      kind: n.kind,
+      file: n.at.file,
+      dir: n.at.path.split("/").slice(0, -1).join("/") || "(root)",
+    })),
+    cycles: g.cycles,
+  };
+}
+export type Item = {
+  id: string;
+  members: number[];
+  dir?: string;
+  distance?: number;
+  cycle: boolean;
+};
+export type Wire = {
+  from: string;
+  to: string;
+  ids: number[];
+  cycle: boolean;
+  path: boolean;
+  distance?: number;
+};
+export type Scene = {
+  items: Item[];
+  wires: Wire[];
+  total: number;
+  links: number;
+  path: number[] | null;
+  positions: Record<string, Point>;
+};
+export const vertex = (i: number) => "n" + i;
+export function project(data: Source, o: Options) {
+  const { nodes, edges } = data,
+    files = new Map<string, number>(),
+    dirs = new Map<string, string>();
+  const allowed = new Set<number>(),
+    members = new Map<string, Item>(),
+    mapping = new Map<number, string>();
+  const open = new Set(o.expanded);
+  const cyclic = new Map<number, number>();
+  [...data.cycles.modules, ...data.cycles.calls].forEach((group, k) =>
+    group.forEach((i) => cyclic.set(i, k)),
+  );
+  const isCycle = (i: number) => {
+    const e = edges[i]!;
+    return (
+      e.layer === "runtime" &&
+      (e.type === "CALLS" || e.type === "IMPORTS") &&
+      cyclic.has(e.from) &&
+      cyclic.get(e.from) === cyclic.get(e.to)
+    );
+  };
+  nodes.forEach((n, i) => {
+    if (n.kind === "File" || n.kind === "Test") {
+      files.set(n.file, i);
+      if (!dirs.has(n.dir)) dirs.set(n.dir, "d" + i);
+    }
+  });
+  const api = o.view === "API",
+    tests = o.view === "Tests";
+  nodes.forEach((n, i) => {
+    if (
+      (api && n.kind === "API") ||
+      (tests && files.has(n.file) && nodes[files.get(n.file)!]?.kind === "Test")
+    )
+      allowed.add(i);
+  });
+  if (api || tests) {
+    const seeds = new Set(allowed);
+    for (const e of edges)
+      if (seeds.has(e.from) || seeds.has(e.to)) {
+        allowed.add(e.from);
+        allowed.add(e.to);
+      }
+  }
+  const group = o.view === "Directories" || (o.view === "Architecture" && files.size > 20);
+  function include(i: number, id = vertex(i)) {
+    const n = nodes[i]!;
+    if (o.kind && o.kind !== n.kind) return;
+    if (o.cycles && !cyclic.has(i)) return;
+    if (!members.has(id))
+      members.set(id, {
+        id,
+        members: [],
+        dir: id.startsWith("d") ? n.dir : undefined,
+        cycle: false,
+      });
+    const m = members.get(id)!;
+    m.members.push(i);
+    m.cycle ||= cyclic.has(i);
+    mapping.set(i, id);
+  }
+  nodes.forEach((n, i) => {
+    const f = files.get(n.file)!,
+      file = i === f,
+      dir = dirs.get(n.dir)!;
+    if (
+      o.view === "All" ||
+      ((api || tests) && allowed.has(i)) ||
+      (o.view === "Functions" &&
+        ["Method", "Function", "Constructor", "Arrow", "Class", "Getter", "Setter"].includes(
+          n.kind,
+        ))
+    )
+      include(i);
+    if (["Architecture", "Directories", "Files"].includes(o.view)) {
+      if (file) include(i, group && !open.has(dir) && !o.cycles ? dir : vertex(i));
+      else if (
+        open.has(vertex(f)) ||
+        (o.view === "Architecture" && ["API", "Database"].includes(n.kind))
+      )
+        include(i);
+    }
+  });
+  const all = [...members.values()],
+    idx = new Map(all.map((m, i) => [m.id, i]));
+  const wires = new Map<string, Wire>();
+  edges.forEach((e, i) => {
+    if ((o.relation && o.relation !== e.type) || (o.cycles && !isCycle(i))) return;
+    const from = mapping.get(e.from),
+      to = mapping.get(e.to);
+    if (!from || !to || (from === to && e.from !== e.to)) return;
+    const key = [from, to, e.type, e.layer].join("-");
+    if (!wires.has(key)) wires.set(key, { from, to, ids: [], cycle: isCycle(i), path: false });
+    wires.get(key)!.ids.push(i);
+  });
+  const rows = [...wires.values()];
+  const g = network(
+    all.length,
+    rows.map((w) => ({ from: idx.get(w.from)!, to: idx.get(w.to)! })),
+  );
+  const start = idx.get(o.selected),
+    end = idx.get(o.target);
+  const path = start !== undefined && end !== undefined ? g.shortest(start, end) : null;
+  const priority = new Set<string>();
+  if (start !== undefined) {
+    priority.add(o.selected);
+    if (end !== undefined) priority.add(o.target);
+    for (const i of path ?? []) {
+      const w = rows[i]!;
+      w.path = true;
+      priority.add(w.to);
+    }
+    for (const d of ["in", "out"] as const)
+      if (o.direction === d || o.direction === "both") {
+        for (const r of g.walk(start, d, o.depth)) {
+          const item = all[r.node]!;
+          item.distance = Math.min(item.distance ?? Infinity, r.depth);
+          priority.add(item.id);
+          if (r.depth < o.depth)
+            for (const i of g.adjacent(r.node, d))
+              rows[i]!.distance = Math.min(rows[i]!.distance ?? Infinity, r.depth + 1);
+        }
+      }
+  }
+  const filtered = all.filter((m) => !o.focus || start === undefined || priority.has(m.id));
+  const visible =
+    filtered.length > 300
+      ? new Set([...priority, ...filtered.map((x) => x.id)].slice(0, 300))
+      : new Set(filtered.map((m) => m.id));
+  const items = filtered.filter((m) => visible.has(m.id));
+  const links = rows.filter((w) => visible.has(w.from) && visible.has(w.to));
+  const shown =
+    links.length > 600
+      ? links
+          .sort(
+            (a, b) =>
+              Number(b.path) - Number(a.path) ||
+              (a.distance ?? Infinity) - (b.distance ?? Infinity),
+          )
+          .slice(0, 600)
+      : links;
+  return {
+    items,
+    wires: shown,
+    total: filtered.length,
+    links: rows.length,
+    path: path?.map((i) => rows[i]!.ids[0]!) ?? null,
+  };
+}

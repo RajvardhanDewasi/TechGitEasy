@@ -1,9 +1,13 @@
 import { Graph, layout } from "@dagrejs/dagre";
-import type { Relation } from "@/analysis/sample/repository";
 
 // Keep disconnected islands out of the main rank. Partition in O(V+E), lay out each
 // independently, then pack bounding boxes in rows. Ordering is stable within a view.
-export function arrange(ids: string[], edges: Relation[], horizontal: boolean) {
+export function arrange(
+  ids: string[],
+  edges: { from: string; to: string }[],
+  horizontal: boolean,
+  labels = false,
+) {
   const adjacent = new Map(ids.map((id) => [id, [] as string[]]));
   const outgoing = new Map(ids.map((id) => [id, [] as string[]]));
   for (const e of edges) {
@@ -33,8 +37,8 @@ export function arrange(ids: string[], edges: Relation[], horizontal: boolean) {
     const g = new Graph()
       .setGraph({
         rankdir: horizontal ? "LR" : "TB",
-        ranksep: horizontal ? 115 : 56,
-        nodesep: 32,
+        ranksep: labels ? (horizontal ? 174 : 94) : horizontal ? 115 : 56,
+        nodesep: labels ? 48 : 32,
       })
       .setDefaultEdgeLabel(() => ({}));
     for (const id of part) g.setNode(id, { width: 236, height: 64 });
@@ -51,7 +55,7 @@ export function arrange(ids: string[], edges: Relation[], horizontal: boolean) {
       positions[key] = { x: x + p.x - 118, y: y + p.y - 32 };
       height = Math.max(height, p.y + 32);
     }
-    x += width + 32;
+    x += width + (labels ? 72 : 32);
   }
   return positions;
 }

@@ -1,6 +1,6 @@
 # Project progress
 
-**Current checkpoint · Phase 6 implemented, 2026-12-24.** See [Phase 7 inputs](GRAPH_VISUALIZATION_HANDOFF.md). Phase 7 awaits authorization.
+**Current checkpoint · Phase 7 implemented, 2026-12-24.** See [Phase 8 inputs](CODE_EXPLORER_HANDOFF.md). Phase 8 awaits authorization.
 
 **Previous checkpoint · Phase 4.** See [ingestion](REPOSITORY_INGESTION.md) for manual verification and [analysis handoff](ANALYSIS_ENGINE_HANDOFF.md) for the next boundary. Live public reads and local ZIP imports verified. The configured database passed its read-only connectivity check. The new migration and authenticated writes were tested only in isolation. Phase 5 requires separate authorization.
 
@@ -15,7 +15,7 @@
 | 4 | Repository ingestion | Implemented · public GitHub and ZIP verified |
 | 5 | AST parsing and semantic analysis | Implemented · [local engine](SEMANTIC_ANALYSIS.md) |
 | 6 | Dependency and knowledge graph | Implemented · local worker and list explorer |
-| 7 | Interactive architecture visualization | Pending |
+| 7 | Interactive architecture visualization | Implemented · imported maps and evidence list |
 | 8 | Source code explorer | Pending |
 | 9 | Change impact analysis | Pending |
 | 10 | AI-powered repository intelligence | Pending |
@@ -357,3 +357,13 @@ Scope limits include source-only file nodes, snapshot-local inferred model names
 Verification passed lint, typecheck, format:check, 77 tests in 20 files, production build and 33 development Chrome tests. Production Chrome passed 32 with one missing-settings check skipped and covered in development. A PaperTrade keyboard test timed out on the concurrent run and passed on the full standalone rerun without code changes. The ZIP graph test verified a reverse two-hop path, cycle inspection, line 3 navigation and restoration after cancellation. The first assertion compared two different DOM whitespace representations. Both reads now use rendered text. Verified 352 local links and git diff whitespace checks.
 
 Suggested commit `feat: build and explore snapshot dependency graphs in browser workers`. Stop before Phase 7.
+
+## Phase 7 · Interactive architecture maps
+
+Added `scene.ts` and `map.worker.ts` for filtered projections and cached Dagre layout. The imported map, flow, state, styles and art modules reuse workspace layout and React Flow. Updated Inspect, Dependency Explorer, catalog, pages and local storage for evidence navigation, saved links and snapshot preferences. PaperTrade remains separate. Updated the README, roadmap, algorithm, architecture, database, testing and handoff documents.
+
+Lint, typecheck, format check, production build and 79 tests in 21 files passed. All 34 development Chrome tests passed. Production Chrome passed including live p-limit and TriageDesk imports. Scene tests cover a 410-node graph, routing and label clearance. Ingestion tests cover stale writes and cleanup. The map browser test checks ZIP import, grouping, filters, paths, cycles, source line 3, saved state, local links, downloads, mobile navigation and a private-name network sentinel. Desktop and phone screenshot review led to vertical layout by default and recentering on resize. Leaving the map releases its worker and canvas while retaining navigation state.
+
+The canvas and exports show up to 300 nodes and 600 links. Dense links can cross. Use All for exact vertex paths across groups. Durable links require a saved analysis in the same browser profile and partition. Reanalysis invalidates them. No new dependencies or server changes.
+
+Suggested commit `feat: visualize imported snapshot graphs with interactive architecture maps`. Stop before [Phase 8](CODE_EXPLORER_HANDOFF.md).

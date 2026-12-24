@@ -20,6 +20,11 @@ it("publishes a complete scoped semantic cache or retains the previous result", 
     db.saveSemantic({ ...r, graph: { ...r.graph, snapshot: "wrong" } }, signal),
   ).rejects.toThrow();
   await expect(db.readSemantic(p.meta)).resolves.toEqual(r);
+  const token = await db.saveMap(r, { viewport: { x: 1, y: 2, zoom: 1 } });
+  expect((await db.readMap(p.meta))?.token).toBe(token);
+  expect(await localWorkspace("guest").mapLink(token)).toBeNull();
+  expect((await db.mapLink(token))?.snapshot).toBe(p.meta.snapshot);
+  await expect(db.saveMap({ ...r, completed: r.completed + 1 }, {})).rejects.toThrow();
   await expect(db.readSemantic({ ...p.meta, manifest: "other" })).resolves.toBeNull();
   await expect(localWorkspace("guest").readSemantic(p.meta)).resolves.toBeNull();
   await expect(
@@ -29,6 +34,7 @@ it("publishes a complete scoped semantic cache or retains the previous result", 
   await expect(db.readSemantic(p.meta)).resolves.toEqual(r);
   await db.clearLocalWorkspace("analysis");
   expect(await db.readSemantic(p.meta)).toBeNull();
+  expect(await db.mapLink(token)).toBeNull();
   expect((await db.openImport(p.meta.repo, p.meta.snapshot)).files).toHaveLength(1);
   await db.deleteLocalRepository(p.meta.repo);
 });

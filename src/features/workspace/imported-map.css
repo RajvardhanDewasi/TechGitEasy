@@ -1,0 +1,86 @@
+.import-map {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.import-map.map-full {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: var(--background);
+  overflow: auto;
+  padding: 20px;
+}
+.map-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(255px, 27%);
+  gap: 14px;
+  align-items: start;
+}
+.map-stage {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  min-width: 0;
+  background: var(--canvas);
+}
+.map-stage > .stack,
+.map-key {
+  padding: 12px;
+}
+.map-key {
+  font-size: 12px;
+  gap: 14px;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+}
+.map-stage .flow-wrap {
+  height: clamp(450px, 62vh, 800px);
+}
+.map-full .map-stage .flow-wrap {
+  height: max(420px, calc(100dvh - 270px));
+}
+.import-map .map-inspector {
+  min-width: 0;
+  max-height: clamp(500px, 68vh, 880px);
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+.map-inspector > * {
+  flex: none;
+}
+.import-map .pill {
+  max-width: 100%;
+}
+.import-map .row {
+  width: 100%;
+  word-break: normal;
+  padding: 8px 4px;
+  border-bottom: 1px solid var(--border);
+}
+.import-map .row:hover,
+.import-map .row[aria-pressed="true"] {
+  background: var(--hover);
+}
+.import-map .react-flow__edge {
+  cursor: pointer;
+}
+.import-map .react-flow__controls button {
+  background: var(--surface);
+  color: var(--foreground);
+}
+.import-map .react-flow__controls button svg {
+  fill: currentColor;
+}
+@media (max-width: 1000px) {
+  .map-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .import-map .map-inspector {
+    max-height: none;
+  }
+  .map-stage .flow-wrap {
+    height: 420px;
+  }
+}

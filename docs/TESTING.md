@@ -145,3 +145,7 @@ Before increasing limits, measure memory and cancellation under full-size fixtur
 ## Phase 5 verification
 
 Run `npm run test -- tests/unit/semantic.test.ts --reporter=verbose --silent=false` for [controlled evaluation](ANALYSIS_EVALUATION.md). The ingestion suite adds transaction rollback and cache isolation. Browser coverage in [semantic.spec.ts](../tests/e2e/semantic.spec.ts) and [ingestion.spec.ts](../tests/e2e/ingestion.spec.ts) exercises production and development workers, source navigation, persistence and cancellation. LIVE_GITHUB=1 opts into public read-only requests. Use Chrome and the production flag after building. No imported source is executed. See [manual checks](SEMANTIC_ANALYSIS.md).
+
+## Phase 7 architecture map
+
+Use `npm run test -- tests/unit/scene.test.ts` for projections, traversal, placement and display limits. Use `npm run test:e2e -- map.spec.ts` with `PLAYWRIGHT_CHANNEL=chrome` for a local ZIP, selection, source jumps, saved links, downloads and desktop and phone screenshots. Set `E2E_PRODUCTION=1` after building to exercise bundled workers. Include `ingestion.spec.ts` with `LIVE_GITHUB=1` for public repository checks. Inspect node readability, label clearance and selected-node visibility after resizing. Compare the underlying graph with the displayed subset before interpreting counts.

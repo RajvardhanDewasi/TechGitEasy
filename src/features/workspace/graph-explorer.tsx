@@ -30,7 +30,7 @@ export function GraphSummary({ graph: g, open }: { graph: Graph; open: () => voi
     </section>
   );
 }
-function List<T>({ items, render }: { items: T[]; render: (item: T) => ReactNode }) {
+export function List<T>({ items, render }: { items: T[]; render: (item: T) => ReactNode }) {
   const [limit, set] = useState(30);
   return (
     <div className="max-h-72 overflow-auto break-all">
@@ -45,8 +45,16 @@ function List<T>({ items, render }: { items: T[]; render: (item: T) => ReactNode
     </div>
   );
 }
-export function GraphExplorer({ graph: g, go }: { graph: Graph; go: Navigate }) {
-  const [q, set] = useState<Query>({ node: 0, direction: "out", depth: 1 });
+export function GraphExplorer({
+  graph: g,
+  go,
+  initial = 0,
+}: {
+  graph: Graph;
+  go: Navigate;
+  initial?: number;
+}) {
+  const [q, set] = useState<Query>({ node: initial, direction: "out", depth: 1 });
   const [term, search] = useState(""),
     [target, pick] = useState<number>(),
     [reply, receive] = useState<{ q: Query; answer: Answer }>(),

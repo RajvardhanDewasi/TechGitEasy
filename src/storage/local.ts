@@ -57,6 +57,7 @@ function connect() {
       group +
       ", [scope+repo+snapshot+target], [scope+repo+snapshot+file]",
   });
+  db.version(4).stores({ maps: "[scope+repo+snapshot], " + parent + ", &[scope+token]" });
   return db;
 }
 const id = z.string().regex(/^[\w-]{1,128}$/);
@@ -122,6 +123,7 @@ export type LocalRepository = z.infer<typeof row> & { snapshots: z.infer<typeof 
 type Revision = Snapshot["revision"];
 type Store = ReturnType<typeof connect>;
 const analysis = [
+  "maps",
   "semantic",
   "declarations",
   "usages",
@@ -252,6 +254,39 @@ export function localWorkspace(partition: string) {
       [],
     );
   return {
+    mapLink: (token: string) =>
+      run<{ repo: string; snapshot: string; completed: number } | null>(
+        "r",
+        async (db) => {
+          const item = await db
+            .table("maps")
+            .where("[scope+token]")
+            .equals([scope, z.uuid().parse(token)])
+            .first();
+          return item
+            ? { repo: item.repo, snapshot: item.snapshot, completed: item.completed }
+            : null;
+        },
+        null,
+      ),
+    readMap: ({ repo, snapshot }: Identity) =>
+      run<{ token: string; completed: number; state: unknown } | null>(
+        "r",
+        async (db) => (await db.table("maps").get([scope, repo, snapshot])) ?? null,
+        null,
+      ),
+    saveMap: ({ repo, snapshot, completed }: Result, state: unknown) =>
+      run("rw", async (db) => {
+        const pk = [scope, repo, snapshot];
+        const source = await db.table("versions").get(pk);
+        if (!source || source.graphTime !== completed)
+          throw new StorageIssue("Reopen the latest analysis before saving the map.");
+        const table = db.table("maps"),
+          old = await table.get(pk);
+        const token = old?.completed === completed ? old.token : crypto.randomUUID();
+        await table.put({ scope, repo, snapshot, completed, state, token });
+        return token as string;
+      }),
     saveSemantic: (result: Result, signal: AbortSignal) =>
       run("rw", async (db) => {
         signal.throwIfAborted();
@@ -291,6 +326,7 @@ export function localWorkspace(partition: string) {
                 order: i + j,
               })),
             );
+          await db.table("versions").update(pk, { graphTime: result.completed });
           await db.table("semantic").put({
             ...group,
             version: engine,
@@ -456,7 +492,10 @@ export function localWorkspace(partition: string) {
               ? ["reports"]
               : db.tables.map((t) => t.name);
         for (const name of stores) await scoped(db, name).delete();
-        if (target === "analysis") await scoped(db, "snapshots").modify({ cached: false });
+        if (target === "analysis") {
+          await scoped(db, "snapshots").modify({ cached: false });
+          await scoped(db, "versions").modify({ graphTime: undefined });
+        }
       }),
     async getStorageUsage() {
       const empty = {

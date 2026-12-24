@@ -1,6 +1,6 @@
 # Phase 7 input contract
 
-Phase 6 supplies an evidence list and query engine for imports. Visualization remains pending.
+Phase 6 supplies an evidence list and query engine for imports. Phase 7 now consumes this contract. See [source navigation](CODE_EXPLORER_HANDOFF.md).
 
 1. Obtain `result.graph` from [useAnalysis](../src/features/workspace/use-analysis.ts) after the scoped snapshot is loaded. A missing or outdated graph needs **Reanalyze repository**. Respect partial and syntax-only status. Keep PaperTrade and cloud-only entries separate.
 2. [Graph, Vertex, Edge, Evidence, Relation and Layer](../src/analysis/graph/build.ts) are serialized data. Identity includes scope outside the graph and repo, snapshot, manifest, mode, semantic engine, graph version and completion time inside it. Never combine snapshots. Vertex key is the semantic declaration ID or a prefixed file, API or model key. Numeric node and edge IDs are array positions valid only in this graph.
