@@ -59,6 +59,7 @@ function connect() {
   });
   db.version(4).stores({ maps: "[scope+repo+snapshot], " + parent + ", &[scope+token]" });
   db.version(5).stores({ editors: "[scope+repo+snapshot], " + parent + ", &[scope+token]" });
+  db.version(6).stores({ impacts: "[scope+repo+key], " + parent + ", [scope+repo+snapshot]" });
   return db;
 }
 const id = z.string().regex(/^[\w-]{1,128}$/);
@@ -124,6 +125,7 @@ export type LocalRepository = z.infer<typeof row> & { snapshots: z.infer<typeof 
 type Revision = Snapshot["revision"];
 type Store = ReturnType<typeof connect>;
 const analysis = [
+  "impacts",
   "maps",
   "semantic",
   "declarations",
@@ -255,6 +257,49 @@ export function localWorkspace(partition: string) {
       [],
     );
   return {
+    readImpact: (repo: string, key: string) =>
+      run<unknown>(
+        "r",
+        async (db) => (await db.table("impacts").get([scope, repo, key]))?.data ?? null,
+        null,
+      ),
+    saveImpact: (
+      head: Result,
+      base: Result | undefined,
+      key: string,
+      data: unknown,
+      signal: AbortSignal,
+    ) =>
+      run("rw", async (db) => {
+        const { repo, snapshot } = head;
+        signal.throwIfAborted();
+        const tx = Dexie.currentTransaction!,
+          stop = () => tx.abort();
+        signal.addEventListener("abort", stop, { once: true });
+        try {
+          for (const side of [head, base]) {
+            if (!side) continue;
+            const version = await db.table("versions").get([scope, repo, side.snapshot]);
+            if (
+              side.repo !== repo ||
+              version?.graphTime !== side.completed ||
+              version.meta.manifest !== side.manifest
+            )
+              throw new StorageIssue("Reopen the latest analysis.");
+          }
+          const table = db.table("impacts");
+          const rows = await table
+            .where("[scope+repo+snapshot]")
+            .equals([scope, repo, snapshot])
+            .primaryKeys();
+          if (rows.length >= 16 && !(await table.get([scope, repo, key])))
+            await table.delete(rows[0]!);
+          await table.put({ scope, repo, snapshot, base: base?.snapshot, key, data });
+          signal.throwIfAborted();
+        } finally {
+          signal.removeEventListener("abort", stop);
+        }
+      }),
     editorLink: (token: string) =>
       run<{ repo: string; snapshot: string } | null>(
         "r",
@@ -360,6 +405,12 @@ export function localWorkspace(partition: string) {
                 order: i + j,
               })),
             );
+          await db
+            .table("impacts")
+            .where("[scope+repo]")
+            .equals([scope, repo])
+            .filter((row) => row.snapshot === snapshot || row.base === snapshot)
+            .delete();
           await db.table("versions").update(pk, { graphTime: result.completed });
           await db.table("semantic").put({
             ...group,

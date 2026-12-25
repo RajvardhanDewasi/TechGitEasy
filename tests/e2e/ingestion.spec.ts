@@ -74,6 +74,10 @@ if (process.env.LIVE_GITHUB === "1")
           .innerText()
           .then((s) => s.slice(0, 500)),
       );
+      await main.getByRole("button", { name: "Impact Analyzer", exact: true }).click();
+      await main.getByRole("button", { name: "Trace impact", exact: true }).click();
+      await expect(main.getByText("Impact analysis complete.")).toBeVisible({ timeout: 30000 });
+      await main.getByRole("button", { name: "Overview", exact: true }).click();
       console.log("GRAPH", repo, await main.getByTestId("graph-stats").innerText());
       await main.getByRole("button", { name: "Architecture", exact: true }).click();
       const canvas = main.getByTestId("import-canvas");

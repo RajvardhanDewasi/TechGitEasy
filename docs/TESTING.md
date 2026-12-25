@@ -153,3 +153,7 @@ Use `npm run test -- tests/unit/scene.test.ts` for projections, traversal, place
 ## Phase 8 · Imported source
 
 Run npm run test -- tests/unit/source.test.ts tests/unit/ingestion.test.ts for alias resolution, duplicate names, bounded search and editor partition checks. Run npm run test:e2e -- source.spec.ts semantic.spec.ts ingestion.spec.ts map.spec.ts with Chrome for ZIP, keyboard, map and local link navigation. The public fixture flag from Phase 7 enables p-limit and TriageDesk. Review desktop and phone captures. Search returns the first non-empty match per matching line up to 100 lines. The query limit is 120 UTF-16 units and worker timeout is 1.8 seconds.
+
+## Phase 9 · Change impact
+
+Run npm run test -- tests/unit/impact.test.ts tests/unit/ingestion.test.ts --reporter=verbose and compare with [manual results](ANALYSIS_EVALUATION.md). Run npm run test:e2e -- impact.spec.ts ingestion.spec.ts with Chrome. Set LIVE_GITHUB=1 for the public smoke cases and E2E_PRODUCTION=1 after a successful production build. The two-ZIP case checks a deletion marker in Monaco, cancellation, cache reuse, filtered paths, graph entry, base line 2, JSON and Markdown downloads, print-frame evidence, mobile width and an outbound sentinel. The test checks printable content. The operating system PDF save dialog is manual.

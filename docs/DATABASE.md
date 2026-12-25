@@ -78,3 +78,7 @@ The additive maps store uses [scope, repo, snapshot] with an additional unique [
 ## IndexedDB v5 · editor sessions
 
 The additive editors table uses [scope, repo, snapshot] and unique [scope, token]. Saved imports store ordered paths, pinned tabs, the active file and one-based cursor and pixel scroll coordinates. Writes check the manifest and debounce for 250 ms. A local #code fragment carries the opaque token, ordinal in sorted paths, line and column. It requires the same partition, browser and stored revision. Deleting the import or local workspace removes it. Clearing only analysis retains source positions. History, searches and selections are transient. Unsaved projects never write editor state. No server schema changes.
+
+## IndexedDB v6 · impact cache
+
+The additive impacts store is keyed by [scope, repo, key]. The versioned key includes both snapshot and manifest IDs, completion stamps, semantic and graph versions, analysis modes, depth and component or comparison selection. Display filters do not alter traversal. Up to 16 entries per head are retained. Reads check result shape and path continuity. Writes validate both stored manifest and graph stamps inside one transaction. Replacing either analysis deletes related reports. Analysis cleanup, repository removal and partition erasure include this cache. Memory-only projects skip these reads and writes. No server schema changes.

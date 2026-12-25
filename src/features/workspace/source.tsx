@@ -46,6 +46,7 @@ type Props = {
   active: boolean;
   r?: Result;
   index?: Index;
+  impact?: (node: number) => void;
   architecture: (node: string) => void;
   initial?: Span;
   symbol?: Declaration;
@@ -126,6 +127,7 @@ function Session({
   r,
   index,
   architecture,
+  impact,
   initial,
   symbol,
   state,
@@ -461,6 +463,7 @@ function Session({
         Path
         <CopyButton value={path} label="Copy path" />
       </span>
+      {impact && id !== undefined && <button onClick={() => impact(id)}>Analyze impact</button>}
       {fileId !== undefined && (
         <button onClick={() => architecture("n" + fileId)}>File in graph</button>
       )}

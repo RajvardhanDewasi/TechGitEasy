@@ -29,6 +29,7 @@ type Props = {
   active: boolean;
   link?: { node: string; completed: number };
   go: Navigate;
+  impact?: (i: number) => void;
   dependencies: (i: number) => void;
 };
 export default function ImportedMap(p: Props) {
@@ -75,6 +76,7 @@ function Workspace({
   saved,
   scope,
   dependencies,
+  impact,
   loaded,
   link,
 }: Props & { scope: string; loaded: { state: State; message: string } }) {
@@ -588,6 +590,14 @@ function Workspace({
                       >
                         Show dependencies
                       </button>
+                      {impact && (
+                        <button
+                          className="pill"
+                          onClick={() => leave(() => impact(selected.members[0]!))}
+                        >
+                          Analyze impact
+                        </button>
+                      )}
                       {["File", "Test"].includes(node.kind) &&
                         ["Files", "Architecture", "Directories"].includes(o.view) && (
                           <button className="pill" onClick={() => expand(selected.id)}>

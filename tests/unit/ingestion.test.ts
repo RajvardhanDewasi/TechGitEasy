@@ -26,6 +26,13 @@ it("publishes a complete scoped semantic cache or retains the previous result", 
   expect(await localWorkspace("guest").editorLink(editor)).toBeNull();
   expect((await db.editorLink(editor))?.snapshot).toBe(p.meta.snapshot);
   await expect(db.saveEditor({ ...p.meta, manifest: "stale" }, {})).rejects.toThrow();
+  await db.saveImpact(r, undefined, "file-depth-2", { ok: true }, signal);
+  expect(await db.readImpact(r.repo, "file-depth-2")).toEqual({ ok: true });
+  expect(await db.readImpact(r.repo, "file-depth-3")).toBeNull();
+  expect(await localWorkspace("guest").readImpact(r.repo, "file-depth-2")).toBeNull();
+  await expect(db.saveImpact(r, undefined, "bad", {}, AbortSignal.abort())).rejects.toThrow();
+  await db.saveSemantic(r, signal);
+  expect(await db.readImpact(r.repo, "file-depth-2")).toBeNull();
   const token = await db.saveMap(r, { viewport: { x: 1, y: 2, zoom: 1 } });
   expect((await db.readMap(p.meta))?.token).toBe(token);
   expect(await localWorkspace("guest").mapLink(token)).toBeNull();

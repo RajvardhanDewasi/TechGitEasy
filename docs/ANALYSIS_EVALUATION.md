@@ -48,3 +48,27 @@ npm run test:e2e -- --output=test-results/prod-semantic --reporter=list
 The test resolves the current default branch each run. Check its printed hash before comparing. These timings exclude downloading, startup, storage and UI. Both reported zero routes under the implemented rules. TriageDesk reported partial semantic coverage even though all supported files parsed. An unresolved module can coexist with clean syntax. Neither repository was executed or manually labeled. No conclusion about their actual endpoint counts follows.
 
 In the production ZIP test Chrome reported renderer heap used of 11,141,644 bytes after first analysis and 17,309,224 after navigation, refresh, rerun and cancellation. The test observed zero active dedicated workers after completion and cancel. The cancel click through observing worker cleanup took 142 ms including Playwright overhead. These snapshots span different page lifetimes and exclude worker peak memory. They cannot establish a leak rate, peak usage or upper safe input size. See [limits and unsupported cases](SEMANTIC_ANALYSIS.md).
+
+## Phase 9 · Hand-labeled impact paths
+
+Run npm run test -- tests/unit/impact.test.ts --reporter=verbose. The [evaluation](../tests/unit/impact.test.ts) uses the fixed [manual labels](REFERENCE_FIXTURE.md), independent of the demo impact calculator. Phase 5 reads inert A and B source strings and Phase 6 builds fresh graphs. Each positive is a dependent name, exact reverse hop count and runtime or inferred layer for a specific seed and revision. File and type passes are excluded from semantic scoring. These labels are unique within each case. There is no defined true-negative population. No accuracy estimate for arbitrary repositories is justified.
+
+| Seven queries, depth 12 | TP | FP | FN | Precision | Recall | F1 | Median trace ms |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Original ambient app | 20 | 0 | 10 | 1.000 | 0.667 | 0.800 | 0.306 |
+| Explicit Express factory | 30 | 0 | 0 | 1.000 | 1.000 | 1.000 | 0.154 |
+
+The second run uses the [Phase 6 control](../tests/unit/graph.test.ts) that replaces two blank lines with an Express import and factory without moving R4. The original has no verifiable Express origin. It lacks HANDLED_BY and the corresponding inferred REQUESTS path. The engine does not infer an API from a variable named app. Both runs used the same labels. Precision = TP/(TP+FP), recall = TP/(TP+FN), F1 = 2TP/(2TP+FP+FN).
+
+| Query | Both runs found | Expected additional paths found only with explicit Express |
+|---|---|---|
+| A and B calculatePortfolioValue, two queries | getSummary and checkValue 1, portfolioController and checkSummary 2 | GET /portfolio 3, PortfolioCard 4 inferred |
+| A legacyFee | getSummary and checkFee 1, portfolioController and checkSummary 2 | GET /portfolio 3, PortfolioCard 4 inferred |
+| B roundCents | calculatePortfolioValue 1, getSummary and checkValue 2, portfolioController and checkSummary 3 | GET /portfolio 4, PortfolioCard 5 inferred |
+| A getSummary | portfolioController and checkSummary 1 | GET /portfolio 2, PortfolioCard 3 inferred |
+| A left | right 1 | None |
+| A checkFee | None | None |
+
+One local Node 24.14.1 / Vitest 5.1.2 run on Intel Core 5 210H, Windows, 2026-12-24. One performance.now interval per query on already built graphs, including all passes. In table order the original took 1.683, 0.309, 0.306, 0.190, 0.155, 0.201, 0.326 ms. The explicit variant took 0.225, 0.302, 0.247, 0.154, 0.113, 0.140, 0.135 ms. No worker transport, parsing, rendering or database time. Order and warmup can affect this small sample.
+
+The A calculation's separate file pass finds seven modules, including unrelated label and fee tests. Neither is a semantic caller. Comparison detects changes to P and S, deletion of O, implementation edits to calculation and summary, removal of legacyFee and checkFee, and addition of roundCents. S8 remains in the base path. Additional cases test duplicate and renamed declarations, ambiguous file moves, type-only imports, a shorter inferred alternative, comments, signatures and syntax-sensitive returns. These cases and public import smoke tests are outside the precision denominator.

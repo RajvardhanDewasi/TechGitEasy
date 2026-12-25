@@ -199,8 +199,10 @@ Deliver the core engineering MVP with versioned potential-impact paths.
 | Testing | Verify fixture distances, deleted fee, added rounding, comments, module edits, ambiguous matches, competing paths and caps. |
 | Acceptance | Both versions support correct added, deleted and modified findings. Unrelated siblings stay outside semantic results. No guaranteed-failure claims. |
 
-- [ ] Demonstrate selection and comparison
-- [ ] Archive expected versus actual paths
+- [x] Demonstrate selection and comparison
+- [x] Archive expected versus actual paths
+
+See [impact evaluation](ANALYSIS_EVALUATION.md) and the [next handoff](AI_ASSISTANT_HANDOFF.md). Stop before Phase 10.
 
 ## Phase 10 · AI-powered repository intelligence
 

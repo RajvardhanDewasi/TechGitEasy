@@ -15,6 +15,7 @@ const ImportedMap = dynamic(() => import("./imported-map"), {
   ssr: false,
   loading: () => <p role="status">Loading architecture…</p>,
 });
+const Review = dynamic(() => import("./review"), { ssr: false });
 const Explorer = dynamic(() => import("./source"), { ssr: false });
 export function jobWorker() {
   return new Worker(new URL("../../workers/import.worker.ts", import.meta.url), {
@@ -101,7 +102,28 @@ export function Inspect({
     status,
     available,
   } = useAnalysis(project, saved, auto);
+  const [impact, showImpact] = useState(false),
+    [entry, setEntry] = useState<{ id: number; node?: number }>(),
+    [tracing, lock] = useState(false);
+  function review(node?: number) {
+    view(false);
+    showApi(false);
+    showGraph(false);
+    setMap(false);
+    showImpact(true);
+    setEntry((old) => (node === undefined && old ? old : { id: (old?.id ?? 0) + 1, node }));
+  }
+  function architecture(i: number) {
+    if (!r) return;
+    showImpact(false);
+    view(false);
+    point({ node: "n" + i, completed: r.completed });
+    jump((id) => id + 1);
+    mount(true);
+    setMap(true);
+  }
   const go: Navigate = (at, s) => {
+    showImpact(false);
     start({ ...at });
     choose(s);
     showApi(false);
@@ -120,8 +142,9 @@ export function Inspect({
       </div>
       <div className="bar">
         <Button
-          variant={code || api || graph || map ? "outline" : "primary"}
+          variant={impact || code || api || graph || map ? "outline" : "primary"}
           onClick={() => {
+            showImpact(false);
             view(false);
             showApi(false);
             showGraph(false);
@@ -133,6 +156,7 @@ export function Inspect({
         <Button
           variant={code ? "primary" : "outline"}
           onClick={() => {
+            showImpact(false);
             visit(true);
             view(true);
             showApi(false);
@@ -146,6 +170,7 @@ export function Inspect({
           <Button
             variant={api ? "primary" : "outline"}
             onClick={() => {
+              showImpact(false);
               view(false);
               showApi(true);
               showGraph(false);
@@ -159,6 +184,7 @@ export function Inspect({
           <Button
             variant={map ? "primary" : "outline"}
             onClick={() => {
+              showImpact(false);
               view(false);
               showApi(false);
               showGraph(false);
@@ -173,6 +199,7 @@ export function Inspect({
           <Button
             variant={graph ? "primary" : "outline"}
             onClick={() => {
+              showImpact(false);
               showGraph(true);
               setMap(false);
               seed(0);
@@ -181,6 +208,11 @@ export function Inspect({
             }}
           >
             Dependency Explorer
+          </Button>
+        )}
+        {r?.graph && (
+          <Button variant={impact ? "primary" : "outline"} onClick={() => review()}>
+            Impact Analyzer
           </Button>
         )}
       </div>
@@ -192,7 +224,8 @@ export function Inspect({
                 Cancel analysis
               </Button>
             )
-          : available && (
+          : available &&
+            !tracing && (
               <>
                 <Button onClick={() => run("semantic")}>
                   {r ? "Reanalyze repository" : "Run analysis"}
@@ -213,6 +246,7 @@ export function Inspect({
             index={index}
             active={map}
             link={destination}
+            impact={review}
             go={go}
             dependencies={(i) => {
               seed(i);
@@ -232,18 +266,25 @@ export function Inspect({
           symbol={symbol}
           sourceLink={sourceLink}
           active={code && !map && !graph && !api}
-          architecture={(node) => {
-            if (r) {
-              point({ node, completed: r.completed });
-              jump((id) => id + 1);
-              view(false);
-              mount(true);
-              setMap(true);
-            }
-          }}
+          architecture={(node) => architecture(Number(node.slice(1)))}
+          impact={review}
         />
       )}
-      {map && r?.graph ? null : graph && r?.graph ? (
+      {entry && r?.graph && (
+        <Review
+          key={r.completed + "-" + entry.id}
+          project={project}
+          r={r}
+          initial={entry.node}
+          saved={saved}
+          active={impact}
+          busy={busy}
+          lock={lock}
+          go={go}
+          map={architecture}
+        />
+      )}
+      {impact && r?.graph ? null : map && r?.graph ? null : graph && r?.graph ? (
         <GraphExplorer initial={dependency} key={r.completed} graph={r.graph} go={go} />
       ) : api && r && index ? (
         <Routes r={r} index={index} go={go} />
@@ -357,7 +398,7 @@ export function Inspect({
             <p>
               Available · File tree and search, language statistics and technology evidence.
             </p>
-            <p>Impact, AI, coverage and quality require future analysis.</p>
+            <p>AI, coverage and quality require future analysis.</p>
           </section>
           <Sync meta={m} />
         </>

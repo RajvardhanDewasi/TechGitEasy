@@ -1,6 +1,6 @@
 # Project progress
 
-**Current checkpoint · Phase 8 implemented, 2026-12-24.** See [Phase 9 inputs](IMPACT_ANALYSIS_HANDOFF.md). Phase 9 awaits authorization.
+**Current checkpoint · Phase 9 implemented, 2026-12-24.** See [Phase 10 inputs](AI_ASSISTANT_HANDOFF.md). Phase 10 awaits authorization.
 
 **Previous checkpoint · Phase 4.** See [ingestion](REPOSITORY_INGESTION.md) for manual verification and [analysis handoff](ANALYSIS_ENGINE_HANDOFF.md) for the next boundary. Live public reads and local ZIP imports verified. The configured database passed its read-only connectivity check. The new migration and authenticated writes were tested only in isolation. Phase 5 requires separate authorization.
 
@@ -17,7 +17,7 @@
 | 6 | Dependency and knowledge graph | Implemented · local worker and list explorer |
 | 7 | Interactive architecture visualization | Implemented · imported maps and evidence list |
 | 8 | Source code explorer | Implemented · local navigation and worker search |
-| 9 | Change impact analysis | Pending |
+| 9 | Change impact analysis | Implemented · local evidence and snapshot comparison |
 | 10 | AI-powered repository intelligence | Pending |
 | 11 | Code quality and technical debt | Pending |
 | 12 | Intelligent test recommendations | Pending |
@@ -377,3 +377,15 @@ Passed lint, typecheck, formatting, 81 tests in 22 files, production build and 3
 Limits include first match per line, 100 lines, 120 query units and 1.8 seconds per worker. Accepted strings already reside in the bounded project. Only the active file gets an editor model. Links need the saved local partition. Navigation depends on available semantic records and TriageDesk analysis remains partial. No claims of observed test coverage.
 
 Suggested commit `feat: add snapshot-aware source exploration and semantic navigation`. Stop before Phase 9.
+
+## Phase 9 · Change impact analysis
+
+Added src/analysis/impact for structural comparison, reverse traversal, typed jobs and report serialization. Integrated Review, impact results, map and diff components with Inspect, ImportedMap and Source. Added local impact, export and Monaco workers. IndexedDB v6 caches completed traces by analysis and settings. Updated README, architecture, algorithms, database, evaluation, testing, roadmap and the next phase handoff. No new dependencies, server changes, AI calls or sample data changes.
+
+The [evaluation](ANALYSIS_EVALUATION.md) records 20 true positives, zero false positives and ten missed API and UI paths on the original ambient fixture. The existing explicit Express variant recovered all 30 labels. Review priority uses transparent rules. File imports remain weak evidence. Test files are candidates only. Comparison needs two saved and analyzed revisions of one repository. Exact unique hashes support file moves and unique structural matches support declaration renames. Ambiguous changes require review.
+
+Added impact unit and browser tests and extended ingestion checks. Lint, typecheck, formatting, 87 tests in 23 files, the production build and all 38 development Chrome tests passed. Verified public p-limit and TriageDesk imports, saved two-ZIP comparison, cancellation, cache hits and invalidation, source jumps, deletion highlighting, export contents and mobile width. The initial diff exposed a missing worker and a disposal race. Bundled the worker locally and deferred cleanup while comparison is running. The print check verifies the report frame. Saving a PDF through the system dialog was not automated.
+
+The production Chrome suite also passed with no failed tests in the saved Playwright result. The final console count was unavailable after resuming. Verified 410 local documentation links and Git whitespace checks.
+
+Suggested commit `feat: trace change impact across imported repository snapshots`. Stop before Phase 10.

@@ -147,39 +147,35 @@ Degree ranking takes O(V + E + V log V) time and O(V + E) space. Optional PageRa
 
 ## 3. Comparison and impact
 
-### Match revisions
+### Phase 9 revision matching
 
-**Input** is base and head files, spans, declarations and file hashes. **Output** is unchanged, comment-only, modified signature/body, added, deleted, ambiguous and module edits.
+[Compare](../src/analysis/impact/compare.ts) checks distinct revisions of one imported repository. Match paths first and skip identical hashes. Accept a moved file only for a unique unmatched hash on both sides. Multiple candidates remain ambiguous. A move with edits may appear as deletion plus addition.
 
-```text
-skip files with matching hashes under matching analysis settings
-for each changed file pair
-    align lines and map edited ranges on both sides to enclosing declarations
-    compare path, qualified scope, kind and unique signatures first
-    use normalized syntax fingerprint as additional rename evidence
-    if ambiguous, preserve candidates for review
-    classify differences from token and signature changes
-retain unmatched base and head declarations and edits outside symbols
-```
+For changed JS and TS files, parse locally and index AST nodes by the exact half-open Phase 5 declaration ranges. Compare serialized syntax kinds, tree boundaries and leaf tokens. This preserves literals and line-sensitive parsing. Compare the declaration header before the body, including export flags and modifiers. Match unique qualified name and kind within a file pair. Infer a possible rename only when the name-masked tree is unique in the same qualified scope on both sides. These are structural matches and cannot prove intent. Overloads and collisions require review. Parameter edits belong to their enclosing signature. Nested edits can also change an enclosing declaration.
 
-Use a bounded line longest common subsequence table for small pairs with m and n lines. Equal lines extend the diagonal by one, otherwise take the maximum of left and above. Backtrack to recover edits. O(mn) time and space per pair plus O(N) token processing and expected linear key indexing. Cap cells and fall back to hash and declaration comparison, marking coarse ranges. Use syntax-aware comparison, preserving literals and line-sensitive constructs. Comments such as compiler directives warrant review. Test helper replacement, rename collisions, nested changes, comment-only edits, empty files and a large divergent pair.
+Identical shapes with changed raw text are trivia. Whitespace-normalized equality is labeled formatting. Other trivia is comment-only. Compiler directive markers force module review. Module comparisons retain tokens outside declarations. Unsupported files remain file changes. Monaco performs a separate side-by-side visual diff with a 1.8 second computation budget. Structural findings do not depend on line alignment. Work scales with source size plus the summed sizes of declaration subtrees and their fingerprints. Deep nesting repeats subtree work. Existing import limits apply.
 
-### Potential impact
+### Reverse impact traversal
 
-**Input** is a hypothetical selection or matched edits. **Output** is versioned evidence paths, direct and indirect dependents, inferences, weak file candidates and omissions.
+[Trace](../src/analysis/impact/trace.ts) runs on the full Phase 6 graph per revision. A selected file seeds its declarations and module. A class includes members. A symbol never propagates through containment. A separate file pass starts at the owning file. Added seeds belong to the head and deleted seeds to the base. The combined view uses the nearest changed seed, with ties settled by seed and edge order. Trace one change to inspect its individual reach, including changed callers. Ambiguous pairs are withheld. Trivial edits have no traversal seeds.
 
-```text
-for side in applicable snapshots
-    select changed seeds present on side
-    run reverse BFS on resolved CALLS, HANDLED_BY and applicable EXTENDS
-    run again allowing inferred REQUESTS and applicable model links
-    retain resolved paths independently of inferred alternatives
-    run separate reverse runtime IMPORTS search for file-level context
-    attach test callbacks to their files and coverage as separate evidence
-merge by reviewed cross-version matches and retain side and site on every path
-```
+Use a visited set and queue per pass. Walk incoming CALLS, EXTENDS, IMPLEMENTS, HANDLED_BY, REQUESTS and data links as allowed by layer. Start with runtime only, then runtime plus inference and runtime plus types separately. Retain a weaker alternative only if the resolved path is missing or longer. Repeat separately for runtime and type-inclusive IMPORTS. Paths requiring both type and inferred edges are excluded. Every saved edge index reconstructs a source site in that revision. A test-file callback is attributed to its file without a further hop. Import-only tests remain weak candidates. Database links from reached owners are context and never imply a write occurred. Unresolved sites never supply traversal edges.
 
-O(V + E) time and O(V) auxiliary space per side for a fixed number of multi-source passes, plus report size. A separate search for each of s seeds costs up to O(s(V + E)). Use that only on demand for per-seed explanations. Direct means one hop. Never traverse containment to siblings. A file selection can seed its declarations and module dependencies explicitly. Dynamic loading can hide callers. Test every [expected distance](REFERENCE_FIXTURE.md), old-only S8, inferred U, unlinked L, caps and competing inferred shortcuts.
+Depth is 1–12. Cutting off an unseen dependent produces a warning. A fixed number of passes costs O(V + E + VD) time and space including copied paths at depth D. The canvas shows the inspected path and up to 24 other filtered paths. The table and exports use the complete bounded result.
+
+### Review priority
+
+These rules order human inspection. They have no calibrated failure probabilities.
+
+| Priority | Rule in order for the selected change |
+|---|---|
+| Unknown | Ambiguous or unsupported seed. Also used for incomplete evidence without any findings when no stronger rule applies. |
+| Critical | Exported signature change, deletion or rename with at least two resolved semantic dependents for that seed. |
+| High | Other signature changes, deletions or renames, a resolved public or API dependent, or at least five resolved dependents for one seed. |
+| Medium | Other resolved internal dependents. |
+| Low | Remaining results, including weak evidence alone. |
+
+Each path has its own reason. Direct runtime dependents of a Critical contract inherit Critical. Other direct contract dependents and public or API dependents are High. Internal direct dependents are Medium and indirect internal paths are Low. Inferred, type and import evidence are Low. Unresolved sites have Unknown priority. The two- and five-dependent thresholds are transparent review heuristics. Test prioritization remains a later phase.
 
 ## 4. Local retrieval and test intelligence
 
