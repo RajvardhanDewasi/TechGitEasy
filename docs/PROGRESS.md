@@ -1,6 +1,6 @@
 # Project progress
 
-**Current checkpoint · Phase 11, 2026-12-26.** See [evaluation](ANALYSIS_EVALUATION.md) and [Phase 12 inputs](TEST_INTELLIGENCE_HANDOFF.md). Stop before Phase 12.
+**Current checkpoint · Phase 12, 2026-12-26.** See [test intelligence](TEST_INTELLIGENCE.md) and [Phase 13 inputs](DOCUMENTATION_ENGINE_HANDOFF.md). Stop before Phase 13.
 
 **Previous checkpoint · Phase 4.** See [ingestion](REPOSITORY_INGESTION.md) for manual verification and [analysis handoff](ANALYSIS_ENGINE_HANDOFF.md) for the next boundary. Live public reads and local ZIP imports verified. The configured database passed its read-only connectivity check. The new migration and authenticated writes were tested only in isolation. Phase 5 requires separate authorization.
 
@@ -20,7 +20,7 @@
 | 9 | Change impact analysis | Implemented · local evidence and snapshot comparison |
 | 10 | AI-powered repository intelligence | Implemented with restricted fallback |
 | 11 | Code quality and technical debt | Implemented |
-| 12 | Intelligent test recommendations | Pending |
+| 12 | Intelligent test recommendations | Implemented |
 | 13 | Automated documentation and reporting | Pending |
 | 14 | Optional advanced integrations | Pending optional review |
 | 15 | Testing and performance optimization | Pending |
@@ -403,3 +403,10 @@ Suggested commit `feat: trace change impact across imported repository snapshots
 - Passed lint, formatting, typecheck, 96 Vitest tests, production build and focused development Chrome quality review. Production Chrome passed 36 tests. The unconfigured-auth case skipped with a configured provider and passed separately in development with auth disabled for that process.
 - See [evaluation](ANALYSIS_EVALUATION.md) for fixture results and [rules](ALGORITHMS.md) for candidate limits. Print uses the browser dialog. Physical print output was not checked. The import check used a controlled ZIP with project source. No live external analysis.
 - Stop here. [Phase 12 handoff](TEST_INTELLIGENCE_HANDOFF.md) records next inputs only.
+
+## Phase 12 · Test intelligence
+
+- Added semantic/discovery.ts, coverage.ts, recommend.ts, the test-selection worker and regression view. Updated semantic engine/model, graph construction, workspace inspection and impact review. Saved snapshots reuse IndexedDB discovery and impact records. Local coverage is transient. No database schema or Gemini configuration change.
+- Passed lint, formatting, typecheck, 102 Vitest tests, production build, focused development Chrome and all 38 production Chrome tests. New recommend unit and browser tests cover rankings, import safety, local persistence, coverage and exports.
+- [Evaluation](ANALYSIS_EVALUATION.md) measured 6 relevant pairs from 6 strong selections versus 6 from 11 file-level selections across 14 possibilities. No controlled fault execution. Dynamic registration and aggregate report identity remain limitations. Print dialog output was not manually inspected.
+- See [usage and coverage](TEST_INTELLIGENCE.md). Stop before [Phase 13](DOCUMENTATION_ENGINE_HANDOFF.md).

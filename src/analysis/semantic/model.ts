@@ -1,4 +1,4 @@
-export const engine = "5.0.0-ts6.0.3-q11.0";
+export const engine = "5.0.0-ts6.0.3-q11.0-tests12.0";
 export type Mode = "semantic" | "syntax";
 export type Identity = { repo: string; snapshot: string; manifest: string; partial: boolean };
 export type Input = Identity & { files: { path: string; id: string; code: string }[] };
@@ -132,6 +132,7 @@ export type Result = Records &
     duration: number;
     stats: Record<string, number>;
     graph?: Graph;
+    testFiles?: import("./discovery").TestFile[];
     quality?: import("../quality").Quality;
   };
 export type Progress = (stage: string, done?: number, total?: number) => void;

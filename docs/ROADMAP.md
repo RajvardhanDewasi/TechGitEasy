@@ -251,8 +251,10 @@ Prioritize runnable tests using explainable evidence.
 | Testing | Run all fixture ranking scenarios, aggregate coverage denial, stale manifest, deletion, missing tests and tie ordering. |
 | Acceptance | T ranks first for the A calculation. A evidence is stale on B and O stays historical. No repository tests execute in the app. |
 
-- [ ] Verify static and coverage-assisted order
-- [ ] Document coverage limitations
+- [x] Verify static and coverage-assisted order
+- [x] Document [coverage limitations](TEST_INTELLIGENCE.md)
+
+See [evaluation](ANALYSIS_EVALUATION.md) and [Phase 13 inputs](DOCUMENTATION_ENGINE_HANDOFF.md).
 
 ## Phase 13 · Automated documentation and reporting
 

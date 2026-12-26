@@ -112,10 +112,12 @@ export function Inspect({
     dialog.current?.showModal();
   }
   const [quality, showQuality] = useState(false);
+  const [tests, showTests] = useState(false);
   const [impact, showImpact] = useState(false),
     [entry, setEntry] = useState<{ id: number; node?: number }>(),
     [tracing, lock] = useState(false);
-  function review(node?: number) {
+  function review(node?: number, testsMode = false) {
+    showTests(testsMode);
     view(false);
     showApi(false);
     showGraph(false);
@@ -268,8 +270,16 @@ export function Inspect({
           </Button>
         )}
         {r?.graph && (
-          <Button variant={impact ? "primary" : "outline"} onClick={() => review()}>
+          <Button variant={impact && !tests ? "primary" : "outline"} onClick={() => review()}>
             Impact Analyzer
+          </Button>
+        )}
+        {r?.graph && (
+          <Button
+            variant={impact && tests ? "primary" : "outline"}
+            onClick={() => review(undefined, true)}
+          >
+            Test Intelligence
           </Button>
         )}
       </div>
@@ -336,6 +346,8 @@ export function Inspect({
           r={r}
           initial={entry.node}
           saved={saved}
+          tests={tests}
+          toggleTests={() => showTests(!tests)}
           active={impact}
           busy={busy}
           ask={ask}

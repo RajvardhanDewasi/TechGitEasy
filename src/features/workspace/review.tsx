@@ -14,10 +14,13 @@ import { Exports, Findings } from "./impact-results";
 import { GraphExplorer } from "./graph-explorer";
 import { Rows } from "./semantic";
 import "./review.css";
+const Regression = dynamic(() => import("./regression"), { ssr: false });
 const Diff = dynamic(() => import("./impact-diff"), { ssr: false });
 const Source = dynamic(() => import("./source"), { ssr: false });
 const ImportedMap = dynamic(() => import("./imported-map"), { ssr: false });
 type Props = {
+  tests: boolean;
+  toggleTests: () => void;
   project: Project;
   r: Result;
   saved: boolean;
@@ -60,6 +63,8 @@ function execute(request: Request, signal: AbortSignal) {
   });
 }
 export default function Review({
+  tests,
+  toggleTests,
   project,
   r,
   saved,
@@ -204,7 +209,48 @@ export default function Review({
   return (
     <div className="stack review">
       <section className="box stack">
-        <h2>Change impact</h2>
+        <div className="bar">
+          <h2>{tests ? "Test intelligence" : "Change impact"}</h2>
+          <button className="pill" onClick={toggleTests}>
+            {tests ? "Inspect impact" : "Recommend regression tests"}
+          </button>
+        </div>
+        {tests && (
+          <>
+            <p>
+              Select a component or compare snapshots to rank test files. Static registrations
+              are not execution results.
+            </p>
+            <details>
+              <summary>Discovered test files · {r.testFiles?.length ?? 0}</summary>
+              <Rows
+                items={r.testFiles ?? []}
+                render={(f) => (
+                  <div>
+                    <strong>{f.path}</strong> ·{" "}
+                    {f.definitions.length
+                      ? f.definitions.length + " registrations"
+                      : "Filename candidate"}
+                    <Rows
+                      items={f.definitions}
+                      render={(d) => (
+                        <button className="jump" onClick={() => go(d.at)}>
+                          {d.runner} · {d.kind} · {d.title} ·{" "}
+                          {d.disabled
+                            ? "Disabled"
+                            : d.confirmed
+                              ? "Static definition"
+                              : "Candidate"}{" "}
+                          · line {d.at.line}
+                        </button>
+                      )}
+                    />
+                  </div>
+                )}
+              />
+            </details>
+          </>
+        )}
         <p>{caution}</p>
         <div className="bar">
           <label>
@@ -319,6 +365,7 @@ export default function Review({
       {job && (
         <Results
           key={cacheKey(r, job.base, job.options) + job.report.duration}
+          tests={tests}
           data={job}
           project={project}
           go={go}
@@ -333,6 +380,7 @@ export default function Review({
   );
 }
 function Results({
+  tests,
   data,
   project,
   repeat,
@@ -340,6 +388,7 @@ function Results({
   map,
   busy,
 }: {
+  tests: boolean;
   data: Session;
   project: Project;
   repeat: (i: number, force: boolean) => void;
@@ -445,7 +494,7 @@ function Results({
         )}
         {base && <p>Base · {base.snapshot}</p>}
         <p>Head · {head.snapshot}</p>
-        <Exports data={data} />
+        {!tests && <Exports data={data} />}
       </section>
       {base && previous && (
         <>
@@ -509,7 +558,11 @@ function Results({
           </div>
         </>
       )}
-      <Findings key={r.snapshot} r={r} t={t} open={old ? open : go} map={old ? point : map} />
+      {tests ? (
+        <Regression key={r.snapshot} historical={old} r={r} t={t} go={old ? open : go} />
+      ) : (
+        <Findings key={r.snapshot} r={r} t={t} open={old ? open : go} map={old ? point : map} />
+      )}
     </>
   );
 }

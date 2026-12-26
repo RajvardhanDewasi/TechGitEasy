@@ -88,19 +88,25 @@ export function buildGraph(r: Result, progress: Progress = () => {}) {
   }
   const owner = (s: Site) => s.owner ?? fileKey(s.at.file);
   progress("Indexing graph nodes");
+  const tests = new Set(r.testFiles?.map((f) => f.path));
   for (const f of r.files)
-    add(fileKey(f.id), category(f.path).kind === "Test" ? "Test" : "File", f.path, {
-      repo,
-      snapshot,
-      file: f.id,
-      path: f.path,
-      line: 1,
-      endLine: 1,
-      column: 1,
-      endColumn: 1,
-      start: 0,
-      end: 0,
-    });
+    add(
+      fileKey(f.id),
+      tests.has(f.path) || category(f.path).kind === "Test" ? "Test" : "File",
+      f.path,
+      {
+        repo,
+        snapshot,
+        file: f.id,
+        path: f.path,
+        line: 1,
+        endLine: 1,
+        column: 1,
+        endColumn: 1,
+        start: 0,
+        end: 0,
+      },
+    );
   const modules = [...nodes.keys()];
   for (const s of r.symbols) {
     add(s.id, s.kind, s.qualified, s.at);

@@ -87,3 +87,18 @@ Five automated quality tests compare observed values with hand labels in tests/u
 | Two imports from one module | One unique outgoing neighbour, one incoming on target, one internal edge out of three calls and spare flagged |
 
 Chrome imported a ZIP with project-owned quality-report.ts and controlled TypeScript files. Reopening the saved repository restored the analysis. Lowering complexity to 1 surfaced the two-path function. Markdown and JSON contained the symbol, Monaco opened line 2 and React Flow displayed the graph. The test watched for AI requests and a source sentinel. These are fixture checks only. No population accuracy, browser capacity or predictive maintenance claim follows.
+
+## Phase 12 · Regression selection pilot
+
+The [pre-existing hand labels](REFERENCE_FIXTURE.md) define relevance as direct or indirect semantic exercise of the selected declaration. The denominator is an edit and active test-file pair. For A calculation the relevant files are T and I among five, for A legacy fee O and I among five, and for B calculation T and I among four. The same file may occur in several edits. No execution labels were inferred from the analyzer.
+
+tests/unit/recommend.test.ts enumerates the labeled sets independently of trace output. Static depth was six. Precision is relevant selections divided by selections, recall is relevant selections divided by six, and reduction is one minus selected pairs divided by fourteen. Figures are micro-averaged across the three edits.
+
+| Static strategy | Selected | Relevant selected | Precision | Recall | Selection reduction |
+|---|---:|---:|---:|---:|---:|
+| Runtime file imports | 11/14 | 6 | 54.5% | 100% | 21.4% |
+| Function evidence, High and Medium | 6/14 | 6 | 100% | 100% | 57.1% |
+
+The second row measures a prioritization cutoff. The dashboard also shows weaker Low evidence for review and includes it in checklists. Reduction counts file pairs, not saved runtime. The related revisions are small and synthetic. This pilot cannot establish general accuracy, fault detection or time to failure.
+
+Separate checks matched T then I then O then Z for A calculation. Matching synthetic coverage promoted T while O's unrelated P11 range did not qualify. A fee ranked O then I then Z then T. B rejected A evidence as stale. Combined head ranking was T then I then Z and the removed O stayed historical. Tests covered aliases through a barrel, skipped cases, filename-only candidates, shadowed test names, absent cases, truncated traversal, comment-only changes, path rejection and aggregate coverage denial. Chrome exercised local ZIP import, restored discovery, LCOV record counts, search, Markdown and JSON download and Monaco navigation. No imported code ran.

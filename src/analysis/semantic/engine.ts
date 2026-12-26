@@ -1,3 +1,4 @@
+import { discover } from "./discovery";
 import { prepare } from "./host";
 import { extract } from "./declarations";
 import { link } from "./references";
@@ -44,6 +45,8 @@ export function analyze(
   const ctx = link(extract(host, out, progress), progress);
   progress("Detecting supported frameworks");
   detect(ctx);
+  progress("Discovering test registrations");
+  const testFiles = discover(ctx);
   const { repo, snapshot, manifest, partial } = input;
   const { files, symbols, imports, calls, routes, operations } = out;
   const count = (...kinds: string[]) => symbols.filter((s) => kinds.includes(s.kind)).length;
@@ -72,6 +75,7 @@ export function analyze(
   };
   return {
     ...out,
+    testFiles,
     repo,
     snapshot,
     manifest,
