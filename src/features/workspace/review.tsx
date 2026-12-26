@@ -19,6 +19,7 @@ const Diff = dynamic(() => import("./impact-diff"), { ssr: false });
 const Source = dynamic(() => import("./source"), { ssr: false });
 const ImportedMap = dynamic(() => import("./imported-map"), { ssr: false });
 type Props = {
+  publish: (data: Data, selection?: import("@/analysis/recommend").Selection) => void;
   tests: boolean;
   toggleTests: () => void;
   project: Project;
@@ -63,6 +64,7 @@ function execute(request: Request, signal: AbortSignal) {
   });
 }
 export default function Review({
+  publish,
   tests,
   toggleTests,
   project,
@@ -366,6 +368,7 @@ export default function Review({
         <Results
           key={cacheKey(r, job.base, job.options) + job.report.duration}
           tests={tests}
+          publish={publish}
           data={job}
           project={project}
           go={go}
@@ -380,6 +383,7 @@ export default function Review({
   );
 }
 function Results({
+  publish,
   tests,
   data,
   project,
@@ -389,6 +393,7 @@ function Results({
   busy,
 }: {
   tests: boolean;
+  publish: Props["publish"];
   data: Session;
   project: Project;
   repeat: (i: number, force: boolean) => void;
@@ -494,7 +499,14 @@ function Results({
         )}
         {base && <p>Base · {base.snapshot}</p>}
         <p>Head · {head.snapshot}</p>
-        {!tests && <Exports data={data} />}
+        {!tests && (
+          <>
+            <Exports data={data} />
+            <button className="pill" onClick={() => publish(data)}>
+              Document this impact
+            </button>
+          </>
+        )}
       </section>
       {base && previous && (
         <>
@@ -559,7 +571,14 @@ function Results({
         </>
       )}
       {tests ? (
-        <Regression key={r.snapshot} historical={old} r={r} t={t} go={old ? open : go} />
+        <Regression
+          publish={(selection) => publish(data, selection)}
+          key={r.snapshot}
+          historical={old}
+          r={r}
+          t={t}
+          go={old ? open : go}
+        />
       ) : (
         <Findings key={r.snapshot} r={r} t={t} open={old ? open : go} map={old ? point : map} />
       )}

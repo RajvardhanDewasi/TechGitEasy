@@ -7,6 +7,7 @@ import { Rows } from "./semantic";
 import { output } from "./report-output";
 
 export default function Regression({
+  publish,
   r,
   t,
   go,
@@ -15,6 +16,7 @@ export default function Regression({
   r: Result;
   t: Trace;
   go: (at: Span) => void;
+  publish: (selection: Selection) => void;
   historical: boolean;
 }) {
   const [selection, show] = useState<Selection>(),
@@ -100,6 +102,11 @@ export default function Regression({
       )}
       {selection && (
         <>
+          {!historical && (
+            <button className="pill" onClick={() => publish(selection)}>
+              Document these recommendations
+            </button>
+          )}
           <p>
             {files.length} test files and candidates ·{" "}
             {

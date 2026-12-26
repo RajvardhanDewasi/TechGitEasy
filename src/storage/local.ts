@@ -61,6 +61,7 @@ function connect() {
   db.version(5).stores({ editors: "[scope+repo+snapshot], " + parent + ", &[scope+token]" });
   db.version(6).stores({ impacts: "[scope+repo+key], " + parent + ", [scope+repo+snapshot]" });
   db.version(7).stores({ chats: "[scope+repo+snapshot], " + parent });
+  db.version(8).stores({ documents: "[scope+repo+snapshot], " + parent });
   return db;
 }
 const id = z.string().regex(/^[\w-]{1,128}$/);
@@ -258,6 +259,30 @@ export function localWorkspace(partition: string) {
       [],
     );
   return {
+    readDocuments: (repo: string, snapshot: string) =>
+      run<unknown>(
+        "r",
+        async (db) => (await db.table("documents").get([scope, repo, snapshot]))?.entries ?? [],
+        [],
+      ),
+    writeDocuments: (
+      r: Result,
+      entries: { title: string; md: string; time: number; order: number[] }[],
+    ) =>
+      run("rw", async (db) => {
+        const { repo, snapshot } = r,
+          pk = [scope, repo, snapshot];
+        const version = await db.table("versions").get(pk);
+        if (!entries.length) return db.table("documents").delete(pk);
+        if (
+          version?.meta.manifest !== r.manifest ||
+          version.graphTime !== r.completed ||
+          entries.length > 10 ||
+          entries.some((e) => e.md.length > 1000000)
+        )
+          throw Error("Invalid revision");
+        await db.table("documents").put({ scope, repo, snapshot, entries });
+      }),
     readChats: (repo: string, snapshot: string) =>
       run<unknown>(
         "r",
@@ -589,7 +614,7 @@ export function localWorkspace(partition: string) {
           target === "analysis"
             ? analysis
             : target === "reports"
-              ? ["reports"]
+              ? ["reports", "documents"]
               : db.tables.map((t) => t.name);
         for (const name of stores) await scoped(db, name).delete();
         if (target === "analysis") {
@@ -616,7 +641,8 @@ export function localWorkspace(partition: string) {
             imports: (await scoped(db, "imports").toArray()) as Imported[],
             snapshots:
               (await scoped(db, "snapshots").count()) + (await scoped(db, "versions").count()),
-            reports: await scoped(db, "reports").count(),
+            reports:
+              (await scoped(db, "reports").count()) + (await scoped(db, "documents").count()),
             categories,
           };
         },

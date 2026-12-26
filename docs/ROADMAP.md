@@ -269,8 +269,10 @@ Complete the main capstone feature set with reproducible exports.
 | Testing | Compare golden sections, escaped hostile labels, missing evidence, both revisions and offline generation after asset loading. |
 | Acceptance | Every report identifies snapshot, mode, warnings and evidence. Structural output works without AI. |
 
-- [ ] Inspect printable and Markdown output
-- [ ] Check source links and sanitization
+- [x] Inspect printable and Markdown output
+- [x] Check source links and sanitization
+
+See [local documentation](DOCUMENTATION.md) and the [core feature audit](CORE_FEATURE_AUDIT.md).
 
 ## Phase 14 · Optional advanced integrations
 

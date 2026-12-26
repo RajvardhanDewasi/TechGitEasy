@@ -64,7 +64,15 @@ function ResponseText({ value }: { value: string }) {
     </>
   );
 }
-export default function Chat({ local }: { local?: Local }) {
+export default function Chat({
+  local,
+  section,
+  apply,
+}: {
+  local?: Local;
+  section?: number;
+  apply?: (answer: string) => void;
+}) {
   const { user, scope } = useAccount();
   const repo = local?.r.repo ?? "reviewed-sample",
     snapshot = local?.r.snapshot ?? revision;
@@ -72,7 +80,7 @@ export default function Chat({ local }: { local?: Local }) {
     [i, pick] = useState(0),
     [saved, keep] = useState(false),
     [ready, load] = useState(false);
-  const [topic, select] = useState(0),
+  const [topic, select] = useState(section ?? 0),
     [q, write] = useState(""),
     [consent, approve] = useState(false),
     [notice, say] = useState(""),
@@ -348,6 +356,7 @@ export default function Chat({ local }: { local?: Local }) {
           <>
             <select
               aria-label="Reviewed question"
+              disabled={section !== undefined}
               className="pill w-full"
               value={topic}
               onChange={(e) => {
@@ -410,6 +419,7 @@ export default function Chat({ local }: { local?: Local }) {
       {thread.messages
         .filter((m) => {
           if (local) return true;
+          if (section !== undefined && m.question !== topics[section]?.[0]) return false;
           const index = topics.findIndex((t) => t[0] === m.question);
           if (!keys.length || index < 0 || (m.cache && m.cache !== keys[index])) return false;
           try {
@@ -426,6 +436,23 @@ export default function Chat({ local }: { local?: Local }) {
           <article className="box stack" key={j}>
             <h3>{m.question}</h3>
             <ResponseText value={m.text} />
+            {apply && m.ids.length > 0 && (
+              <button
+                className="pill"
+                onClick={() =>
+                  apply(
+                    m.text +
+                      " · " +
+                      ctx.snippets
+                        .filter((x) => m.ids.includes(x.id))
+                        .map((x) => x.path + ":" + x.line)
+                        .join(", "),
+                  )
+                }
+              >
+                Add cited explanation
+              </button>
+            )}
             <CopyButton value={m.text} label="Copy response" />
             {local
               ? m.proof.map(({ id, at, reason }) => {

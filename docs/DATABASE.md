@@ -86,3 +86,7 @@ The additive impacts store is keyed by [scope, repo, key]. The versioned key inc
 ## IndexedDB v7
 
 The chats store partitions optional history by scope, repository and snapshot. Unchecking persistence removes that history. Workspace erasure includes chats. Import deletion removes its conversations. Sample cache identity additionally includes the exact question, context digest, model and prompt version. No prompts or answers enter Prisma.
+
+## IndexedDB v8
+
+The documents store uses [scope, repo, snapshot] with a repository index. Explicit Save on device writes up to ten Markdown drafts with title, time and section order for an already saved snapshot. The transaction verifies manifest and analysis completion. Analysis clearing retains documents. Report clearing, repository deletion and workspace deletion remove the corresponding histories. Storage counts include document histories as groups. Raw project files, coverage uploads, diagrams and Gemini prompts are not copied into this store. No server schema change.

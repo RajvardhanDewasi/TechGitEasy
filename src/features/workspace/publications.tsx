@@ -1,3 +1,6 @@
+import Chat from "./chat";
+import { useAccount } from "@/features/account";
+import { clean } from "@/analysis/doc-text";
 import { useState, useContext } from "react";
 import { useSearchParams } from "next/navigation";
 import { Printer, Download, FileText } from "lucide-react";
@@ -16,7 +19,19 @@ function Publication({ s, id, compare, report }: ToolProps & { report: boolean }
     [raw, source] = useState(false);
   const title = names[selected]!;
   const [prepared, prepare] = useState<ReturnType<typeof generate>>();
-  const data = prepared ?? generate(title, s, id, compare);
+  const { scope } = useAccount();
+  const [ai, toggle] = useState(false),
+    [enhancement, add] = useState<{ key: string; text: string }>();
+  const topic = [0, 0, 1, 2, 4, 3][selected];
+  const key = JSON.stringify([scope, title, s.revision, id, compare]);
+  const base = prepared ?? generate(title, s, id, compare);
+  const data =
+    !report && s.revision === "A" && enhancement?.key === key
+      ? {
+          ...base,
+          markdown: base.markdown + "\n\n## Reviewed Gemini explanation\n\n" + enhancement.text,
+        }
+      : base;
   const filename = title.toLowerCase().replaceAll(" ", "-") + "-" + s.revision;
   const session = useContext(Session);
   const [generated, mark] = useState("");
@@ -37,6 +52,7 @@ function Publication({ s, id, compare, report }: ToolProps & { report: boolean }
             className="row"
             aria-pressed={i === selected}
             onClick={() => {
+              toggle(false);
               set(i);
               mark("");
               prepare(undefined);
@@ -76,7 +92,14 @@ function Publication({ s, id, compare, report }: ToolProps & { report: boolean }
             )}
           </>
         ) : (
-          <p>Structural Markdown from the sample. AI-assisted prose is planned.</p>
+          <>
+            <p>Structural Markdown from the sample.</p>
+            {s.revision === "A" && (
+              <button className="pill" onClick={() => toggle(!ai)}>
+                {ai ? "Close enhancement" : "Enhance sample section with Gemini"}
+              </button>
+            )}
+          </>
         )}
       </section>
       <section className="stack">
@@ -104,6 +127,16 @@ function Publication({ s, id, compare, report }: ToolProps & { report: boolean }
             Print / PDF
           </button>
         </div>
+        {ai && !report && s.revision === "A" && (
+          <Chat
+            key={key}
+            section={topic}
+            apply={(answer) => {
+              add({ key, text: clean(answer) });
+              toggle(false);
+            }}
+          />
+        )}
         {raw && <pre className="box whitespace-pre-wrap">{data.markdown}</pre>}
         {!raw &&
           data.markdown.split("\n").filter((line) => line.startsWith("## ")).length > 3 && (

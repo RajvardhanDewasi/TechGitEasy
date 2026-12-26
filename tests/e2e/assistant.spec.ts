@@ -55,6 +55,19 @@ test("reviewed consent, scoped cache and citation navigation with mocked Gemini"
   await expect(page.locator(".monaco-host")).toHaveAttribute("data-line", "2", {
     timeout: 20000,
   });
+  await page.goto(demoHref("documentation"));
+  await page.getByRole("button", { name: "Enhance sample section with Gemini" }).click();
+  expect(calls).toBe(1);
+  await page.getByText("Check eligibility and usage").click();
+  await page.getByLabel(/I approve sending/).check();
+  await page.getByText("Send to Gemini").click();
+  await page.getByRole("button", { name: "Add cited explanation" }).click();
+  await expect(page.locator(".paper")).toContainText("Example answer");
+  await expect(page.locator(".paper")).toContainText(":2");
+  expect(calls).toBe(2);
+  await page.goto(demoHref("documentation") + "?v=B");
+  await expect(page.locator(".paper")).toBeVisible();
+  await expect(page.getByText("Enhance sample section with Gemini")).toHaveCount(0);
 });
 test("import assistant never submits private questions", async ({ page }) => {
   let leaks = 0;

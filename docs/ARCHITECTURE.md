@@ -241,3 +241,9 @@ The imported workspace uses debt.tsx with the existing source and architecture c
 The semantic worker discovers test registrations before graph construction. Engine suffix tests12.0 invalidates stale semantic records and dependent impact keys. Saved imports reuse IndexedDB semantic records (including testFiles) and Phase 9 impact paths keyed by both revisions and settings. No separate copy of these records or storage migration is needed. Memory-only imports remain ephemeral.
 
 Test Intelligence and Impact Analyzer share the selection, comparison and navigation state in review.tsx. The test-selection worker ranks one side at a time, parses optional coverage and renders exports. Ranked views are recomputed from cached evidence. Coverage files and coverage-assisted rankings are never persisted. The base view uses its own source navigator. The head checklist is separate. Unmounting or replacing a job terminates the worker. No test runner or external processing is involved. See [coverage and use](TEST_INTELLIGENCE.md).
+
+## Phase 13 · Local documentation
+
+The imported workspace launches publisher.tsx with the selected project, semantic result and optional completed impact or recommendation context. The documents worker builds bounded sections and six edge projections. One sanitized model supplies Mermaid source and a separate SVG representation. No imported diagram, template or runner is evaluated. The main thread retains the edited Markdown and renders an escaped heading, list and paragraph subset inside a sandboxed frame. Print uses that frame. ZIP assembly uses the existing zip.js dependency in the worker.
+
+Only explicit saves use [IndexedDB v8](DATABASE.md). The imported publisher has no generation API connection. PaperTrade A alone can append an eligible cited explanation through the existing reviewed Chat component. Its frozen inputs, account and quota checks still apply. See [usage and limitations](DOCUMENTATION.md).

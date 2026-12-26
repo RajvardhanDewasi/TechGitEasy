@@ -1,6 +1,6 @@
 # Project progress
 
-**Current checkpoint · Phase 12, 2026-12-26.** See [test intelligence](TEST_INTELLIGENCE.md) and [Phase 13 inputs](DOCUMENTATION_ENGINE_HANDOFF.md). Stop before Phase 13.
+**Current checkpoint · Phase 13, 2026-12-26.** See [documentation](DOCUMENTATION.md) and the [core feature audit](CORE_FEATURE_AUDIT.md). Stop before Phase 14.
 
 **Previous checkpoint · Phase 4.** See [ingestion](REPOSITORY_INGESTION.md) for manual verification and [analysis handoff](ANALYSIS_ENGINE_HANDOFF.md) for the next boundary. Live public reads and local ZIP imports verified. The configured database passed its read-only connectivity check. The new migration and authenticated writes were tested only in isolation. Phase 5 requires separate authorization.
 
@@ -21,7 +21,7 @@
 | 10 | AI-powered repository intelligence | Implemented with restricted fallback |
 | 11 | Code quality and technical debt | Implemented |
 | 12 | Intelligent test recommendations | Implemented |
-| 13 | Automated documentation and reporting | Pending |
+| 13 | Automated documentation and reporting | Implemented with bounded local reports |
 | 14 | Optional advanced integrations | Pending optional review |
 | 15 | Testing and performance optimization | Pending |
 | 16 | Deployment and production readiness | Pending |
@@ -410,3 +410,10 @@ Suggested commit `feat: trace change impact across imported repository snapshots
 - Passed lint, formatting, typecheck, 102 Vitest tests, production build, focused development Chrome and all 38 production Chrome tests. New recommend unit and browser tests cover rankings, import safety, local persistence, coverage and exports.
 - [Evaluation](ANALYSIS_EVALUATION.md) measured 6 relevant pairs from 6 strong selections versus 6 from 11 file-level selections across 14 possibilities. No controlled fault execution. Dynamic registration and aggregate report identity remain limitations. Print dialog output was not manually inspected.
 - See [usage and coverage](TEST_INTELLIGENCE.md). Stop before [Phase 13](DOCUMENTATION_ENGINE_HANDOFF.md).
+
+## Phase 13 · Documentation and reports
+
+- Added documents.ts, doc-text.ts, doc-diagrams.ts, documents.worker.ts, publisher.tsx and IndexedDB v8. Integrated imported inspection, impact and regression views. Extended sample publications and reviewed Chat for explicit section enhancement. Updated README, architecture, database, roadmap, [user guide](DOCUMENTATION.md) and [audit](CORE_FEATURE_AUDIT.md).
+- Lint, formatting, typecheck, 106 Vitest checks and production build passed. All 39 production Chrome tests passed before a wording-only correction. Rebuilt and reran the production document workflow successfully afterward. The existing development preview had stalled at workspace identity, so verification used the isolated production server.
+- tests/unit/publisher.test.ts checks both fixture revisions, missing metadata, model links, redaction, storage isolation, 150 files and 2,000 diagram links. Browser tests inspect actual Markdown, HTML, JSON, SVG and 15 ZIP entries, history, section order, edit protection, Monaco evidence and mocked sample-only AI. Inspected all four pages of the generated A4 PDF. No live Gemini call or printer test.
+- Limits include bounded records and diagram groups, structural Markdown, same-file Prisma relationships and best-effort redaction. No Phase 14 work or deployment.

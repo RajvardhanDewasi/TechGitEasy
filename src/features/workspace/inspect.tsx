@@ -15,6 +15,7 @@ const ImportedMap = dynamic(() => import("./imported-map"), {
   ssr: false,
   loading: () => <p role="status">Loading architecture…</p>,
 });
+const Publisher = dynamic(() => import("./publisher"), { ssr: false });
 const Debt = dynamic(() => import("./debt"), { ssr: false });
 const Chat = dynamic(() => import("./chat"), { ssr: false });
 const Review = dynamic(() => import("./review"), { ssr: false });
@@ -111,6 +112,8 @@ export function Inspect({
     setChat({ node });
     dialog.current?.showModal();
   }
+  const [publication, publish] =
+    useState<Pick<import("@/analysis/documents").Input, "impact" | "selection">>();
   const [quality, showQuality] = useState(false);
   const [tests, showTests] = useState(false);
   const [impact, showImpact] = useState(false),
@@ -174,7 +177,21 @@ export function Inspect({
           </div>
         </dialog>
       )}
+      {publication && r?.graph && (
+        <Publisher
+          key={r.completed}
+          saved={saved}
+          input={{ project, r, ...publication }}
+          go={go}
+          close={() => publish(undefined)}
+        />
+      )}
       <div className="bar">
+        {r?.graph && (
+          <Button variant="outline" onClick={() => publish({})}>
+            Documentation & reports
+          </Button>
+        )}
         {r?.graph && (
           <Button variant="outline" onClick={() => ask()}>
             Repository assistant
@@ -347,6 +364,7 @@ export function Inspect({
           initial={entry.node}
           saved={saved}
           tests={tests}
+          publish={(impact, selection) => publish({ impact, selection })}
           toggleTests={() => showTests(!tests)}
           active={impact}
           busy={busy}
