@@ -72,3 +72,18 @@ The second run uses the [Phase 6 control](../tests/unit/graph.test.ts) that repl
 One local Node 24.14.1 / Vitest 5.1.2 run on Intel Core 5 210H, Windows, 2026-12-24. One performance.now interval per query on already built graphs, including all passes. In table order the original took 1.683, 0.309, 0.306, 0.190, 0.155, 0.201, 0.326 ms. The explicit variant took 0.225, 0.302, 0.247, 0.154, 0.113, 0.140, 0.135 ms. No worker transport, parsing, rendering or database time. Order and warmup can affect this small sample.
 
 The A calculation's separate file pass finds seven modules, including unrelated label and fee tests. Neither is a semantic caller. Comparison detects changes to P and S, deletion of O, implementation edits to calculation and summary, removal of legacyFee and checkFee, and addition of roundCents. S8 remains in the base path. Additional cases test duplicate and renamed declarations, ambiguous file moves, type-only imports, a shorter inferred alternative, comments, signatures and syntax-sensitive returns. These cases and public import smoke tests are outside the precision denominator.
+
+## Phase 11 · Maintenance evidence
+
+Five automated quality tests compare observed values with hand labels in tests/unit/quality.test.ts.
+
+| Case | Expected and observed |
+|---|---|
+| Both fixture revisions | calculatePortfolioValue 2, describePosition 1, unusedLabel flagged as a candidate and two cyclic modules |
+| Nested control flow | Outer complexity 3, inner 4, both depth 2, two outer parameters, one comment line and unreachable candidate on line 6 |
+| Strict limits | Only inner exceeds 3. A 50-line function passes and 51 triggers review |
+| Duplicate windows | 39 tokens do not match, 40 with different trivia match once, overlapping sites excluded |
+| Type-only and entry conventions | No coupling or unused route warning |
+| Two imports from one module | One unique outgoing neighbour, one incoming on target, one internal edge out of three calls and spare flagged |
+
+Chrome imported a ZIP with project-owned quality-report.ts and controlled TypeScript files. Reopening the saved repository restored the analysis. Lowering complexity to 1 surfaced the two-path function. Markdown and JSON contained the symbol, Monaco opened line 2 and React Flow displayed the graph. The test watched for AI requests and a source sentinel. These are fixture checks only. No population accuracy, browser capacity or predictive maintenance claim follows.

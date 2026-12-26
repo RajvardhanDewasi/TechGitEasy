@@ -1,6 +1,6 @@
 # Project progress
 
-**Current checkpoint · Phase 10, 2026-12-25.** See [Gemini setup](GEMINI_SETUP.md). Generation defaults off. Stop before Phase 11.
+**Current checkpoint · Phase 11, 2026-12-26.** See [evaluation](ANALYSIS_EVALUATION.md) and [Phase 12 inputs](TEST_INTELLIGENCE_HANDOFF.md). Stop before Phase 12.
 
 **Previous checkpoint · Phase 4.** See [ingestion](REPOSITORY_INGESTION.md) for manual verification and [analysis handoff](ANALYSIS_ENGINE_HANDOFF.md) for the next boundary. Live public reads and local ZIP imports verified. The configured database passed its read-only connectivity check. The new migration and authenticated writes were tested only in isolation. Phase 5 requires separate authorization.
 
@@ -19,7 +19,7 @@
 | 8 | Source code explorer | Implemented · local navigation and worker search |
 | 9 | Change impact analysis | Implemented · local evidence and snapshot comparison |
 | 10 | AI-powered repository intelligence | Implemented with restricted fallback |
-| 11 | Code quality and technical debt | Pending |
+| 11 | Code quality and technical debt | Implemented |
 | 12 | Intelligent test recommendations | Pending |
 | 13 | Automated documentation and reporting | Pending |
 | 14 | Optional advanced integrations | Pending optional review |
@@ -396,3 +396,10 @@ Suggested commit `feat: trace change impact across imported repository snapshots
 - Passed formatting, lint, typecheck, 91 unit and integration tests, production build and production Chrome E2E. Development Chrome passed 37 of 38 initially. The PaperTrade go-to-line case passed in isolation on retry.
 - Mocked Gemini and disposable PGlite covered consent, citations, duplicate requests, quota contention and resets, cache reuse and privacy. No live provider calls, billing verification or multi-connection PostgreSQL load test. Imported repositories remain local. Only the five reviewed sample questions qualify for optional generation.
 - Keep generation disabled until [operator checks](GEMINI_SETUP.md) pass. Await separate Phase 11 authorization.
+
+## Phase 11 · Code quality and technical debt
+
+- Updated semantic declarations, model, token windows and worker. Added quality metrics, report worker, imported dashboard, overview, source and graph navigation. Shared report output with the impact view. The q11.0 engine suffix invalidates previous semantic cache entries. No schema or Gemini changes.
+- Passed lint, formatting, typecheck, 96 Vitest tests, production build and focused development Chrome quality review. Production Chrome passed 36 tests. The unconfigured-auth case skipped with a configured provider and passed separately in development with auth disabled for that process.
+- See [evaluation](ANALYSIS_EVALUATION.md) for fixture results and [rules](ALGORITHMS.md) for candidate limits. Print uses the browser dialog. Physical print output was not checked. The import check used a controlled ZIP with project source. No live external analysis.
+- Stop here. [Phase 12 handoff](TEST_INTELLIGENCE_HANDOFF.md) records next inputs only.

@@ -1,3 +1,4 @@
+import { windows } from "./windows";
 import ts from "typescript";
 import type { prepare } from "./host";
 import type { Declaration, Kind, Progress, Records } from "./model";
@@ -90,6 +91,7 @@ export function extract(host: ReturnType<typeof prepare>, out: Records, progress
     const ds = sym?.declarations;
     if (ds?.length === 1) return byNode.get(ds[0]!);
   }
+  const measure = windows(out, span);
   let total = 0;
   progress("Extracting declarations", 0, sources.size);
   for (const sf of sources.values()) {
@@ -98,11 +100,19 @@ export function extract(host: ReturnType<typeof prepare>, out: Records, progress
     out.files.push({
       path,
       id: host.fs.get(path)!.id,
+      size: measure(sf),
       parsed: !host.broken.has(sf.fileName),
       nodes,
       config: host.settings.get(sf.fileName)?.path,
     });
-    function walk(n: ts.Node, parent?: Declaration, depth = 0, scope = "module") {
+    function walk(
+      n: ts.Node,
+      parent?: Declaration,
+      depth = 0,
+      scope = "module",
+      nesting = 0,
+      fnOwner?: Declaration,
+    ) {
       if (++total > 700000 || depth > 512 || out.symbols.length > 40000)
         throw new RangeError("AST limit");
       const key = ts.isVariableStatement(n)
@@ -114,7 +124,7 @@ export function extract(host: ReturnType<typeof prepare>, out: Records, progress
       let owner = parent;
       const kind = category(n);
       if (kind && ts.isPropertyDeclaration(n) && n.initializer && callable(n.initializer)) {
-        ts.forEachChild(n, (child) => walk(child, owner, depth + 1, scope));
+        ts.forEachChild(n, (child) => walk(child, owner, depth + 1, scope, nesting, fnOwner));
         return;
       }
       if (kind) {
@@ -188,6 +198,11 @@ export function extract(host: ReturnType<typeof prepare>, out: Records, progress
           roles: [],
           evidence: [ts.SyntaxKind[n.kind]!],
         };
+        if (fn) {
+          nesting = 0;
+          fnOwner = s;
+          if (body) s.metrics = { complexity: 1, nesting: 0 };
+        }
         byNode.set(n, s);
         byNode.set(anchor, s);
         byId.set(s.id, s);
@@ -203,6 +218,41 @@ export function extract(host: ReturnType<typeof prepare>, out: Records, progress
           scope = qualified + "@" + start;
         }
       }
+      if (fnOwner?.metrics) {
+        const branch =
+          ts.isIfStatement(n) ||
+          ts.isIterationStatement(n, false) ||
+          ts.isCatchClause(n) ||
+          ts.isConditionalExpression(n);
+        if (branch || ts.isCaseClause(n)) fnOwner.metrics.complexity++;
+        if (branch || ts.isSwitchStatement(n)) {
+          nesting++;
+          fnOwner.metrics.nesting = Math.max(nesting, fnOwner.metrics.nesting);
+        }
+      }
+      if (ts.isBlock(n) || ts.isSourceFile(n) || ts.isCaseOrDefaultClause(n)) {
+        let stopped = false;
+        for (const statement of n.statements) {
+          if (
+            stopped &&
+            !ts.isFunctionDeclaration(statement) &&
+            !ts.isTypeAliasDeclaration(statement) &&
+            !ts.isInterfaceDeclaration(statement)
+          ) {
+            if ((out.observations?.length ?? 0) < 2000)
+              (out.observations ??= []).push({ at: at(statement), owner: fnOwner?.id });
+            else out.limited = true;
+            break;
+          }
+          if (
+            ts.isReturnStatement(statement) ||
+            ts.isThrowStatement(statement) ||
+            ts.isBreakStatement(statement) ||
+            ts.isContinueStatement(statement)
+          )
+            stopped = true;
+        }
+      }
       if (ts.isBlock(n)) scope = (owner?.qualified ?? "module") + "@" + n.getStart();
       if (
         ts.isIdentifier(n) ||
@@ -216,7 +266,7 @@ export function extract(host: ReturnType<typeof prepare>, out: Records, progress
         ts.isReturnStatement(n)
       )
         work.push({ node: n, owner: parent });
-      ts.forEachChild(n, (child) => walk(child, owner, depth + 1, scope));
+      ts.forEachChild(n, (child) => walk(child, owner, depth + 1, scope, nesting, fnOwner));
     }
     walk(sf);
     progress("Extracting declarations", out.files.length, sources.size);

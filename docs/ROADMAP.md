@@ -233,8 +233,10 @@ Make maintenance review reproducible.
 | Testing | Test branches, nested functions, duplicate windows, type-only exclusions and known framework entry points. |
 | Acceptance | Calculation scores 2, formatter scores 1, unusedLabel is a candidate and every displayed metric has a definition. |
 
-- [ ] Compare hand counts and outputs
-- [ ] Review uncertainty labels
+- [x] Compare hand counts and outputs
+- [x] Review uncertainty labels
+
+See [evaluation](ANALYSIS_EVALUATION.md) and [Phase 12 inputs](TEST_INTELLIGENCE_HANDOFF.md).
 
 ## Phase 12 · Intelligent test recommendations
 

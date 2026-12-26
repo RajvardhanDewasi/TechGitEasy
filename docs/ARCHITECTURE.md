@@ -229,3 +229,9 @@ The [impact worker](../src/workers/impact.worker.ts) owns comparison and propaga
 ## Phase 10 assistant boundary
 
 Imported workspace questions run in assistant.worker.ts. Only explicit history storage uses IndexedDB v7, scoped by account, repository and snapshot. The separate PaperTrade review flow sends a fixed selection to /api/ai after consent. The server reconstructs reviewed source, validates the digest, reserves usage in PostgreSQL and calls @google/genai once. Answers render as inert text with local source controls. See [Gemini setup](GEMINI_SETUP.md).
+
+## Phase 11 · Quality data flow
+
+The semantic worker collects function counters in the existing declaration traversal, scans file trivia and token windows, then joins runtime edges and SCCs after graph construction. The existing cancellable job publishes Result.quality with the semantic snapshot. The q11.0 engine suffix invalidates old records. The existing IndexedDB transaction saves metrics only for saved projects under account, repository, snapshot, manifest and engine checks. No schema change. Memory-only imports remain ephemeral.
+
+The imported workspace uses debt.tsx with the existing source and architecture callbacks. Threshold changes filter cached measures in memory and reset on leaving the dashboard. quality.worker.ts serializes all findings with current limits for local downloads or text-only printing. Exported reports contain identifiers and paths. Review before sharing. The PaperTrade quality page retains its separate sample data.

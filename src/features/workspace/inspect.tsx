@@ -15,6 +15,7 @@ const ImportedMap = dynamic(() => import("./imported-map"), {
   ssr: false,
   loading: () => <p role="status">Loading architecture…</p>,
 });
+const Debt = dynamic(() => import("./debt"), { ssr: false });
 const Chat = dynamic(() => import("./chat"), { ssr: false });
 const Review = dynamic(() => import("./review"), { ssr: false });
 const Explorer = dynamic(() => import("./source"), { ssr: false });
@@ -110,6 +111,7 @@ export function Inspect({
     setChat({ node });
     dialog.current?.showModal();
   }
+  const [quality, showQuality] = useState(false);
   const [impact, showImpact] = useState(false),
     [entry, setEntry] = useState<{ id: number; node?: number }>(),
     [tracing, lock] = useState(false);
@@ -118,11 +120,13 @@ export function Inspect({
     showApi(false);
     showGraph(false);
     setMap(false);
+    showQuality(false);
     showImpact(true);
     setEntry((old) => (node === undefined && old ? old : { id: (old?.id ?? 0) + 1, node }));
   }
   function architecture(i: number) {
     if (!r) return;
+    showQuality(false);
     showImpact(false);
     view(false);
     point({ node: "n" + i, completed: r.completed });
@@ -131,6 +135,7 @@ export function Inspect({
     setMap(true);
   }
   const go: Navigate = (at, s) => {
+    showQuality(false);
     showImpact(false);
     dialog.current?.close();
     start({ ...at });
@@ -174,8 +179,9 @@ export function Inspect({
           </Button>
         )}
         <Button
-          variant={impact || code || api || graph || map ? "outline" : "primary"}
+          variant={quality || impact || code || api || graph || map ? "outline" : "primary"}
           onClick={() => {
+            showQuality(false);
             showImpact(false);
             view(false);
             showApi(false);
@@ -188,6 +194,7 @@ export function Inspect({
         <Button
           variant={code ? "primary" : "outline"}
           onClick={() => {
+            showQuality(false);
             showImpact(false);
             visit(true);
             view(true);
@@ -202,6 +209,7 @@ export function Inspect({
           <Button
             variant={api ? "primary" : "outline"}
             onClick={() => {
+              showQuality(false);
               showImpact(false);
               view(false);
               showApi(true);
@@ -216,6 +224,7 @@ export function Inspect({
           <Button
             variant={map ? "primary" : "outline"}
             onClick={() => {
+              showQuality(false);
               showImpact(false);
               view(false);
               showApi(false);
@@ -231,6 +240,7 @@ export function Inspect({
           <Button
             variant={graph ? "primary" : "outline"}
             onClick={() => {
+              showQuality(false);
               showImpact(false);
               showGraph(true);
               setMap(false);
@@ -240,6 +250,21 @@ export function Inspect({
             }}
           >
             Dependency Explorer
+          </Button>
+        )}
+        {r?.quality && r.graph && (
+          <Button
+            variant={quality ? "primary" : "outline"}
+            onClick={() => {
+              showImpact(false);
+              showQuality(true);
+              view(false);
+              showApi(false);
+              showGraph(false);
+              setMap(false);
+            }}
+          >
+            Code Quality
           </Button>
         )}
         {r?.graph && (
@@ -319,7 +344,9 @@ export function Inspect({
           map={architecture}
         />
       )}
-      {impact && r?.graph ? null : map && r?.graph ? null : graph && r?.graph ? (
+      {quality && r?.quality && r.graph ? (
+        <Debt key={r.completed} r={r} go={go} map={architecture} />
+      ) : impact && r?.graph ? null : map && r?.graph ? null : graph && r?.graph ? (
         <GraphExplorer initial={dependency} key={r.completed} graph={r.graph} go={go} />
       ) : api && r && index ? (
         <Routes r={r} index={index} go={go} />
@@ -357,6 +384,20 @@ export function Inspect({
               </p>
             ))}
           </section>
+          {r?.quality && r.graph && (
+            <section className="box stack">
+              <h2>Code quality</h2>
+              <p>
+                {r.quality.functions.length} functions · Peak complexity{" "}
+                {r.quality.functions.reduce((n, f) => Math.max(n, f.complexity), 0)} ·{" "}
+                {r.quality.fixed.filter((f) => f.candidate).length} review candidates ·{" "}
+                {r.graph?.cycles.modules.length} runtime import cycles
+              </p>
+              <Button variant="outline" onClick={() => showQuality(true)}>
+                Review quality
+              </Button>
+            </section>
+          )}
           {r?.graph && <GraphSummary graph={r.graph} open={() => showGraph(true)} />}
           {r && index && (
             <Summary
@@ -433,7 +474,7 @@ export function Inspect({
             <p>
               Available · File tree and search, language statistics and technology evidence.
             </p>
-            <p>AI, coverage and quality require future analysis.</p>
+            <p>Run local analysis to inspect code quality and search evidence.</p>
           </section>
           <Sync meta={m} />
         </>

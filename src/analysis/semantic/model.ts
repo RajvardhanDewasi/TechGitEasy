@@ -1,4 +1,4 @@
-export const engine = "5.0.0-ts6.0.3";
+export const engine = "5.0.0-ts6.0.3-q11.0";
 export type Mode = "semantic" | "syntax";
 export type Identity = { repo: string; snapshot: string; manifest: string; partial: boolean };
 export type Input = Identity & { files: { path: string; id: string; code: string }[] };
@@ -57,6 +57,7 @@ export type Declaration = {
   type?: string;
   docs?: string;
   signature: string;
+  metrics?: { complexity: number; nesting: number };
   lines: number;
   roles: string[];
   evidence: string[];
@@ -101,6 +102,8 @@ export type Route = {
   evidence: string;
 };
 export type Records = {
+  limited?: boolean;
+  observations?: { at: Span; match?: Span; owner?: string }[];
   symbols: Declaration[];
   imports: Binding[];
   exports: Binding[];
@@ -113,6 +116,7 @@ export type Records = {
   files: {
     path: string;
     id: string;
+    size?: { lines: number; bytes: number; comments: number };
     parsed: boolean;
     nodes: Record<string, number>;
     config?: string;
@@ -128,6 +132,7 @@ export type Result = Records &
     duration: number;
     stats: Record<string, number>;
     graph?: Graph;
+    quality?: import("../quality").Quality;
   };
 export type Progress = (stage: string, done?: number, total?: number) => void;
 export const supported = /\.[cm]?[jt]s$|\.[jt]sx$/i;

@@ -1,3 +1,4 @@
+import { measure } from "@/analysis/quality";
 import { buildGraph } from "@/analysis/graph/build";
 import { engine, type Reply, type Start } from "@/analysis/semantic/model";
 self.onmessage = async ({ data }: MessageEvent<Start>) => {
@@ -32,6 +33,8 @@ self.onmessage = async ({ data }: MessageEvent<Start>) => {
       });
     const result = analyze(data.input, data.mode, progress);
     result.graph = buildGraph(result, progress);
+    progress("Measuring maintainability");
+    result.quality = measure(result);
     send({ ...job, type: "ANALYSIS_COMPLETE", result });
   } catch (e) {
     send({
