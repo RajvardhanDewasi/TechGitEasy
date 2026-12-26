@@ -29,6 +29,7 @@ type Props = {
   active: boolean;
   link?: { node: string; completed: number };
   go: Navigate;
+  ask?: (node: number) => void;
   impact?: (i: number) => void;
   dependencies: (i: number) => void;
 };
@@ -76,6 +77,7 @@ function Workspace({
   saved,
   scope,
   dependencies,
+  ask,
   impact,
   loaded,
   link,
@@ -590,6 +592,14 @@ function Workspace({
                       >
                         Show dependencies
                       </button>
+                      {ask && (
+                        <button
+                          className="pill"
+                          onClick={() => leave(() => ask(selected.members[0]!))}
+                        >
+                          Ask AI
+                        </button>
+                      )}
                       {impact && (
                         <button
                           className="pill"

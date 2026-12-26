@@ -217,8 +217,8 @@ Add optional explanations grounded in approved sample evidence.
 | Testing | Check forbidden local uploads, stale IDs, invalid citations, duplicate requests, concurrent last slot, minute/day reset, provider 429 and disabled mode. |
 | Acceptance | Unapproved requests never dispatch. Cached repeats dispatch zero times. Unknown references are rejected and graph remains usable under denial. Report live status separately. |
 
-- [ ] Prove quota and privacy controls
-- [ ] Record live eligibility or restricted fallback
+- [x] Prove quota and privacy controls with isolated provider and database tests
+- [x] Record live eligibility or restricted fallback in [Gemini setup](GEMINI_SETUP.md)
 
 ## Phase 11 · Code quality and technical debt
 

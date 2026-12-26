@@ -91,8 +91,8 @@ export function SettingsPage() {
       <section className="ws-setting">
         <h2>AI and privacy</h2>
         <p>
-          Gemini is disconnected. Questions stay on this page. Usage limits will require a
-          configured service.
+          Imported projects stay local. Only reviewed PaperTrade questions can use Gemini after
+          an explicit submission by an eligible signed-in user.
         </p>
       </section>
       <DeviceSettings />

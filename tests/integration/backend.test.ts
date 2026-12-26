@@ -345,3 +345,85 @@ it("stores only consented public import counts with unknown semantic metrics", a
   expect((await call("repositories", "POST", input)).status).toBe(409);
   expect((await call("repository", "DELETE", undefined, item.id)).status).toBe(204);
 });
+
+import { ask, budget, settings, prepare } from "@/server/ai";
+import { topics, context, revision, validate } from "@/analysis/assistant/contract";
+import { createHash } from "node:crypto";
+it("binds approved contexts and atomically limits duplicates and concurrent mocked calls", async () => {
+  const { user } = await client("ai-user");
+  const env = {
+    AI_ENABLED: "true",
+    AI_FREE_PROJECT_VERIFIED: "true",
+    AI_ELIGIBILITY_VERIFIED: "true",
+    AI_ALLOWED_USERS: user.id,
+    GEMINI_API_KEY: "mock",
+    GEMINI_MODEL: "gemini-3.5-flash-lite",
+    AI_GLOBAL_RPM: "10",
+    AI_GLOBAL_RPD: "20",
+    AI_GLOBAL_TPM: "110000",
+  };
+  const c = settings(user.id, env)!;
+  expect(settings("other", env)).toBeUndefined();
+  for (const k of Object.keys(env))
+    expect(settings(user.id, { ...env, [k]: "" })).toBeUndefined();
+  const requests = topics.map((t) => {
+    const ctx = context(t),
+      hash = createHash("sha256").update(JSON.stringify(ctx)).digest("hex");
+
+    const req = {
+      requestId: crypto.randomUUID(),
+      question: ctx.question,
+      approved: true,
+      snapshotId: revision,
+      hash,
+      snippetIds: ctx.snippets.map((s) => s.id),
+    };
+    expect(prepare(req).prompt).toContain(ctx.question);
+    return req;
+  });
+  const req = requests[0]!;
+  expect(() => prepare({ ...req, question: "arbitrary" })).toThrow();
+  expect(() => prepare({ ...req, snapshotId: "zip" })).toThrow();
+  expect(() => prepare({ ...req, snippetIds: ["S-unknown"] })).toThrow();
+  expect(() =>
+    validate({ text: "test", references: ["unknown"], insufficient: false }, req.snippetIds),
+  ).toThrow();
+  const mock = vi.fn(async () => ({
+    text: "Evidence",
+    references: [req.snippetIds[0]],
+    insufficient: false,
+  }));
+  const results = await Promise.allSettled(
+    [req, req, ...[1, 2, 3].map(() => ({ ...req, requestId: crypto.randomUUID() }))].map((x) =>
+      ask(db, user.id, x, c, mock),
+    ),
+  );
+  expect(results.filter((x) => x.status === "fulfilled")).toHaveLength(2);
+  expect(mock).toHaveBeenCalledTimes(2);
+  await expect(ask(db, user.id, req, c, mock)).rejects.toMatchObject({ status: 409 });
+  const other = await client("ai-other");
+  expect(await budget(db, other.user.id, { ...c, rpm: 2 })).toMatchObject({
+    remainingMinute: 0,
+  });
+  expect(await budget(db, user.id, { ...c, daily: 2 })).toMatchObject({
+    remainingDay: 0,
+  });
+  const age = (ms: number) =>
+    db.aiRequest.updateMany({
+      where: { userId: user.id },
+      data: { createdAt: new Date(Date.now() - ms) },
+    });
+  await age(61000);
+  expect((await budget(db, user.id, c)).remainingMinute).toBe(2);
+  await age(26 * 3600000);
+  expect((await budget(db, user.id, c)).remainingDay).toBe(5);
+  await expect(
+    ask(db, other.user.id, { ...req, requestId: crypto.randomUUID() }, c, async () => {
+      throw { status: 429 };
+    }),
+  ).rejects.toMatchObject({ status: 429 });
+  await expect(
+    ask(db, other.user.id, { ...req, requestId: crypto.randomUUID() }, c, mock),
+  ).rejects.toMatchObject({ status: 429 });
+  expect(mock).toHaveBeenCalledTimes(2);
+});

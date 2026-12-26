@@ -48,7 +48,7 @@ Foreign keys cascade from users through repositories to snapshots and summaries.
 
 ### Reserved usage infrastructure
 
-Both AI tables are inert. Before any later provider work implement the [budget contract](API.md), including consistent transaction lock ordering, per-user and shared ceilings, globally unique request IDs, conservative reservations, expiry and unknown outcomes. Exercise concurrency on an approved isolated PostgreSQL database first. PGlite tests establish schema behavior only.
+Phase 10 serializes reservations with a PostgreSQL transaction advisory lock. AiRequest stores the unique request ID, user, model and attempt status. Each anonymous AiUsage reservation uses a project-prefixed request ID as its unique bucket label and a 60-second window. A separate cooldown marker holds the earliest next attempt. Daily and rolling counts use database time. Only disposable PGlite was exercised. Automatic retention cleanup is pending.
 
 ## Retention and deletion policy
 
@@ -82,3 +82,7 @@ The additive editors table uses [scope, repo, snapshot] and unique [scope, token
 ## IndexedDB v6 · impact cache
 
 The additive impacts store is keyed by [scope, repo, key]. The versioned key includes both snapshot and manifest IDs, completion stamps, semantic and graph versions, analysis modes, depth and component or comparison selection. Display filters do not alter traversal. Up to 16 entries per head are retained. Reads check result shape and path continuity. Writes validate both stored manifest and graph stamps inside one transaction. Replacing either analysis deletes related reports. Analysis cleanup, repository removal and partition erasure include this cache. Memory-only projects skip these reads and writes. No server schema changes.
+
+## IndexedDB v7
+
+The chats store partitions optional history by scope, repository and snapshot. Unchecking persistence removes that history. Workspace erasure includes chats. Import deletion removes its conversations. Sample cache identity additionally includes the exact question, context digest, model and prompt version. No prompts or answers enter Prisma.

@@ -9,8 +9,16 @@ import { database } from "./db";
 import { Failure, failure, json, readBody } from "./http";
 import { repositories, readPreferences, savePreferences } from "./repositories";
 
+import { ask, budget, settings } from "./ai";
 type Resource =
-  "profile" | "preferences" | "account" | "usage" | "repositories" | "repository" | "snapshots";
+  | "ai"
+  | "profile"
+  | "preferences"
+  | "account"
+  | "usage"
+  | "repositories"
+  | "repository"
+  | "snapshots";
 const page = z.strictObject({
   limit: z
     .string()
@@ -57,6 +65,7 @@ export async function handle(
       preferences: ["PATCH"],
       account: ["DELETE"],
       usage: ["GET"],
+      ai: ["POST"],
       repositories: ["GET", "POST"],
       repository: ["GET", "PATCH", "DELETE"],
       snapshots: ["GET", "POST"],
@@ -90,7 +99,9 @@ export async function handle(
     const store = repositories(db, userId);
     switch (resource) {
       case "usage":
-        return json({ enabled: false, remainingDay: 0, remainingMinute: 0 });
+        return json(await budget(db, userId, settings(userId)));
+      case "ai":
+        return json(await ask(db, userId, await body(req)));
       case "profile":
         return json({ ...identity, preferences: await readPreferences(db, userId) });
       case "preferences":

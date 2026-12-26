@@ -1,3 +1,5 @@
+import Chat from "./chat";
+import { useAccount } from "@/features/account";
 import { useState, useSyncExternalStore } from "react";
 import { MessagesSquare, Send, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -81,6 +83,8 @@ export default function Assistant() {
   const [threads, save] = useState<Message[][]>([[]]),
     [index, choose] = useState(0),
     [draft, write] = useState("");
+  const { scope } = useAccount();
+  const [live, toggle] = useState(false);
   const thread = threads[index]!;
   function update(next: Message[]) {
     save(threads.map((t, i) => (i === index ? next : t)));
@@ -96,131 +100,140 @@ export default function Assistant() {
     update([{ text: clean, reply }, ...thread]);
   }
   return (
-    <div className="browser-grid">
-      <div className="box stack">
-        <Button
-          variant="outline"
-          onClick={() => {
-            save([[], ...threads]);
-            choose(0);
-            write("");
-          }}
-        >
-          <Plus size={16} />
-          New conversation
-        </Button>
-        <div>
-          {threads.map((t, i) => (
-            <button
-              key={i}
-              className="row"
-              aria-pressed={index === i}
+    <div className="stack">
+      <button className="pill" onClick={() => toggle(!live)}>
+        {live ? "Return to sample assistant" : "Review Gemini sample questions"}
+      </button>
+      {live ? (
+        <Chat key={scope} />
+      ) : (
+        <div className="browser-grid">
+          <div className="box stack">
+            <Button
+              variant="outline"
               onClick={() => {
-                choose(i);
+                save([[], ...threads]);
+                choose(0);
                 write("");
               }}
             >
-              {t.at(-1)?.text.slice(0, 48) || "New conversation"}
-            </button>
-          ))}
-        </div>
-        <p>Page memory only · PaperTrade A</p>
-      </div>
-      <section className="stack">
-        <div className="bar spread">
-          <h2 className="bar">
-            <MessagesSquare className="text-primary" size={19} />
-            Sample Assistant — Gemini is not connected yet.
-          </h2>
-          {!!thread.length && (
-            <button className="jump" onClick={() => update([])}>
-              Clear conversation
-            </button>
-          )}
-        </div>
-        <p>
-          Choose a prewritten question or enter its text. The latest exchange appears first.
-          Nothing is sent.
-        </p>
-        <div className="box">
-          <Textarea
-            disabled={!interactive}
-            aria-label="Ask a sample question"
-            placeholder="Ask about PaperTrade…"
-            value={draft}
-            maxLength={500}
-            rows={2}
-            onChange={(e) => write(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-                e.preventDefault();
-                send(draft);
-              }
-            }}
-          />
-          <div className="bar spread mt-3">
-            <code>PaperTrade / A</code>
-            <Button disabled={!draft.trim()} onClick={() => send(draft)}>
-              Send <Send size={15} />
+              <Plus size={16} />
+              New conversation
             </Button>
+            <div>
+              {threads.map((t, i) => (
+                <button
+                  key={i}
+                  className="row"
+                  aria-pressed={index === i}
+                  onClick={() => {
+                    choose(i);
+                    write("");
+                  }}
+                >
+                  {t.at(-1)?.text.slice(0, 48) || "New conversation"}
+                </button>
+              ))}
+            </div>
+            <p>Page memory only · PaperTrade A</p>
           </div>
-        </div>
-        <div aria-live="polite">
-          {thread.map(({ text, reply }, i) => (
-            <article className="box mb-3" key={thread.length - i}>
-              <h3>{text}</h3>
-              {reply ? (
-                <>
-                  <p className="my-3">
-                    {reply.answer.split("**").map((x, j) =>
-                      j % 2 ? (
-                        <strong key={j} className="text-primary">
-                          {x}
-                        </strong>
-                      ) : (
-                        x
-                      ),
-                    )}
-                  </p>
-                  <div className="snippet">
-                    <CopyButton value={excerpt(A, reply.refs[0]![0])} label="Copy code" />
-                    <pre>
-                      {excerpt(A, reply.refs[0]![0])
-                        .split(/(function|const|return|export|async|await)/g)
-                        .map((x, j) =>
+          <section className="stack">
+            <div className="bar spread">
+              <h2 className="bar">
+                <MessagesSquare className="text-primary" size={19} />
+                Sample Assistant · Offline examples
+              </h2>
+              {!!thread.length && (
+                <button className="jump" onClick={() => update([])}>
+                  Clear conversation
+                </button>
+              )}
+            </div>
+            <p>
+              Choose a prewritten question or enter its text. The latest exchange appears first.
+              Nothing is sent.
+            </p>
+            <div className="box">
+              <Textarea
+                disabled={!interactive}
+                aria-label="Ask a sample question"
+                placeholder="Ask about PaperTrade…"
+                value={draft}
+                maxLength={500}
+                rows={2}
+                onChange={(e) => write(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    send(draft);
+                  }
+                }}
+              />
+              <div className="bar spread mt-3">
+                <code>PaperTrade / A</code>
+                <Button disabled={!draft.trim()} onClick={() => send(draft)}>
+                  Send <Send size={15} />
+                </Button>
+              </div>
+            </div>
+            <div aria-live="polite">
+              {thread.map(({ text, reply }, i) => (
+                <article className="box mb-3" key={thread.length - i}>
+                  <h3>{text}</h3>
+                  {reply ? (
+                    <>
+                      <p className="my-3">
+                        {reply.answer.split("**").map((x, j) =>
                           j % 2 ? (
-                            <span className="keyword" key={j}>
+                            <strong key={j} className="text-primary">
                               {x}
-                            </span>
+                            </strong>
                           ) : (
                             x
                           ),
                         )}
-                    </pre>
-                  </div>
-                  <div className="bar mt-4">
-                    {reply.refs.map(([id, line]) => (
-                      <Citation key={id} id={id} line={line} s={A} />
-                    ))}
-                  </div>
-                </>
-              ) : (
-                <p>This demo only answers the listed questions. Try one below.</p>
-              )}
-            </article>
-          ))}
+                      </p>
+                      <div className="snippet">
+                        <CopyButton value={excerpt(A, reply.refs[0]![0])} label="Copy code" />
+                        <pre>
+                          {excerpt(A, reply.refs[0]![0])
+                            .split(/(function|const|return|export|async|await)/g)
+                            .map((x, j) =>
+                              j % 2 ? (
+                                <span className="keyword" key={j}>
+                                  {x}
+                                </span>
+                              ) : (
+                                x
+                              ),
+                            )}
+                        </pre>
+                      </div>
+                      <div className="bar mt-4">
+                        {reply.refs.map(([id, line]) => (
+                          <Citation key={id} id={id} line={line} s={A} />
+                        ))}
+                      </div>
+                    </>
+                  ) : (
+                    <p>This demo only answers the listed questions. Try one below.</p>
+                  )}
+                </article>
+              ))}
+            </div>
+            <h3>{thread.length ? "Suggested follow-ups" : "Suggested questions"}</h3>
+            <div className="bar">
+              {examples
+                .filter((x) => thread[0]?.reply !== x)
+                .map((x) => (
+                  <button className="pill" key={x.question} onClick={() => send(x.question)}>
+                    {x.question}
+                  </button>
+                ))}
+            </div>
+          </section>
         </div>
-        <h3>{thread.length ? "Suggested follow-ups" : "Suggested questions"}</h3>
-        <div className="bar">
-          {examples
-            .filter((x) => thread[0]?.reply !== x)
-            .map((x) => (
-              <button className="pill" key={x.question} onClick={() => send(x.question)}>
-                {x.question}
-              </button>
-            ))}
-        </div>
-      </section>
+      )}
     </div>
   );
 }

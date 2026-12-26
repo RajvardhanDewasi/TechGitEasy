@@ -1,6 +1,6 @@
 # Project progress
 
-**Current checkpoint · Phase 9 implemented, 2026-12-24.** See [Phase 10 inputs](AI_ASSISTANT_HANDOFF.md). Phase 10 awaits authorization.
+**Current checkpoint · Phase 10, 2026-12-25.** See [Gemini setup](GEMINI_SETUP.md). Generation defaults off. Stop before Phase 11.
 
 **Previous checkpoint · Phase 4.** See [ingestion](REPOSITORY_INGESTION.md) for manual verification and [analysis handoff](ANALYSIS_ENGINE_HANDOFF.md) for the next boundary. Live public reads and local ZIP imports verified. The configured database passed its read-only connectivity check. The new migration and authenticated writes were tested only in isolation. Phase 5 requires separate authorization.
 
@@ -18,7 +18,7 @@
 | 7 | Interactive architecture visualization | Implemented · imported maps and evidence list |
 | 8 | Source code explorer | Implemented · local navigation and worker search |
 | 9 | Change impact analysis | Implemented · local evidence and snapshot comparison |
-| 10 | AI-powered repository intelligence | Pending |
+| 10 | AI-powered repository intelligence | Implemented with restricted fallback |
 | 11 | Code quality and technical debt | Pending |
 | 12 | Intelligent test recommendations | Pending |
 | 13 | Automated documentation and reporting | Pending |
@@ -389,3 +389,10 @@ Added impact unit and browser tests and extended ingestion checks. Lint, typeche
 The production Chrome suite also passed with no failed tests in the saved Playwright result. The final console count was unavailable after resuming. Verified 410 local documentation links and Git whitespace checks.
 
 Suggested commit `feat: trace change impact across imported repository snapshots`. Stop before Phase 10.
+
+## Phase 10 · Repository assistant
+
+- Added local retrieval in src/analysis/assistant and assistant.worker.ts, workspace chat and contextual actions, opt-in IndexedDB history, reviewed PaperTrade contexts, authenticated /api/ai and usage handlers, server-side SDK and transactional quotas. Updated environment template, architecture, algorithms, API, storage and operator guidance.
+- Passed formatting, lint, typecheck, 91 unit and integration tests, production build and production Chrome E2E. Development Chrome passed 37 of 38 initially. The PaperTrade go-to-line case passed in isolation on retry.
+- Mocked Gemini and disposable PGlite covered consent, citations, duplicate requests, quota contention and resets, cache reuse and privacy. No live provider calls, billing verification or multi-connection PostgreSQL load test. Imported repositories remain local. Only the five reviewed sample questions qualify for optional generation.
+- Keep generation disabled until [operator checks](GEMINI_SETUP.md) pass. Await separate Phase 11 authorization.

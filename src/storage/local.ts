@@ -60,6 +60,7 @@ function connect() {
   db.version(4).stores({ maps: "[scope+repo+snapshot], " + parent + ", &[scope+token]" });
   db.version(5).stores({ editors: "[scope+repo+snapshot], " + parent + ", &[scope+token]" });
   db.version(6).stores({ impacts: "[scope+repo+key], " + parent + ", [scope+repo+snapshot]" });
+  db.version(7).stores({ chats: "[scope+repo+snapshot], " + parent });
   return db;
 }
 const id = z.string().regex(/^[\w-]{1,128}$/);
@@ -257,6 +258,20 @@ export function localWorkspace(partition: string) {
       [],
     );
   return {
+    readChats: (repo: string, snapshot: string) =>
+      run<unknown>(
+        "r",
+        async (db) => (await db.table("chats").get([scope, repo, snapshot]))?.data ?? null,
+        null,
+      ),
+    saveChats: (repo: string, snapshot: string, data: unknown) =>
+      run("rw", async (db) => {
+        const pk = [scope, repo, snapshot];
+        if (!data) return db.table("chats").delete(pk);
+        if (repo !== "reviewed-sample" && !(await db.table("versions").get(pk)))
+          throw Error("Missing snapshot");
+        await db.table("chats").put({ scope, repo, snapshot, data });
+      }),
     readImpact: (repo: string, key: string) =>
       run<unknown>(
         "r",

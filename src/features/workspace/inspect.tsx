@@ -4,7 +4,7 @@ import { GraphExplorer, GraphSummary } from "./graph-explorer";
 import { useAnalysis } from "./use-analysis";
 import { Summary, Routes, type Navigate } from "./semantic";
 import type { Declaration, Span } from "@/analysis/semantic/model";
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Input } from "@/components/ui/fields";
 import { Button } from "@/components/ui/button";
 import { useAccount } from "@/features/account";
@@ -15,6 +15,7 @@ const ImportedMap = dynamic(() => import("./imported-map"), {
   ssr: false,
   loading: () => <p role="status">Loading architecture…</p>,
 });
+const Chat = dynamic(() => import("./chat"), { ssr: false });
 const Review = dynamic(() => import("./review"), { ssr: false });
 const Explorer = dynamic(() => import("./source"), { ssr: false });
 export function jobWorker() {
@@ -81,6 +82,7 @@ export function Inspect({
   sourceLink?: number[];
   mapLink?: { node: string; completed: number };
 }) {
+  const { scope } = useAccount();
   const { meta: m, files } = project;
   const [code, view] = useState(!!sourceLink),
     [visited, visit] = useState(!!sourceLink),
@@ -102,6 +104,12 @@ export function Inspect({
     status,
     available,
   } = useAnalysis(project, saved, auto);
+  const dialog = useRef<HTMLDialogElement>(null),
+    [chat, setChat] = useState<{ node?: number }>();
+  function ask(node?: number) {
+    setChat({ node });
+    dialog.current?.showModal();
+  }
   const [impact, showImpact] = useState(false),
     [entry, setEntry] = useState<{ id: number; node?: number }>(),
     [tracing, lock] = useState(false);
@@ -124,6 +132,7 @@ export function Inspect({
   }
   const go: Navigate = (at, s) => {
     showImpact(false);
+    dialog.current?.close();
     start({ ...at });
     choose(s);
     showApi(false);
@@ -140,7 +149,30 @@ export function Inspect({
           Back to repositories
         </button>
       </div>
+      {r?.graph && (
+        <dialog
+          className="m-auto max-h-[88vh] w-[min(760px,95vw)] overflow-auto bg-transparent text-inherit backdrop:bg-black/50"
+          ref={dialog}
+        >
+          <div className="box stack">
+            <button className="pill" onClick={() => dialog.current?.close()}>
+              Close assistant
+            </button>
+            {chat && (
+              <Chat
+                key={scope + r.completed}
+                local={{ project, r, saved, node: chat.node, go }}
+              />
+            )}
+          </div>
+        </dialog>
+      )}
       <div className="bar">
+        {r?.graph && (
+          <Button variant="outline" onClick={() => ask()}>
+            Repository assistant
+          </Button>
+        )}
         <Button
           variant={impact || code || api || graph || map ? "outline" : "primary"}
           onClick={() => {
@@ -247,6 +279,7 @@ export function Inspect({
             active={map}
             link={destination}
             impact={review}
+            ask={ask}
             go={go}
             dependencies={(i) => {
               seed(i);
@@ -268,6 +301,7 @@ export function Inspect({
           active={code && !map && !graph && !api}
           architecture={(node) => architecture(Number(node.slice(1)))}
           impact={review}
+          ask={ask}
         />
       )}
       {entry && r?.graph && (
@@ -279,6 +313,7 @@ export function Inspect({
           saved={saved}
           active={impact}
           busy={busy}
+          ask={ask}
           lock={lock}
           go={go}
           map={architecture}

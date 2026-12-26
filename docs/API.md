@@ -27,7 +27,7 @@ Application mutations require the exact configured Origin and an `X-Workspace` h
 | DELETE /api/repositories/[id] | No body | 204, cascading saved summaries. No browser erasure. |
 | GET /api/repositories/[id]/snapshots | Optional limit and offset | 200 owned snapshot page |
 | POST /api/repositories/[id]/snapshots | `{revision,approved:true}` | 201 updated repository with new summary |
-| GET /api/usage | Authenticated | 200 `{enabled:false,remainingDay:0,remainingMinute:0}`. No model call. |
+| GET /api/usage | Authenticated | 200 with enabled, remainingDay and remainingMinute plus model and version when enabled. No model call. |
 
 All routes after authentication in this table require a live database session. Identifiers are limited to 128 ASCII letters, digits, hyphens or underscores. List responses use `{items,nextOffset}` with limit 1–50 (default 20), offset 0–99999 (default 0), descending creation/analysis time and ID. The current single public fixture permits at most one repository and two active revisions per owner. Server calculates the digest and metrics for A or B. Counts describe hand-authored evidence. Labels accept 1–80 trimmed letters, digits, spaces, parentheses and hyphens starting with a letter or digit, with path, control and common secret checks. Never put confidential information in a label. The [shared schemas](../src/lib/metadata.ts) specify editor, layout, theme and boolean settings. No unknown input properties.
 
@@ -35,25 +35,14 @@ Application JSON bodies are limited to 16 KiB while streaming. Response ceiling 
 
 ## Future proposals
 
-`POST /api/github/resolve` and `POST /api/assistant` are unimplemented. The following requirements apply only after their separate authorizations.
+`POST /api/github/resolve` is unimplemented. The following requirements apply only after their separate authorizations.
 
 For public import parse only HTTPS github.com owner/repository URLs, optionally a trailing slash or .git suffix. Reject credentials, ports, query, fragments, encoded separators, traversal, unexpected hosts and extra segments. Validate owner and repository against a conservative character and length allowlist. Pass a separate bounded ref with permitted branch segments or commit ID. Reject controls, traversal and ambiguous encodings. Build requests from fixed templates, encode each parameter and reject off-host redirects. Confirm public visibility, resolve commit and tree once. The browser fetches public blobs by immutable identity directly, checks truncation and rate headers, and offers ZIP on exhaustion. Do not forward the sign-in token.
 
 ## Assistant request and response
 
-Illustrative wire data for the proposed approved example. IDs would be assigned to the frozen sample manifest. These are contract examples, not service results.
+Authenticated same-origin POST /api/ai accepts requestId (UUID), snapshotId (papertrade-a-v1), question (one of five choices), ordered snippetIds, approved (true) and hash (hex SHA-256 over JSON.stringify(context(topic))). Returns text, references and insufficient. See [operator setup](GEMINI_SETUP.md).
 
-```json
-{
-  "requestId": "00000000-0000-4000-8000-000000000001",
-  "snapshotId": "papertrade-a",
-  "snippetIds": ["S1", "S2"],
-  "question": "Which service calls the portfolio calculation?",
-  "approved": true
-}
-```
-
-- Require a UUID, one allowlisted immutable snapshot, 1–12 distinct snippet IDs and a trimmed question of 1–2,000 characters. Limit to reviewed, non-sensitive sample questions. Block pasted code, credentials and personal information. Use curated question choices if free text cannot be safely constrained. A public flag, hash or GitHub login alone proves nothing about input eligibility.
 - Locally show exact excerpt text, attribution, provider notice and current allowance **before** consent. Bind consent to that revision, question and ordered excerpt selection. On any change require another review. Require separate server-side eligibility, feature flag and origin checks. Reconstruct snippets from trusted data and reject unknown or stale IDs. No user-supplied snippet bodies.
 - Server prompt distinguishes instructions from untrusted quoted material. No tools or automatic follow-ups. Require structured answer text and a list of supplied IDs. Validate nonempty references for factual answers and reject unknown IDs, invented links or oversized output. Allow an explicit insufficient-evidence response. Render sanitized plain text with local citation controls. Never equate citation validity with correctness.
 - `usage` follows GET /api/usage. `references` is a unique array of approved IDs. The browser maps IDs to frozen ranges. Cache locally per user, snapshot, exact question, context hash, prompt version and model. Recheck eligibility and manifest version before display. Never share caches or send local history automatically.
@@ -64,8 +53,8 @@ These are conservative **application settings**. The selected project and model 
 
 1. Check session, audience, origin, content and unique ID. Bound the complete prompt including system instructions, schema, question and excerpts to 8,000 input tokens. Cap output at 800 tokens including any applicable model overhead. Use a verified local upper bound or supported local tokenizer. If no safe bound exists, disable generation. Avoid a provider token-count round trip.
 2. Apply two requests per rolling minute and five per day per user across models. Daily reset is midnight `America/Los_Angeles`. Cap shared daily calls at `floor(0.8 × verified provider daily requests)`, reserving at least 20%. Apply project and model RPM, TPM and other applicable limits. Reserve conservatively for all counted tokens. Respect stricter provider windows.
-3. In one [database transaction](DATABASE.md) enforce unique (userId, requestId), lock budget rows, check and reserve before dispatch. Never rely on process memory in serverless functions. A duplicate returns 409 without another outbound attempt. Count attempted and uncertain sends. A crash leaves the reservation consumed.
-4. Allow one bounded generation per confirmed submission, including optional prose generation. No automated retry, billing upgrade or model failover. On provider 429 record a shared cooldown, honor Retry-After and show the next allowed time. On all refusals preserve local search, graph and structural reports.
+3. In one [database transaction](DATABASE.md) enforce unique (userId, requestId), take a transaction advisory lock, check and reserve before dispatch. Never rely on process memory in serverless functions. A duplicate returns 409 without another outbound attempt. Count attempted and uncertain sends. A crash leaves the reservation consumed.
+4. Allow one bounded generation per confirmed submission, including optional prose generation. No automated retry, billing upgrade or model failover. On provider 429 record a shared cooldown, and require a manual allowance check later. On all refusals preserve local search, graph and structural reports.
 
 ### Errors
 
@@ -74,7 +63,7 @@ Return a bounded JSON envelope with stable code, safe message, recovery and opti
 ```json
 {
   "error": {
-    "code": "QUOTA_EXHAUSTED",
+    "code": "QUOTA",
     "message": "No generation allowance remains in this window.",
     "recovery": "Use local evidence or wait for the next window."
   }

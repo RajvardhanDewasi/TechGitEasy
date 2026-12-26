@@ -25,6 +25,7 @@ type Props = {
   active: boolean;
   go: (s: Span) => void;
   map: (i: number) => void;
+  ask: (i: number) => void;
   lock: (busy: boolean) => void;
   busy: boolean;
 };
@@ -66,6 +67,7 @@ export default function Review({
   active,
   go,
   map,
+  ask,
   lock,
   busy,
 }: Props) {
@@ -309,6 +311,11 @@ export default function Review({
           <span role="status">{message}</span>
         </div>
       </section>
+      {job && job.report.after.seeds.length > 0 && (
+        <button className="pill" onClick={() => ask(job.report.after.seeds[0]!)}>
+          Ask AI about head impact
+        </button>
+      )}
       {job && (
         <Results
           key={cacheKey(r, job.base, job.options) + job.report.duration}

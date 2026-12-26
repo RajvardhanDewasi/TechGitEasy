@@ -54,7 +54,7 @@ Set-Clipboard -Value ' '
 | NEXTAUTH_URL | Required for accounts. Exact canonical origin, locally `http://localhost:3000`. Use the stable v4 variable, without a path or query. |
 | AUTH_SECRET | Required for accounts. Independent high-entropy secret for Auth.js, at least 32 characters. |
 | AUTH_GITHUB_ID, AUTH_GITHUB_SECRET | Required OAuth app identifier and secret for the same environment. |
-| GEMINI_API_KEY, GEMINI_MODEL, AI_ENABLED | Future only. Leave empty and false. No generation endpoint exists. |
+| GEMINI_API_KEY, GEMINI_MODEL, AI_ENABLED | Disabled by default. See [restricted Gemini setup](GEMINI_SETUP.md) for all required gates. |
 
 Keep secrets out of `NEXT_PUBLIC_`, Git, logs and screenshots. Shell variables take priority over files. Next.js and Prisma load local environment settings from the project root. Avoid conflicting values. Never run database commands in an unverified environment.
 
