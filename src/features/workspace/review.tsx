@@ -19,6 +19,7 @@ const Diff = dynamic(() => import("./impact-diff"), { ssr: false });
 const Source = dynamic(() => import("./source"), { ssr: false });
 const ImportedMap = dynamic(() => import("./imported-map"), { ssr: false });
 type Props = {
+  pair?: import("@/analysis/revisions").Pair;
   publish: (data: Data, selection?: import("@/analysis/recommend").Selection) => void;
   tests: boolean;
   toggleTests: () => void;
@@ -64,6 +65,7 @@ function execute(request: Request, signal: AbortSignal) {
   });
 }
 export default function Review({
+  pair,
   publish,
   tests,
   toggleTests,
@@ -81,11 +83,13 @@ export default function Review({
   const { scope } = useAccount(),
     g = r.graph!;
   const [history, list] = useState<Imported["history"]>([]),
-    [baseId, choose] = useState(""),
+    [baseId, choose] = useState(pair?.base.r.snapshot ?? ""),
     [node, pick] = useState(initial ?? 0),
-    [depth, limit] = useState(6),
+    [depth, limit] = useState(pair?.data.options.depth ?? 6),
     [q, filter] = useState("");
-  const [job, show] = useState<Session>(),
+  const [job, show] = useState<Session | undefined>(
+      pair ? { ...pair.data, previous: pair.base.project, cached: false } : undefined,
+    ),
     [message, say] = useState(""),
     [running, run] = useState(false);
   const control = useRef<AbortController | null>(null);
@@ -138,6 +142,10 @@ export default function Review({
     try {
       const db = saved ? await device(scope) : undefined;
       let previous: Project | undefined, base: Result | undefined;
+      if (revision && pair) {
+        previous = pair.base.project;
+        base = pair.base.r;
+      }
       if (revision && db) {
         previous = await db.openImport(r.repo, revision);
         signal.throwIfAborted();
@@ -264,6 +272,7 @@ export default function Review({
               onChange={(e) => choose(e.target.value)}
             >
               <option value="">Hypothetical edit</option>
+              {pair && <option value={pair.base.r.snapshot}>PR merge base</option>}
               {history.map((s) => (
                 <option key={s.snapshot} value={s.snapshot}>
                   {new Date(s.time).toLocaleString()} · {s.snapshot.slice(0, 12)}

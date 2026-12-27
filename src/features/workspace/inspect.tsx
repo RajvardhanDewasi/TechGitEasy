@@ -1,4 +1,6 @@
 "use client";
+import { tools } from "./extensions";
+
 import dynamic from "next/dynamic";
 import { GraphExplorer, GraphSummary } from "./graph-explorer";
 import { useAnalysis } from "./use-analysis";
@@ -15,6 +17,7 @@ const ImportedMap = dynamic(() => import("./imported-map"), {
   ssr: false,
   loading: () => <p role="status">Loading architecture…</p>,
 });
+const Extensions = dynamic(() => import("./extensions").then((m) => m.default), { ssr: false });
 const Publisher = dynamic(() => import("./publisher"), { ssr: false });
 const Debt = dynamic(() => import("./debt"), { ssr: false });
 const Chat = dynamic(() => import("./chat"), { ssr: false });
@@ -70,6 +73,8 @@ function Sync({ meta }: { meta: Meta }) {
   );
 }
 export function Inspect({
+  initialVersion,
+  pair,
   project,
   close,
   saved = true,
@@ -77,6 +82,8 @@ export function Inspect({
   mapLink,
   sourceLink,
 }: {
+  initialVersion?: import("@/analysis/semantic/model").Result;
+  pair?: import("@/analysis/revisions").Pair;
   project: Project;
   close: () => void;
   saved?: boolean;
@@ -105,7 +112,7 @@ export function Inspect({
     cancel,
     status,
     available,
-  } = useAnalysis(project, saved, auto);
+  } = useAnalysis(project, saved, auto, initialVersion);
   const dialog = useRef<HTMLDialogElement>(null),
     [chat, setChat] = useState<{ node?: number }>();
   function ask(node?: number) {
@@ -114,10 +121,14 @@ export function Inspect({
   }
   const [publication, publish] =
     useState<Pick<import("@/analysis/documents").Input, "impact" | "selection">>();
+  const [tool, chooseTool] = useState(""),
+    [alternate, visitVersion] = useState<import("@/analysis/revisions").Version>();
   const [quality, showQuality] = useState(false);
   const [tests, showTests] = useState(false);
-  const [impact, showImpact] = useState(false),
-    [entry, setEntry] = useState<{ id: number; node?: number }>(),
+  const [impact, showImpact] = useState(!!pair),
+    [entry, setEntry] = useState<{ id: number; node?: number } | undefined>(
+      pair ? { id: 1 } : undefined,
+    ),
     [tracing, lock] = useState(false);
   function review(node?: number, testsMode = false) {
     showTests(testsMode);
@@ -151,12 +162,38 @@ export function Inspect({
     visit(true);
     view(true);
   };
+  if (alternate)
+    return (
+      <Inspect
+        key={alternate.r.snapshot}
+        initialVersion={alternate.r}
+        project={alternate.project}
+        saved={false}
+        close={() => visitVersion(undefined)}
+      />
+    );
   return (
     <div className="ws-page lab stack">
+      {tool && r?.graph && (
+        <Extensions
+          saved={saved}
+          current={{ r, project }}
+          tool={tool}
+          close={() => chooseTool("")}
+          open={(value) => {
+            chooseTool("");
+            visitVersion(value);
+          }}
+          go={(at) => {
+            chooseTool("");
+            go(at);
+          }}
+        />
+      )}
       <div className="bar spread">
         <h1 className="text-xl font-semibold">{m.origin.name}</h1>
         <button className="pill" onClick={close}>
-          Back to repositories
+          {initialVersion && !pair ? "Back to previous revision" : "Back to repositories"}
         </button>
       </div>
       {r?.graph && (
@@ -176,6 +213,36 @@ export function Inspect({
             )}
           </div>
         </dialog>
+      )}
+      {pair && (
+        <section className="box stack break-all">
+          <h2>
+            PR #{pair.pr.number} · {pair.pr.title}
+          </h2>
+          <p>
+            Merge base {pair.pr.merge} · Head {pair.pr.head}
+          </p>
+          <p>
+            {pair.pr.files.length} / {pair.pr.total} GitHub changes ·{" "}
+            {pair.pr.incomplete ? "Incomplete file list" : "Review excluded files separately"}
+          </p>
+          <details>
+            <summary>PR review · quality, APIs and regression tests</summary>
+            <pre className="whitespace-pre-wrap">{pair.summary}</pre>
+          </details>
+          <button
+            className="pill"
+            onClick={() => {
+              const a = document.createElement("a");
+              a.href = URL.createObjectURL(new Blob([pair.summary], { type: "text/markdown" }));
+              a.download = "PR-" + pair.pr.number + ".md";
+              a.click();
+              setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+            }}
+          >
+            Export PR report
+          </button>
+        </section>
       )}
       {publication && r?.graph && (
         <Publisher
@@ -300,15 +367,31 @@ export function Inspect({
           </Button>
         )}
       </div>
+      {r?.graph && !busy && !tracing && (
+        <div className="bar">
+          {tools.map((name) => (
+            <button className="pill" key={name} onClick={() => chooseTool(name)}>
+              {name}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="bar">
         <span role="status">{status}</span>
+        {r?.incremental && (
+          <small>
+            {r.incremental.reason} · {r.incremental.retained} unchanged /{" "}
+            {r.incremental.invalidated} invalidated
+          </small>
+        )}
         {busy
           ? status !== "Checking local analysis…" && (
               <Button variant="outline" onClick={cancel}>
                 Cancel analysis
               </Button>
             )
-          : available &&
+          : !pair &&
+            available &&
             !tracing && (
               <>
                 <Button onClick={() => run("semantic")}>
@@ -361,6 +444,7 @@ export function Inspect({
           key={r.completed + "-" + entry.id}
           project={project}
           r={r}
+          pair={pair}
           initial={entry.node}
           saved={saved}
           tests={tests}

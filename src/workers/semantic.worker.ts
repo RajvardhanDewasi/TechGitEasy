@@ -31,7 +31,32 @@ self.onmessage = async ({ data }: MessageEvent<Start>) => {
         total,
         elapsed: Math.round(performance.now() - start),
       });
-    const result = analyze(data.input, data.mode, progress);
+    let cached: ReturnType<typeof import("@/analysis/semantic/incremental").plan> | undefined;
+    if (data.baseline) {
+      try {
+        progress("Checking previous snapshot");
+        const db = (await import("@/storage/local")).localWorkspace(data.baseline.scope);
+        const prior = (await db.listImports())
+          .find((x) => x.repo === repo)
+          ?.history.find((h) => h.snapshot !== snapshot);
+        if (prior) {
+          const p = await db.openImport(repo, prior.snapshot);
+          const old = await db.readSemantic(p.meta);
+          const { hashes, plan } = await import("@/analysis/semantic/incremental");
+          if (old && old.repo === repo && old.snapshot === p.meta.snapshot)
+            cached = plan(old, hashes(p), data.baseline.hashes);
+        }
+      } catch {
+        cached = undefined;
+      }
+    }
+    const result = analyze(data.input, data.mode, progress, cached?.reuse);
+    if (cached)
+      result.incremental = {
+        reason: cached.reason,
+        retained: cached.retained,
+        invalidated: cached.invalidated,
+      };
     result.graph = buildGraph(result, progress);
     progress("Measuring maintainability");
     result.quality = measure(result);

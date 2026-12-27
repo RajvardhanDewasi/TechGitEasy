@@ -13,7 +13,7 @@ import { valid, createIndex } from "@/analysis/semantic";
 import type { Project } from "@/ingestion/analyze";
 import { device } from "./device";
 import { useAccount } from "@/features/account";
-export function useAnalysis(project: Project, saved: boolean, auto: boolean) {
+export function useAnalysis(project: Project, saved: boolean, auto: boolean, initial?: Result) {
   const { scope } = useAccount();
   const data = useMemo(() => input(project.meta, project.files), [project]);
   const available = data.files.some((f) => supported.test(f.path));
@@ -106,6 +106,13 @@ export function useAnalysis(project: Project, saved: boolean, auto: boolean) {
           repo,
           snapshot,
           version: engine,
+          baseline:
+            saved && mode === "semantic" && !data.partial
+              ? {
+                  scope,
+                  hashes: project.files.map((f) => [f.path, f.hash] as [string, string]),
+                }
+              : undefined,
           input: data,
           mode,
           type: "START_ANALYSIS",
@@ -114,11 +121,17 @@ export function useAnalysis(project: Project, saved: boolean, auto: boolean) {
         finish("Unable to load compiler worker. Retry analysis.");
       }
     },
-    [data, saved, scope],
+    [data, saved, scope, project],
   );
   useEffect(() => {
     let disposed = false;
     async function load() {
+      if (initial) {
+        publish(initial);
+        tell("Analyzed in memory");
+        setBusy(false);
+        return;
+      }
       if (saved) {
         const cached = await (await device(scope)).readSemantic(project.meta);
         if (disposed) return;
@@ -160,7 +173,7 @@ export function useAnalysis(project: Project, saved: boolean, auto: boolean) {
       active.current?.abort();
       active.current = null;
     };
-  }, [auto, available, data, project, run, saved, scope]);
+  }, [auto, available, data, project, run, saved, scope, initial]);
   function cancel() {
     active.current?.abort();
     active.current = null;

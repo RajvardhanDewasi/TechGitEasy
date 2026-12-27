@@ -31,4 +31,4 @@ This audit describes the local implementation at the Phase 13 boundary. [Progres
 - No arbitrary-language compiler, complete dynamic dispatch resolver, comprehensive database introspection or authenticated private GitHub clone.
 - No general Mermaid editor or runtime, rich Markdown extensions, collaborative document editing, automatic repository writes or cloud source storage. The SVG preview represents generated edges, not arbitrary pasted diagram code.
 - No empirical fault-detection claim, live Gemini or billing verification, production database contention benchmark or exhaustive large-device capacity guarantee. PDF pagination depends on the browser. Automatic redaction cannot certify confidentiality.
-- Phase 14 and later work has not been started as part of this phase.
+- This audit covers Phases 0–13. See [advanced tools](ADVANCED_TOOLS.md) for the subsequent extensions.

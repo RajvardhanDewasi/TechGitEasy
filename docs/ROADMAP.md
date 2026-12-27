@@ -287,8 +287,8 @@ Select only extensions justified by evidence, scope and available resources.
 | Testing | Compare incremental and clean graphs, verify adapter fixtures or role revocation as applicable. Recheck core behavior with extensions disabled. |
 | Acceptance | Each adopted extension has a fixture, tests, cost review and off switch. Explicit deferral satisfies this optional gate. |
 
-- [ ] Record adopted and deferred options
-- [ ] Confirm unaffected core workflow
+- [x] Record [adopted and deferred options](ADVANCED_TOOLS.md) for 14A–14G
+- [x] Confirm unaffected core workflow
 
 ## Phase 15 · Testing and performance optimization
 

@@ -62,6 +62,7 @@ function connect() {
   db.version(6).stores({ impacts: "[scope+repo+key], " + parent + ", [scope+repo+snapshot]" });
   db.version(7).stores({ chats: "[scope+repo+snapshot], " + parent });
   db.version(8).stores({ documents: "[scope+repo+snapshot], " + parent });
+  db.version(9).stores({ reading: "[scope+repo+snapshot], " + parent });
   return db;
 }
 const id = z.string().regex(/^[\w-]{1,128}$/);
@@ -259,6 +260,21 @@ export function localWorkspace(partition: string) {
       [],
     );
   return {
+    reading: (r: Result, paths?: string[]) =>
+      run<string[]>("rw", async (db) => {
+        const { repo, snapshot } = r,
+          pk = [scope, repo, snapshot];
+        const table = db.table("reading");
+        if (!paths)
+          return z
+            .array(z.string())
+            .max(500)
+            .parse((await table.get(pk))?.paths ?? []);
+        if (!(await db.table("versions").get(pk))) throw Error("Missing snapshot");
+        if (paths.length) await table.put({ scope, repo, snapshot, paths });
+        else await table.delete(pk);
+        return paths;
+      }),
     readDocuments: (repo: string, snapshot: string) =>
       run<unknown>(
         "r",

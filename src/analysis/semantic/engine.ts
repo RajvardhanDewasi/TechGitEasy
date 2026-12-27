@@ -16,6 +16,7 @@ export function analyze(
   input: Input,
   mode: Mode = "semantic",
   progress: Progress = () => {},
+  reuse?: import("./incremental").Reuse,
 ): Result {
   const start = performance.now();
   const out: Records = {
@@ -41,8 +42,8 @@ export function analyze(
       message: "Over 4 million characters. Syntax only.",
     });
   }
-  const host = prepare(input, mode === "semantic", progress, out.diagnostics);
-  const ctx = link(extract(host, out, progress), progress);
+  const host = prepare(input, mode === "semantic", progress, out.diagnostics, reuse?.trees);
+  const ctx = link(extract(host, out, progress, reuse?.declarations), progress);
   progress("Detecting supported frameworks");
   detect(ctx);
   progress("Discovering test registrations");

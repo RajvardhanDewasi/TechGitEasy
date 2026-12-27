@@ -86,7 +86,7 @@ async function get(url: string, signal: AbortSignal, max: number) {
   }
   return result;
 }
-async function api(path: string, signal: AbortSignal): Promise<unknown> {
+export async function api(path: string, signal: AbortSignal): Promise<unknown> {
   return JSON.parse(
     new TextDecoder().decode(
       await get("https://api.github.com/repos/" + path, signal, 4000000),
@@ -116,7 +116,7 @@ export async function preview(value: string, branch: string, signal: AbortSignal
 }
 export type Preview = Awaited<ReturnType<typeof preview>>;
 export async function github(
-  info: Preview,
+  info: Pick<Preview, "owner" | "repo" | "tree" | "commit">,
   signal: AbortSignal,
   progress: (n: number, total: number, bytes: number) => void,
 ) {

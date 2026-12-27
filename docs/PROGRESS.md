@@ -1,6 +1,6 @@
 # Project progress
 
-**Current checkpoint · Phase 13, 2026-12-26.** See [documentation](DOCUMENTATION.md) and the [core feature audit](CORE_FEATURE_AUDIT.md). Stop before Phase 14.
+**Current checkpoint · Phase 14A–14G, 2026-12-27.** See [advanced tools](ADVANCED_TOOLS.md). Stop before Phase 15.
 
 **Previous checkpoint · Phase 4.** See [ingestion](REPOSITORY_INGESTION.md) for manual verification and [analysis handoff](ANALYSIS_ENGINE_HANDOFF.md) for the next boundary. Live public reads and local ZIP imports verified. The configured database passed its read-only connectivity check. The new migration and authenticated writes were tested only in isolation. Phase 5 requires separate authorization.
 
@@ -22,7 +22,7 @@
 | 11 | Code quality and technical debt | Implemented |
 | 12 | Intelligent test recommendations | Implemented |
 | 13 | Automated documentation and reporting | Implemented with bounded local reports |
-| 14 | Optional advanced integrations | Pending optional review |
+| 14 | Optional advanced integrations | 14A–14G implemented |
 | 15 | Testing and performance optimization | Pending |
 | 16 | Deployment and production readiness | Pending |
 | 17 | Academic documentation and research evaluation | Pending |
@@ -417,3 +417,9 @@ Suggested commit `feat: trace change impact across imported repository snapshots
 - Lint, formatting, typecheck, 106 Vitest checks and production build passed. All 39 production Chrome tests passed before a wording-only correction. Rebuilt and reran the production document workflow successfully afterward. The existing development preview had stalled at workspace identity, so verification used the isolated production server.
 - tests/unit/publisher.test.ts checks both fixture revisions, missing metadata, model links, redaction, storage isolation, 150 files and 2,000 diagram links. Browser tests inspect actual Markdown, HTML, JSON, SVG and 15 ZIP entries, history, section order, edit protection, Monaco evidence and mocked sample-only AI. Inspected all four pages of the generated A4 PDF. No live Gemini call or printer test.
 - Limits include bounded records and diagram groups, structural Markdown, same-file Prisma relationships and best-effort redaction. No Phase 14 work or deployment.
+
+## Phase 14A–14G · Advanced workspace tools
+
+- Added ingestion and analysis revisions, revision worker and job, evolution, semantic incremental planning, boundaries and flow. Wired importer, inspect, review, versions, comparison, reading and flow panels. Added IndexedDB v9 for optional reading progress. See [guide](ADVANCED_TOOLS.md) and [measurement limits](ANALYSIS_EVALUATION.md).
+- Lint, typecheck, 111 unit tests, production build and 41 production Chrome scenarios passed. Added revisions unit and browser suites with controlled PR requests, ZIP snapshots, local worker comparisons and downloaded report assertions.
+- No live GitHub or Gemini verification. Reading enhancement requires the approved sample. Flow is static. Cold incremental performance remains unmeasured. No deployment or subsequent phase.

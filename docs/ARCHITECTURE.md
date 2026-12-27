@@ -247,3 +247,7 @@ Test Intelligence and Impact Analyzer share the selection, comparison and naviga
 The imported workspace launches publisher.tsx with the selected project, semantic result and optional completed impact or recommendation context. The documents worker builds bounded sections and six edge projections. One sanitized model supplies Mermaid source and a separate SVG representation. No imported diagram, template or runner is evaluated. The main thread retains the edited Markdown and renders an escaped heading, list and paragraph subset inside a sandboxed frame. Print uses that frame. ZIP assembly uses the existing zip.js dependency in the worker.
 
 Only explicit saves use [IndexedDB v8](DATABASE.md). The imported publisher has no generation API connection. PaperTrade A alone can append an eligible cited explanation through the existing reviewed Chat component. Its frozen inputs, account and quota checks still apply. See [usage and limitations](DOCUMENTATION.md).
+
+## Phase 14 · Workspace extensions
+
+The importer delegates public PR reads to revisions.worker. The imported workspace lazy-loads extension dialogs and uses a cancellable revision job for historical reads and comparisons. Local versions use scoped IndexedDB. Public commit trees are requested explicitly and stay in memory. Semantic workers plan reuse before indexing. Rules, reading order and static traversal consume analyzed data without running project code. See [advanced tools](ADVANCED_TOOLS.md).

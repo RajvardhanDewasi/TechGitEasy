@@ -222,6 +222,9 @@ export function detect(ctx: ReturnType<typeof link>) {
       controller: clip(handler),
       target: lookup(handler)?.id,
       middleware: r.handlers.slice(0, -1).map(clip),
+      middlewareSites: r.handlers
+        .slice(0, -1)
+        .map((h) => ({ at: at(h), target: (byNode.get(h) ?? lookup(h))?.id })),
       evidence: full
         ? "Inferred from Express registration and static mount"
         : "Partial Express path · dynamic or unknown mount",

@@ -36,7 +36,12 @@ function category(n: ts.Node): Kind | undefined {
     return n.parent.flags & ts.NodeFlags.Const ? "Constant" : "Variable";
   }
 }
-export function extract(host: ReturnType<typeof prepare>, out: Records, progress: Progress) {
+export function extract(
+  host: ReturnType<typeof prepare>,
+  out: Records,
+  progress: Progress,
+  prior?: Map<string, Declaration>,
+) {
   const { checker, span, sources } = host;
   // The checker can pick the first of two conflicting star exports on invalid input.
   // Suppress such bindings unless the barrel explicitly names the winner.
@@ -138,66 +143,85 @@ export function extract(host: ReturnType<typeof prepare>, out: Records, progress
             : undefined;
         const named = n as ts.NamedDeclaration;
         const anchor = bound ?? named;
-        const statement =
-          ts.isVariableDeclaration(anchor) && ts.isVariableStatement(anchor.parent.parent)
-            ? anchor.parent.parent
-            : anchor;
-        const mods = (node: ts.Node) =>
-          ts.canHaveModifiers(node)
-            ? (ts.getModifiers(node)?.map((m) => m.getText()) ?? [])
-            : [];
-        const modifiers = [...new Set([...mods(statement), ...mods(n)])];
-        const loc = at(anchor);
-        const anonymous = !anchor.name && !ts.isConstructorDeclaration(n);
-        const name =
-          clip(anchor.name) ||
-          (anonymous
-            ? modifiers.includes("default")
-              ? "default"
-              : "<anonymous@" + loc.line + ":" + loc.column + ">"
-            : "constructor");
-        const qualified = ((parent?.qualified ? parent.qualified + "." : "") + name).slice(
-          -500,
-        );
-        const fn = callable(n) ? n : undefined;
-        const body = fn?.body;
-        const start = anchor.getStart();
-        const signature = sf.text
-          .slice(start, Math.min(start + 220, body?.getStart() ?? anchor.end))
-          .trim();
-        const doc = ts.getJSDocCommentsAndTags(statement)[0];
-        const s: Declaration = {
-          at: loc,
-          nameAt: anchor.name ? at(anchor.name) : undefined,
-          id: JSON.stringify([loc.snapshot, path, scope, name, start, kind]),
-          logical: JSON.stringify([path, qualified, kind]),
-          name,
-          qualified,
-          scope,
-          parent: parent?.id,
-          kind,
-          anonymous,
-          modifiers,
-          async: modifiers.includes("async"),
-          generator: !!fn?.asteriskToken,
-          parameters: fn?.parameters.map(clip) ?? [],
-          generics:
-            "typeParameters" in n
-              ? ((n as ts.FunctionDeclaration).typeParameters?.map(clip) ?? [])
-              : [],
-          returns: clip(fn?.type) || undefined,
-          type:
-            "type" in anchor
-              ? clip((anchor as ts.VariableDeclaration).type) || undefined
-              : undefined,
-          docs: clip(doc) || undefined,
-          signature,
-          lines: loc.endLine - loc.line + 1,
-          exported: modifiers.includes("export"),
-          default: modifiers.includes("default"),
-          roles: [],
-          evidence: [ts.SyntaxKind[n.kind]!],
-        };
+        const loc = at(anchor),
+          start = loc.start,
+          fn = callable(n) ? n : undefined,
+          body = fn?.body;
+        const cached = prior?.get(JSON.stringify([path, start, kind]));
+        let s: Declaration;
+        if (cached) {
+          const { name, modifiers } = cached;
+          s = {
+            ...cached,
+            at: loc,
+            nameAt: anchor.name ? at(anchor.name) : undefined,
+            id: JSON.stringify([loc.snapshot, path, scope, name, start, kind]),
+            parent: parent?.id,
+            exported: modifiers.includes("export"),
+            default: modifiers.includes("default"),
+            roles: [],
+            evidence: [ts.SyntaxKind[n.kind]!],
+          };
+        } else {
+          const statement =
+            ts.isVariableDeclaration(anchor) && ts.isVariableStatement(anchor.parent.parent)
+              ? anchor.parent.parent
+              : anchor;
+          const mods = (node: ts.Node) =>
+            ts.canHaveModifiers(node)
+              ? (ts.getModifiers(node)?.map((m) => m.getText()) ?? [])
+              : [];
+          const modifiers = [...new Set([...mods(statement), ...mods(n)])];
+
+          const anonymous = !anchor.name && !ts.isConstructorDeclaration(n);
+          const name =
+            clip(anchor.name) ||
+            (anonymous
+              ? modifiers.includes("default")
+                ? "default"
+                : "<anonymous@" + loc.line + ":" + loc.column + ">"
+              : "constructor");
+          const qualified = ((parent?.qualified ? parent.qualified + "." : "") + name).slice(
+            -500,
+          );
+
+          const signature = sf.text
+            .slice(start, Math.min(start + 220, body?.getStart() ?? anchor.end))
+            .trim();
+          const doc = ts.getJSDocCommentsAndTags(statement)[0];
+          s = {
+            at: loc,
+            nameAt: anchor.name ? at(anchor.name) : undefined,
+            id: JSON.stringify([loc.snapshot, path, scope, name, start, kind]),
+            logical: JSON.stringify([path, qualified, kind]),
+            name,
+            qualified,
+            scope,
+            parent: parent?.id,
+            kind,
+            anonymous,
+            modifiers,
+            async: modifiers.includes("async"),
+            generator: !!fn?.asteriskToken,
+            parameters: fn?.parameters.map(clip) ?? [],
+            generics:
+              "typeParameters" in n
+                ? ((n as ts.FunctionDeclaration).typeParameters?.map(clip) ?? [])
+                : [],
+            returns: clip(fn?.type) || undefined,
+            type:
+              "type" in anchor
+                ? clip((anchor as ts.VariableDeclaration).type) || undefined
+                : undefined,
+            docs: clip(doc) || undefined,
+            signature,
+            lines: loc.endLine - loc.line + 1,
+            exported: modifiers.includes("export"),
+            default: modifiers.includes("default"),
+            roles: [],
+            evidence: [ts.SyntaxKind[n.kind]!],
+          };
+        }
         if (fn) {
           nesting = 0;
           fnOwner = s;
@@ -215,7 +239,7 @@ export function extract(host: ReturnType<typeof prepare>, out: Records, progress
           ts.isTypeAliasDeclaration(n)
         ) {
           owner = s;
-          scope = qualified + "@" + start;
+          scope = s.qualified + "@" + start;
         }
       }
       if (fnOwner?.metrics) {

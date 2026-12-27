@@ -265,3 +265,7 @@ Rank graph records with BM25 (k1 = 1.2, b = 0.75), boosting explicit selection a
 5. Potential gaps are non-test modules outside forward runtime import reach of active test files, excluding modules with matching per-test hits. This can miss untested logic in an imported module. Aggregate data does not change the static selection.
 
 The earlier complexity bound applies to indexed coverage and graph traversal with bounded depth. Add the size of emitted callback-to-file joins and reference evidence. Selection is a review order, never a safety guarantee.
+
+## Phase 14 · Workspace extensions
+
+See [comparison and incremental rules](ADVANCED_TOOLS.md). Reverse invalidation takes linear time in files and import/export records using a growing visited set. Reuse never substitutes old graph endpoints for fresh bindings. Architecture comparison matches indexed identities before comparing values. Static flow tracks visited nodes on the selected path, so a cycle terminates that branch without excluding other paths.

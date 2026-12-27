@@ -67,6 +67,7 @@ export function prepare(
   semantic: boolean,
   progress: Progress,
   diagnostics: Diagnostic[],
+  trees?: Map<string, ts.SourceFile>,
 ) {
   progress("Preparing virtual filesystem");
   const fs = virtual(input);
@@ -267,7 +268,12 @@ export function prepare(
             : /\.[cm]?js$/i.test(p)
               ? ts.ScriptKind.JS
               : ts.ScriptKind.TS;
-      const sf = ts.createSourceFile(p, fs.readFile(p)!, ts.ScriptTarget.Latest, true, kind);
+      const cached = trees?.get(p);
+      const sf =
+        cached && cached.text === fs.readFile(p)
+          ? cached
+          : ts.createSourceFile(p, fs.readFile(p)!, ts.ScriptTarget.Latest, true, kind);
+      trees?.set(p, sf);
       sources.set(p, sf);
       // SourceFile.parseDiagnostics is not public. Use the program's syntactic API below.
     } catch {

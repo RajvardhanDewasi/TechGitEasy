@@ -1,4 +1,4 @@
-export const engine = "5.0.0-ts6.0.3-q11.0-tests12.0";
+export const engine = "5.0.0-ts6.0.3-q11.0-tests12.0-flow14";
 export type Mode = "semantic" | "syntax";
 export type Identity = { repo: string; snapshot: string; manifest: string; partial: boolean };
 export type Input = Identity & { files: { path: string; id: string; code: string }[] };
@@ -98,6 +98,7 @@ export type Route = {
   controller: string;
   target?: string;
   middleware: string[];
+  middlewareSites?: { at: Span; target?: string }[];
   at: Span;
   evidence: string;
 };
@@ -131,6 +132,7 @@ export type Result = Records &
     completed: number;
     duration: number;
     stats: Record<string, number>;
+    incremental?: { reason: string; retained: number; invalidated: number };
     graph?: Graph;
     testFiles?: import("./discovery").TestFile[];
     quality?: import("../quality").Quality;
@@ -150,7 +152,12 @@ export function input(meta: Identity, files: Input["files"]): Input {
   };
 }
 export type Job = Pick<Identity, "repo" | "snapshot"> & { id: string; version: string };
-export type Start = Job & { type: "START_ANALYSIS"; input: Input; mode: Mode };
+export type Start = Job & {
+  baseline?: { scope: string; hashes: [string, string][] };
+  type: "START_ANALYSIS";
+  input: Input;
+  mode: Mode;
+};
 export type Reply = Job &
   (
     | { type: "ANALYSIS_PROGRESS"; stage: string; done: number; total: number; elapsed: number }

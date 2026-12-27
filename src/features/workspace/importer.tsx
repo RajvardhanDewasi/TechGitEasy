@@ -1,4 +1,6 @@
 "use client";
+import type { Pair } from "@/analysis/revisions";
+import { useRevisionJob } from "./revision-job";
 
 import { useAccount } from "@/features/account";
 import { useRef, useState } from "react";
@@ -13,6 +15,9 @@ import type { Project } from "@/ingestion/analyze";
 import { Intake } from "./intake";
 import { githubError, zipError } from "./validation";
 export function ImportPage() {
+  const [pair, showPair] = useState<Pair>(),
+    [pr, enter] = useState("");
+  const job = useRevisionJob();
   const checking = useAccount().account.state === "loading";
   const [tab, choose] = useState(0),
     [url, setUrl] = useState(""),
@@ -24,6 +29,16 @@ export function ImportPage() {
   const input = useRef<HTMLInputElement>(null);
   const error =
     tab === 0 && url ? githubError(url, branch) : tab === 1 && file ? zipError(file) : "";
+  if (pair)
+    return (
+      <Inspect
+        project={pair.head.project}
+        initialVersion={pair.head.r}
+        pair={pair}
+        saved={false}
+        close={() => showPair(undefined)}
+      />
+    );
   if (opened)
     return (
       <Inspect
@@ -43,13 +58,45 @@ export function ImportPage() {
       <div className="split">
         <section className="box stack">
           <div className="seg">
-            {["GitHub repository", "Upload ZIP", "Explore demo"].map((t, i) => (
-              <button key={t} aria-pressed={tab === i} onClick={() => choose(i)}>
+            {["GitHub repository", "Upload ZIP", "Explore demo", "Pull request"].map((t, i) => (
+              <button
+                key={t}
+                aria-pressed={tab === i}
+                disabled={job.busy}
+                onClick={() => choose(i)}
+              >
                 {t}
               </button>
             ))}
           </div>
-          {tab === 0 ? (
+          {tab === 3 ? (
+            <>
+              <h2>Public pull request</h2>
+              <Input
+                aria-label="Pull request URL"
+                value={pr}
+                disabled={job.busy}
+                placeholder="https://github.com/owner/repo/pull/123"
+                onChange={(e) => enter(e.target.value)}
+              />
+              <p>Read-only GitHub access. Two public revisions are analyzed in memory.</p>
+              {job.busy ? (
+                <Button onClick={job.cancel}>Cancel</Button>
+              ) : (
+                <Button
+                  disabled={!pr || checking}
+                  onClick={() =>
+                    job.start({ kind: "pull", url: pr }, (data) => {
+                      if (data.kind === "pull") showPair(data.pair);
+                    })
+                  }
+                >
+                  Analyze pull request
+                </Button>
+              )}
+              <p role="status">{job.message}</p>
+            </>
+          ) : tab === 0 ? (
             <>
               <h2 className="bar">
                 <FolderGit2 size={18} />
@@ -141,7 +188,7 @@ export function ImportPage() {
               <DemoLink />
             </>
           )}
-          {tab !== 2 && (
+          {tab < 2 && (
             <>
               <p role="status" className={error ? "text-destructive" : "text-primary"}>
                 {error ||
