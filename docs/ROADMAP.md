@@ -303,8 +303,8 @@ Measure correctness, resource use and research outcomes on controlled inputs.
 | Testing | Run the full test matrix, repeat cold and warm measurements, compare equal-budget methods and rerun after fixes. |
 | Acceptance | Results trace to runs, misses and excluded cases are visible, privacy gates pass and capacity claims match measured devices. |
 
-- [ ] Publish sanitized results in project docs
-- [ ] Reverify regressions and open risks
+- [x] Publish sanitized results in [production readiness](PRODUCTION_READINESS.md)
+- [x] Reverify regressions and [record open risks](TECHNICAL_AUDIT.md)
 
 ## Phase 16 · Deployment and production readiness
 

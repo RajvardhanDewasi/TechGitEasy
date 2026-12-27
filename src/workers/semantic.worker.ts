@@ -1,6 +1,7 @@
+import { valid } from "@/analysis/semantic";
 import { measure } from "@/analysis/quality";
 import { buildGraph } from "@/analysis/graph/build";
-import { engine, type Reply, type Start } from "@/analysis/semantic/model";
+import { input, engine, type Reply, type Start } from "@/analysis/semantic/model";
 self.onmessage = async ({ data }: MessageEvent<Start>) => {
   if (
     data?.type !== "START_ANALYSIS" ||
@@ -32,7 +33,7 @@ self.onmessage = async ({ data }: MessageEvent<Start>) => {
         elapsed: Math.round(performance.now() - start),
       });
     let cached: ReturnType<typeof import("@/analysis/semantic/incremental").plan> | undefined;
-    if (data.baseline) {
+    if (data.baseline && data.mode === "semantic") {
       try {
         progress("Checking previous snapshot");
         const db = (await import("@/storage/local")).localWorkspace(data.baseline.scope);
@@ -43,7 +44,7 @@ self.onmessage = async ({ data }: MessageEvent<Start>) => {
           const p = await db.openImport(repo, prior.snapshot);
           const old = await db.readSemantic(p.meta);
           const { hashes, plan } = await import("@/analysis/semantic/incremental");
-          if (old && old.repo === repo && old.snapshot === p.meta.snapshot)
+          if (old && old.repo === repo && valid(old, input(p.meta, p.files)))
             cached = plan(old, hashes(p), data.baseline.hashes);
         }
       } catch {

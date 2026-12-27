@@ -1,6 +1,6 @@
 # Project progress
 
-**Current checkpoint · Phase 14A–14G, 2026-12-27.** See [advanced tools](ADVANCED_TOOLS.md). Stop before Phase 15.
+**Current checkpoint · Phase 15.** [Technical audit](TECHNICAL_AUDIT.md) and [production readiness](PRODUCTION_READINESS.md). Stop before Phase 16.
 
 **Previous checkpoint · Phase 4.** See [ingestion](REPOSITORY_INGESTION.md) for manual verification and [analysis handoff](ANALYSIS_ENGINE_HANDOFF.md) for the next boundary. Live public reads and local ZIP imports verified. The configured database passed its read-only connectivity check. The new migration and authenticated writes were tested only in isolation. Phase 5 requires separate authorization.
 
@@ -23,7 +23,7 @@
 | 12 | Intelligent test recommendations | Implemented |
 | 13 | Automated documentation and reporting | Implemented with bounded local reports |
 | 14 | Optional advanced integrations | 14A–14G implemented |
-| 15 | Testing and performance optimization | Pending |
+| 15 | Testing and performance optimization | Local verification, hosted checks blocked |
 | 16 | Deployment and production readiness | Pending |
 | 17 | Academic documentation and research evaluation | Pending |
 
@@ -423,3 +423,9 @@ Suggested commit `feat: trace change impact across imported repository snapshots
 - Added ingestion and analysis revisions, revision worker and job, evolution, semantic incremental planning, boundaries and flow. Wired importer, inspect, review, versions, comparison, reading and flow panels. Added IndexedDB v9 for optional reading progress. See [guide](ADVANCED_TOOLS.md) and [measurement limits](ANALYSIS_EVALUATION.md).
 - Lint, typecheck, 111 unit tests, production build and 41 production Chrome scenarios passed. Added revisions unit and browser suites with controlled PR requests, ZIP snapshots, local worker comparisons and downloaded report assertions.
 - No live GitHub or Gemini verification. Reading enhancement requires the approved sample. Flow is static. Cold incremental performance remains unmeasured. No deployment or subsequent phase.
+
+## Phase 15 · Audit and verification
+
+- 15A reviewed the Phase 14 handoff material, routes, storage, evidence checks, server and cost controls. Baseline 111 tests passed.
+- 15B tightened semantic and graph validation, guarded revision jobs, bounded history and indexed cycle comparisons. Added cache, worker, meter and responsive theme regressions. No dependency, schema or credential changes.
+- 15C passed Prisma validation, generation and isolated migration checks, lint, typecheck, formatting, 112 tests, production build and 45 Chrome scenarios including two live public imports. See [release evidence](PRODUCTION_READINESS.md). No hosted approval, deployment or Phase 16 work.

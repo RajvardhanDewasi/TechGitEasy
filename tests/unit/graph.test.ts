@@ -68,6 +68,19 @@ for (const f of [A, B])
     expect(g.edges.filter((e) => e.type === "HANDLED_BY")).toHaveLength(0);
     expect(g.edges.filter((e) => e.type === "TESTS")).toHaveLength(a ? 5 : 4);
     expect(validGraph(g, result)).toBe(true);
+    const first = g.nodes[0]!;
+    expect(validGraph({ ...g, nodes: [first, first, ...g.nodes.slice(2)] }, result)).toBe(
+      false,
+    );
+    expect(
+      validGraph(
+        {
+          ...g,
+          nodes: [{ ...first, at: { ...first.at, start: 0.5, end: 1 } }, ...g.nodes.slice(1)],
+        },
+        result,
+      ),
+    ).toBe(false);
     expect(validGraph(g, { ...result, snapshot: "wrong" })).toBe(false);
     console.log(f.revision, g.stats, g.duration);
     const extended = buildGraph(

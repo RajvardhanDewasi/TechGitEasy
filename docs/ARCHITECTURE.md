@@ -251,3 +251,7 @@ Only explicit saves use [IndexedDB v8](DATABASE.md). The imported publisher has 
 ## Phase 14 · Workspace extensions
 
 The importer delegates public PR reads to revisions.worker. The imported workspace lazy-loads extension dialogs and uses a cancellable revision job for historical reads and comparisons. Local versions use scoped IndexedDB. Public commit trees are requested explicitly and stay in memory. Semantic workers plan reuse before indexing. Rules, reading order and static traversal consume analyzed data without running project code. See [advanced tools](ADVANCED_TOOLS.md).
+
+## Phase 15 · Verification
+
+A semantic baseline must match its own stored manifest and contain each supported path exactly once before incremental reuse. Graph restore checks node key uniqueness, site membership and integral offsets. Revision worker lifecycle follows the active job identity. Time Machine keeps at most four additional fetched commits per open tool and stops after 100 commit pages. Cross-version cycle comparison indexes membership with sets.

@@ -157,3 +157,7 @@ Run npm run test -- tests/unit/source.test.ts tests/unit/ingestion.test.ts for a
 ## Phase 9 · Change impact
 
 Run npm run test -- tests/unit/impact.test.ts tests/unit/ingestion.test.ts --reporter=verbose and compare with [manual results](ANALYSIS_EVALUATION.md). Run npm run test:e2e -- impact.spec.ts ingestion.spec.ts with Chrome. Set LIVE_GITHUB=1 for the public smoke cases and E2E_PRODUCTION=1 after a successful production build. The two-ZIP case checks a deletion marker in Monaco, cancellation, cache reuse, filtered paths, graph entry, base line 2, JSON and Markdown downloads, print-frame evidence, mobile width and an outbound sentinel. The test checks printable content. The operating system PDF save dialog is manual.
+
+## Phase 15 · Verification
+
+Run npm run prisma:validate, npm run prisma:generate, npm run test:migration, npm run lint, npm run typecheck, npm run format:check, npm run test and npm run build. The migration harness uses disposable PGlite. For Chrome set PLAYWRIGHT_CHANNEL=chrome and E2E_PRODUCTION=1 in an isolated process with AI disabled and account settings empty. Run npm run test:e2e with an ignored output directory. LIVE_GITHUB=1 opts into two public read-only imports. Never enable live Gemini for this suite. See [actual results](PRODUCTION_READINESS.md).

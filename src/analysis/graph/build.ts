@@ -305,19 +305,34 @@ export function validGraph(g: Graph | undefined, r: Result): g is Graph {
   const files = new Map(r.files.map((f) => [f.path, f.id]));
   const valid = (at: Span) =>
     at?.snapshot === r.snapshot &&
+    files.has(at.path) &&
+    Number.isSafeInteger(at.start) &&
+    Number.isSafeInteger(at.end) &&
     at.repo === r.repo &&
     files.get(at.path) === at.file &&
     at.start >= 0 &&
     at.end >= at.start;
   const id = (i: number) => Number.isInteger(i) && !!g.nodes[i];
   return (
-    g.nodes.every((n) => valid(n.at) && typeof n.label === "string") &&
-    g.edges.every(
-      (e) => id(e.from) && id(e.to) && e.sites?.length && e.sites.every((s) => valid(s.at)),
+    new Set(g.nodes.map((n) => n?.key)).size === g.nodes.length &&
+    g.nodes.every(
+      (n) => typeof n?.key === "string" && valid(n.at) && typeof n.label === "string",
     ) &&
-    g.ranking?.every((x) => id(x.node)) &&
-    g.cycles?.modules?.every((c) => c.every(id)) &&
-    g.cycles?.calls?.every((c) => c.every(id)) &&
-    g.unresolved?.every((x) => valid(x.at))
+    g.edges.every(
+      (e) =>
+        id(e?.from) &&
+        id(e.to) &&
+        Array.isArray(e.sites) &&
+        e.sites.length > 0 &&
+        e.sites.every((s) => valid(s?.at)),
+    ) &&
+    Array.isArray(g.ranking) &&
+    g.ranking.every((x) => id(x?.node)) &&
+    Array.isArray(g.cycles?.modules) &&
+    g.cycles.modules.every((c) => Array.isArray(c) && c.every(id)) &&
+    Array.isArray(g.cycles?.calls) &&
+    g.cycles.calls.every((c) => Array.isArray(c) && c.every(id)) &&
+    Array.isArray(g.unresolved) &&
+    g.unresolved.every((x) => valid(x?.at))
   );
 }

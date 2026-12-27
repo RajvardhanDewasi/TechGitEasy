@@ -1,4 +1,11 @@
-import { engine, type Result, type Site, type Input, type Declaration } from "./model";
+import {
+  supported,
+  engine,
+  type Result,
+  type Site,
+  type Input,
+  type Declaration,
+} from "./model";
 export function valid(r: Result, p: Input) {
   if (
     !r ||
@@ -12,10 +19,16 @@ export function valid(r: Result, p: Input) {
   )
     return false;
   const files = new Map(p.files.map((f) => [f.path, f]));
-  const ids = new Set(r.symbols.map((s) => s.id));
+  const expected = new Set(p.files.filter((f) => supported.test(f.path)).map((f) => f.path));
+  if (
+    expected.size !== r.files.length ||
+    r.files.some((f) => !f || !expected.delete(f.path) || files.get(f.path)?.id !== f.id)
+  )
+    return false;
+  const ids = new Set(r.symbols.map((s) => s?.id));
   return (
     ids.size === r.symbols.length &&
-    r.files.every((f) => files.get(f.path)?.id === f.id) &&
+    r.symbols.every((s) => typeof s?.id === "string") &&
     r.symbols.every(
       (s) =>
         typeof s.qualified === "string" &&
@@ -37,6 +50,7 @@ export function valid(r: Result, p: Input) {
       (rows) =>
         Array.isArray(rows) &&
         rows.every((row) => {
+          if (!row || typeof row !== "object") return false;
           const f = files.get(row.at?.path ?? "");
           return (
             ((!row.at && "code" in row) ||
@@ -45,6 +59,8 @@ export function valid(r: Result, p: Input) {
                 row.at.file === f.id &&
                 row.at.repo === p.repo &&
                 row.at.snapshot === p.snapshot &&
+                Number.isSafeInteger(row.at.start) &&
+                Number.isSafeInteger(row.at.end) &&
                 row.at.start >= 0 &&
                 row.at.end >= row.at.start &&
                 row.at.end <= f.code.length)) &&

@@ -62,6 +62,7 @@ export default function Versions({
         ]);
       })
       .catch(() => {
+        if (!live) return;
         warn("Saved history unavailable.");
         set([{ name: "Current", source: { kind: "active", value: { project, r } } }]);
       });
@@ -92,6 +93,7 @@ export default function Versions({
     return () => clearTimeout(id);
   });
   function load(source: Source, visit = false) {
+    warn("");
     start({ kind: "open", source }, (m) => {
       if (m.kind !== "open") return;
       if (visit) {
@@ -128,8 +130,8 @@ export default function Versions({
         </p>
       ) : (
         <p>
-          Saved snapshots in import order, current snapshot last. Fetched commits are prepended
-          in memory. Playback compares adjacent entries.
+          Saved snapshots in import order, current snapshot last. Up to four fetched commits are
+          prepended in memory. Playback compares adjacent entries.
         </p>
       )}
       {!all && origin.source === "GitHub" && (
@@ -142,7 +144,7 @@ export default function Versions({
               start({ kind: "history", url: origin.url, sha: origin.commit, page }, (m) => {
                 if (m.kind === "history") {
                   offer([...choices, ...m.commits]);
-                  more(m.commits.length === 30 ? page + 1 : 0);
+                  more(m.commits.length === 30 && page < 100 ? page + 1 : 0);
                 }
               })
             }
@@ -154,7 +156,11 @@ export default function Versions({
             render={(c) => (
               <button
                 className="jump"
-                disabled={busy || play}
+                disabled={
+                  busy ||
+                  play ||
+                  items.filter((item) => item.source.kind === "active").length >= 5
+                }
                 onClick={() => load({ kind: "remote", url: origin.url, sha: c.sha })}
               >
                 Fetch {c.sha.slice(0, 12)} · {c.date}
@@ -263,8 +269,19 @@ export default function Versions({
               return (
                 <div key={key} className="box">
                   <strong>{key}</strong> · {v} → {n} ({n > v ? "+" : ""}
-                  {n - v})<meter className="block w-full" value={v} max={Math.max(1, v, n)} />
-                  <meter className="block w-full" value={n} max={Math.max(1, v, n)} />
+                  {n - v})
+                  <meter
+                    aria-label={key + " left"}
+                    className="block w-full"
+                    value={v}
+                    max={Math.max(1, v, n)}
+                  />
+                  <meter
+                    aria-label={key + " right"}
+                    className="block w-full"
+                    value={n}
+                    max={Math.max(1, v, n)}
+                  />
                 </div>
               );
             })}

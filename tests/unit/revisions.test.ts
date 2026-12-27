@@ -1,3 +1,5 @@
+import { valid } from "@/analysis/semantic";
+import { input } from "@/analysis/semantic/model";
 import { test, expect, vi, afterEach } from "vitest";
 import { pullAddress, pullInfo } from "@/ingestion/revisions";
 afterEach(() => vi.unstubAllGlobals());
@@ -158,4 +160,18 @@ test("entry learning path, cyclic middleware flow and normalized comparison", as
   expect(report.left.normalized["Runtime dependencies / module"]).toBe(0.5);
   expect(report.right.normalized["Complexity / function"]).toBeNull();
   expect(renderComparison(report)).toContain("Repository comparison");
+});
+
+test("cached declarations require every supported file exactly once", async () => {
+  const p = await fixtureProject({
+    "a.ts": "export const a=1",
+    "b.ts": "export const b=2",
+    "package.json": "{}",
+  });
+  const { r } = build(p),
+    source = input(p.meta, p.files);
+  expect(valid(r, source)).toBe(true);
+  expect(valid({ ...r, files: r.files.slice(1) }, source)).toBe(false);
+  expect(valid({ ...r, files: [r.files[0]!, r.files[0]!] }, source)).toBe(false);
+  expect(valid({ ...r, manifest: "stale" }, source)).toBe(false);
 });

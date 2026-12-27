@@ -102,6 +102,8 @@ function delta(a: Index, b: Index) {
 export function evolution(left: Version, right: Version) {
   const a = architecture(left),
     b = architecture(right);
+  const prior = new Set(a.cycles),
+    next = new Set(b.cycles);
   return {
     sharedNodes: [...a.nodes.keys()].filter((k) => b.nodes.has(k)).length,
     sharedEdges: [...a.edges.keys()].filter((k) => b.edges.has(k)).length,
@@ -109,8 +111,8 @@ export function evolution(left: Version, right: Version) {
     right: describeVersion(right),
     nodes: delta(a.nodes, b.nodes),
     edges: delta(a.edges, b.edges),
-    introduced: b.cycles.filter((c) => !a.cycles.includes(c)),
-    resolved: a.cycles.filter((c) => !b.cycles.includes(c)),
+    introduced: b.cycles.filter((c) => !prior.has(c)),
+    resolved: a.cycles.filter((c) => !next.has(c)),
   };
 }
 export type Evolution = ReturnType<typeof evolution>;

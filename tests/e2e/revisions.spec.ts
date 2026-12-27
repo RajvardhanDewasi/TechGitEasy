@@ -100,6 +100,7 @@ test("two snapshots, local tools, static playback and comparison", async ({ page
   await click("Time Machine");
   await click("Play timeline");
   await expect(main.getByText(/Nodes modified · 2/)).toBeVisible({ timeout: 15000 });
+  await expect(main.getByRole("meter", { name: "Complexity left", exact: true })).toBeVisible();
   await click("Close tool");
   await click("Compare repositories");
   await click("Compare architecture");
@@ -111,4 +112,23 @@ test("two snapshots, local tools, static playback and comparison", async ({ page
   const result = JSON.parse(await readFile(await (await event).path(), "utf8"));
   expect(result.left.snapshot).not.toEqual(result.right.snapshot);
   expect(result.sharedNodes).toBeGreaterThan(2);
+});
+
+test("worker startup failure leaves the importer usable", async ({ page }) => {
+  await page.goto("/workspace/import");
+  await page.getByRole("button", { name: "Pull request", exact: true }).click();
+  await page.getByLabel("Pull request URL").fill("https://github.com/org/repo/pull/7");
+  await page.evaluate(() => {
+    window.Worker = new Proxy(window.Worker, {
+      construct() {
+        throw new DOMException("Worker blocked");
+      },
+    });
+  });
+  const start = page.getByRole("button", { name: "Analyze pull request" });
+  await start.click();
+  await expect(page.getByText(/Cannot start analysis/)).toBeVisible();
+  await expect(start).toBeEnabled();
+  await page.getByRole("button", { name: "Upload ZIP" }).click();
+  await expect(page.getByLabel("Select archive")).toBeAttached();
 });

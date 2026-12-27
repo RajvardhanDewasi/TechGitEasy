@@ -259,3 +259,22 @@ test("long nested breadcrumb stays on one line at intermediate widths", async ({
   }
   expect(errors).toEqual([]);
 });
+
+test("theme and overflow across phone tablet and desktop", async ({ page }) => {
+  const errors = watch(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await ready(page, demoHref());
+  for (const theme of ["dark", "light"]) {
+    if (theme === "light")
+      await page.getByRole("button", { name: "Use light theme", exact: true }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+    for (const width of [390, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await snap(page, theme + "-" + width);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(width);
+    }
+  }
+  expect(errors).toEqual([]);
+});
