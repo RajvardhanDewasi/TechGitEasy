@@ -48,3 +48,6 @@ Both imports exercised saved analysis, architecture, impact, source and reopenin
 - [ ] Leave AI_ENABLED=false unless the [Gemini setup](GEMINI_SETUP.md) is approved. The local model identifier matches gemini-3.5-flash-lite. Verify GEMINI_MODEL, GEMINI_API_KEY, AI_ELIGIBILITY_VERIFIED, AI_FREE_PROJECT_VERIFIED and AI_ALLOWED_USERS privately. Set AI_USER_RPD and AI_USER_RPM within 5/day and 2/minute. Supply actual project allowances as AI_GLOBAL_RPD, AI_GLOBAL_RPM and AI_GLOBAL_TPM. The server applies the 80% cap. Use a dedicated unbilled project, review consent, cache isolation, deduplication and cooldown. No arbitrary repository excerpts.
 - [ ] Recheck guest and account workflows, network privacy, local exports, mobile layout, performance budgets and rollback on an authorized host before changing this decision.
 
+## Phase 16A addendum
+
+The [guest preview configuration](VERCEL_SETUP.md) passed [local checks](DEPLOYMENT.md). Production remains NO-GO. A preview-only authorization requires an established project with deployment history. No hosted verification has occurred.

@@ -1,6 +1,6 @@
 # Project progress
 
-**Current checkpoint · Phase 15.** [Technical audit](TECHNICAL_AUDIT.md) and [production readiness](PRODUCTION_READINESS.md). Stop before Phase 16.
+**Current checkpoint · Phase 16A.** [Vercel preparation](VERCEL_SETUP.md) complete locally. No deployment authorized.
 
 **Previous checkpoint · Phase 4.** See [ingestion](REPOSITORY_INGESTION.md) for manual verification and [analysis handoff](ANALYSIS_ENGINE_HANDOFF.md) for the next boundary. Live public reads and local ZIP imports verified. The configured database passed its read-only connectivity check. The new migration and authenticated writes were tested only in isolation. Phase 5 requires separate authorization.
 
@@ -24,7 +24,7 @@
 | 13 | Automated documentation and reporting | Implemented with bounded local reports |
 | 14 | Optional advanced integrations | 14A–14G implemented |
 | 15 | Testing and performance optimization | Local verification, hosted checks blocked |
-| 16 | Deployment and production readiness | Pending |
+| 16 | Deployment and production readiness | 16A prepared locally, publication pending |
 | 17 | Academic documentation and research evaluation | Pending |
 
 Follow the [roadmap](ROADMAP.md) in order. Each phase ends with evidence, an updated entry here, relevant design updates and a commit suggestion. Stop before the next phase.
@@ -429,3 +429,9 @@ Suggested commit `feat: trace change impact across imported repository snapshots
 - 15A reviewed the Phase 14 handoff material, routes, storage, evidence checks, server and cost controls. Baseline 111 tests passed.
 - 15B tightened semantic and graph validation, guarded revision jobs, bounded history and indexed cycle comparisons. Added cache, worker, meter and responsive theme regressions. No dependency, schema or credential changes.
 - 15C passed Prisma validation, generation and isolated migration checks, lint, typecheck, formatting, 112 tests, production build and 45 Chrome scenarios including two live public imports. See [release evidence](PRODUCTION_READINESS.md). No hosted approval, deployment or Phase 16 work.
+
+## Phase 16A · Preview preparation
+
+- Reviewed the audit, readiness gates and provider constraints. Updated .env.example, next.config.ts, src/config/app.ts and backend callback tests. Added [setup and rollback](VERCEL_SETUP.md).
+- Lint, strict typecheck, 113 tests, Prisma validation, clean install and production build passed. Ten focused production Chrome checks passed in a credential-free copy. See [trace evidence](DEPLOYMENT.md).
+- No hosting, migration, secret edits or provider activation. Stop before deployment. A new project uses Production settings on first deployment.

@@ -319,6 +319,7 @@ Run an authorized academic demo independently of the development machine.
 | Testing | Smoke-test worker, source, ZIP, cancel, comparison, export and deletion from a clean second device. Check logs, network, quotas and fallback. |
 | Acceptance | Second device completes the demo with developer laptop off. No paid dependency or unauthorized transfer. Record any disabled integration. |
 
+- [x] 16A · [Prepare the controlled guest preview locally](VERCEL_SETUP.md)
 - [ ] Record release and verification evidence
 - [ ] Verify rollback and cost monitoring
 

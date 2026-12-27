@@ -253,69 +253,86 @@ it("fails closed with sanitized errors and no credentials", async () => {
 });
 import { createRequire } from "node:module";
 import NextAuth from "next-auth";
-it("exercises Auth.js CSRF, authorization URL and database logout without contacting GitHub", async () => {
-  // Supply only the two request context functions used by the v4 App Router handler.
-  const requestContext = createRequire(import.meta.url)("next/headers") as {
-    headers: () => Promise<Headers>;
-    cookies: () => Promise<{ getAll: () => { name: string; value: string }[] }>;
-  };
-  const jar = new Map<string, string>();
-  const headers = vi
-    .spyOn(requestContext, "headers")
-    .mockResolvedValue(new Headers({ host: "localhost:3000" }));
-  const cookies = vi
-    .spyOn(requestContext, "cookies")
-    .mockResolvedValue({ getAll: () => Array.from(jar, ([name, value]) => ({ name, value })) });
-  vi.stubEnv("NEXTAUTH_URL", origin);
-  async function request(action: string, params?: Record<string, string>) {
-    const req = new NextRequest(
-      origin + "/api/auth/" + action,
-      params
-        ? {
-            method: "POST",
-            body: new URLSearchParams({
-              ...params,
-              json: "true",
-              callbackUrl: "https://untrusted.invalid",
-            }),
-          }
-        : {},
-    );
-    const response: Response = await NextAuth(
-      req,
-      { params: Promise.resolve({ nextauth: action.split("/") }) },
-      authOptions(config, db),
-    );
-    for (const cookie of response.headers.getSetCookie()) {
-      const [key, value] = cookie.split(";")[0]!.split("=");
-      jar.set(key!, decodeURIComponent(value!));
-    }
-    return response.json();
-  }
-  try {
-    const { csrfToken } = await request("csrf");
-    const bad = await request("signin/github", { csrfToken: "incorrect" });
-    expect(new URL(bad.url).origin).toBe(origin);
-    const target = new URL((await request("signin/github", { csrfToken })).url);
-    expect(target.origin).toBe("https://github.com");
-    expect(target.searchParams.get("scope")).toBe("read:user");
-    expect(target.searchParams.get("redirect_uri")).toBe(origin + "/api/auth/callback/github");
-    expect(target.searchParams.has("state")).toBe(true);
-    expect(target.searchParams.get("code_challenge_method")).toBe("S256");
-    await client("logout");
-    jar.set(config.cookie, "logout");
-    expect(await request("session")).toEqual({
-      user: { name: null, image: null },
-      expires: expect.any(String),
+it.each([origin, "https://academic.example.org"])(
+  "exercises Auth.js CSRF, authorization URL and database logout at %s without contacting GitHub",
+  async (origin) => {
+    const hosted = origin.startsWith("https:");
+    const config = configuration({
+      NEXTAUTH_URL: origin,
+      DATABASE_URL: "postgresql://localhost/test",
+      AUTH_GITHUB_ID: "test",
+      AUTH_GITHUB_SECRET: "test",
+      AUTH_SECRET: "x".repeat(32),
+    })!;
+    if (hosted) vi.stubEnv("VERCEL", "1");
+    expect(config.secure).toBe(hosted);
+    expect(config.cookie).toBe((hosted ? "__Secure-" : "") + "next-auth.session-token");
+    const sessionId = hosted ? "hosted-logout" : "logout";
+    // Supply only the two request context functions used by the v4 App Router handler.
+    const requestContext = createRequire(import.meta.url)("next/headers") as {
+      headers: () => Promise<Headers>;
+      cookies: () => Promise<{ getAll: () => { name: string; value: string }[] }>;
+    };
+    const jar = new Map<string, string>();
+    const headers = vi
+      .spyOn(requestContext, "headers")
+      .mockResolvedValue(new Headers({ host: new URL(origin).host }));
+    const cookies = vi.spyOn(requestContext, "cookies").mockResolvedValue({
+      getAll: () => Array.from(jar, ([name, value]) => ({ name, value })),
     });
-    expect((await request("signout", { csrfToken })).url).toBe(origin + "/workspace");
-    expect(await db.session.findUnique({ where: { sessionToken: "logout" } })).toBeNull();
-  } finally {
-    headers.mockRestore();
-    cookies.mockRestore();
-    vi.unstubAllEnvs();
-  }
-});
+    vi.stubEnv("NEXTAUTH_URL", origin);
+    async function request(action: string, params?: Record<string, string>) {
+      const req = new NextRequest(
+        origin + "/api/auth/" + action,
+        params
+          ? {
+              method: "POST",
+              body: new URLSearchParams({
+                ...params,
+                json: "true",
+                callbackUrl: "https://untrusted.invalid",
+              }),
+            }
+          : {},
+      );
+      const response: Response = await NextAuth(
+        req,
+        { params: Promise.resolve({ nextauth: action.split("/") }) },
+        authOptions(config, db),
+      );
+      for (const cookie of response.headers.getSetCookie()) {
+        const [key, value] = cookie.split(";")[0]!.split("=");
+        jar.set(key!, decodeURIComponent(value!));
+      }
+      return response.json();
+    }
+    try {
+      const { csrfToken } = await request("csrf");
+      const bad = await request("signin/github", { csrfToken: "incorrect" });
+      expect(new URL(bad.url).origin).toBe(origin);
+      const target = new URL((await request("signin/github", { csrfToken })).url);
+      expect(target.origin).toBe("https://github.com");
+      expect(target.searchParams.get("scope")).toBe("read:user");
+      expect(target.searchParams.get("redirect_uri")).toBe(
+        origin + "/api/auth/callback/github",
+      );
+      expect(target.searchParams.has("state")).toBe(true);
+      expect(target.searchParams.get("code_challenge_method")).toBe("S256");
+      await client(sessionId);
+      jar.set(config.cookie, sessionId);
+      expect(await request("session")).toEqual({
+        user: { name: null, image: null },
+        expires: expect.any(String),
+      });
+      expect((await request("signout", { csrfToken })).url).toBe(origin + "/workspace");
+      expect(await db.session.findUnique({ where: { sessionToken: sessionId } })).toBeNull();
+    } finally {
+      headers.mockRestore();
+      cookies.mockRestore();
+      vi.unstubAllEnvs();
+    }
+  },
+);
 it("stores only consented public import counts with unknown semantic metrics", async () => {
   const { call } = await client("public-import");
   const input = {

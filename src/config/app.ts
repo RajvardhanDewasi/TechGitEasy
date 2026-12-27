@@ -1,9 +1,8 @@
-import { version } from "../../package.json";
 export const appConfig = {
   name: "TechGitEasy",
   description:
     "Explore how TypeScript files connect with code analysis that runs in your browser.",
-  version,
+  version: process.env.NEXT_PUBLIC_APP_VERSION ?? "dev",
   phase: "4",
   tagline: ["Understand your codebase.", "Before you change it."],
   brandDescription:
