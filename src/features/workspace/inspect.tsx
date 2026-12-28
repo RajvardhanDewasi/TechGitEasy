@@ -1,4 +1,5 @@
 "use client";
+import { ArrowLeft } from "lucide-react";
 import { tools } from "./extensions";
 
 import dynamic from "next/dynamic";
@@ -6,7 +7,9 @@ import { GraphExplorer, GraphSummary } from "./graph-explorer";
 import { useAnalysis } from "./use-analysis";
 import { Summary, Routes, type Navigate } from "./semantic";
 import type { Declaration, Span } from "@/analysis/semantic/model";
-import { useState, useRef } from "react";
+import { RegisterTools } from "./session";
+import type { ViewId } from "./routes";
+import { useState, useRef, useContext, useLayoutEffect } from "react";
 import { Input } from "@/components/ui/fields";
 import { Button } from "@/components/ui/button";
 import { useAccount } from "@/features/account";
@@ -73,15 +76,19 @@ function Sync({ meta }: { meta: Meta }) {
   );
 }
 export function Inspect({
+  returnLabel = "repositories",
   initialVersion,
   pair,
   project,
   close,
+  returnToPage = close,
   saved = true,
   auto = false,
   mapLink,
   sourceLink,
 }: {
+  returnLabel?: string;
+  returnToPage?: () => void;
   initialVersion?: import("@/analysis/semantic/model").Result;
   pair?: import("@/analysis/revisions").Pair;
   project: Project;
@@ -162,6 +169,83 @@ export function Inspect({
     visit(true);
     view(true);
   };
+  const inTool = quality || impact || code || api || graph || map;
+  function overview() {
+    showQuality(false);
+    showImpact(false);
+    view(false);
+    showApi(false);
+    showGraph(false);
+    setMap(false);
+    if (/^#(map|code)=/.test(location.hash))
+      history.replaceState(history.state, "", location.pathname + location.search);
+    const area = document.getElementById("workspace-content");
+    area?.scrollTo(0, 0);
+    area?.focus({ preventScroll: true });
+  }
+  const current: ViewId = impact
+    ? tests
+      ? "tests"
+      : "impact"
+    : quality
+      ? "quality"
+      : map
+        ? "architecture"
+        : graph
+          ? "dependencies"
+          : api
+            ? "api"
+            : code
+              ? "code"
+              : "overview";
+  function openView(id: ViewId) {
+    if (id === "assistant") return ask();
+    if (id === "reports" || id === "documentation") return publish({});
+    if (id === "impact" || id === "tests") return review(undefined, id === "tests");
+    if (id === "overview") return overview();
+    showQuality(id === "quality");
+    showImpact(false);
+    view(id === "code");
+    if (id === "code") visit(true);
+    showApi(id === "api");
+    showGraph(id === "dependencies");
+    if (id === "dependencies") seed(0);
+    setMap(id === "architecture");
+    if (id === "architecture") mount(true);
+  }
+  const register = useContext(RegisterTools);
+  const actions = useRef({ openView, returnToPage });
+  useLayoutEffect(() => {
+    actions.current = { openView, returnToPage };
+  });
+  useLayoutEffect(() => {
+    if (alternate) return;
+    const available: ViewId[] = ["overview", "code"];
+    if (r) available.push("api");
+    if (r?.graph) {
+      available.push(
+        "architecture",
+        "dependencies",
+        "assistant",
+        "impact",
+        "tests",
+        "documentation",
+        "reports",
+      );
+      if (r.quality) available.push("quality");
+    }
+    register({
+      name: m.origin.name,
+      active: current,
+      available,
+      leave: () => actions.current.returnToPage(),
+      open: (id) => {
+        document.getElementById("workspace-content")?.scrollTo(0, 0);
+        actions.current.openView(id);
+      },
+    });
+    return () => register();
+  }, [alternate, current, m.origin.name, r, register]);
   if (alternate)
     return (
       <Inspect
@@ -192,9 +276,21 @@ export function Inspect({
       )}
       <div className="bar spread">
         <h1 className="text-xl font-semibold">{m.origin.name}</h1>
-        <button className="pill" onClick={close}>
-          {initialVersion && !pair ? "Back to previous revision" : "Back to repositories"}
-        </button>
+        <div className="bar">
+          {inTool && (
+            <button className="ws-return" onClick={overview}>
+              <ArrowLeft size={16} aria-hidden />
+              Back to overview
+            </button>
+          )}
+          <button className="pill" onClick={close}>
+            {initialVersion && !pair
+              ? "Back to previous revision"
+              : pair
+                ? "Back to pull request import"
+                : "Back to " + returnLabel}
+          </button>
+        </div>
       </div>
       {r?.graph && (
         <dialog
@@ -264,94 +360,40 @@ export function Inspect({
             Repository assistant
           </Button>
         )}
-        <Button
-          variant={quality || impact || code || api || graph || map ? "outline" : "primary"}
-          onClick={() => {
-            showQuality(false);
-            showImpact(false);
-            view(false);
-            showApi(false);
-            showGraph(false);
-            setMap(false);
-          }}
-        >
+        <Button variant={inTool ? "outline" : "primary"} onClick={overview}>
           Overview
         </Button>
-        <Button
-          variant={code ? "primary" : "outline"}
-          onClick={() => {
-            showQuality(false);
-            showImpact(false);
-            visit(true);
-            view(true);
-            showApi(false);
-            showGraph(false);
-            setMap(false);
-          }}
-        >
+        <Button variant={code ? "primary" : "outline"} onClick={() => openView("code")}>
           Code Explorer
         </Button>
         {r && (
-          <Button
-            variant={api ? "primary" : "outline"}
-            onClick={() => {
-              showQuality(false);
-              showImpact(false);
-              view(false);
-              showApi(true);
-              showGraph(false);
-              setMap(false);
-            }}
-          >
+          <Button variant={api ? "primary" : "outline"} onClick={() => openView("api")}>
             API Explorer
           </Button>
         )}
         {r?.graph && (
-          <Button
-            variant={map ? "primary" : "outline"}
-            onClick={() => {
-              showQuality(false);
-              showImpact(false);
-              view(false);
-              showApi(false);
-              showGraph(false);
-              mount(true);
-              setMap(true);
-            }}
-          >
-            Architecture
-          </Button>
-        )}
-        {r?.graph && (
-          <Button
-            variant={graph ? "primary" : "outline"}
-            onClick={() => {
-              showQuality(false);
-              showImpact(false);
-              showGraph(true);
-              setMap(false);
-              seed(0);
-              showApi(false);
-              view(false);
-            }}
-          >
-            Dependency Explorer
-          </Button>
-        )}
-        {r?.quality && r.graph && (
-          <Button
-            variant={quality ? "primary" : "outline"}
-            onClick={() => {
-              showImpact(false);
-              showQuality(true);
-              view(false);
-              showApi(false);
-              showGraph(false);
-              setMap(false);
-            }}
-          >
-            Code Quality
-          </Button>
+          <>
+            <Button
+              variant={map ? "primary" : "outline"}
+              onClick={() => openView("architecture")}
+            >
+              Architecture
+            </Button>
+            <Button
+              variant={graph ? "primary" : "outline"}
+              onClick={() => openView("dependencies")}
+            >
+              Dependency Explorer
+            </Button>
+            {r.quality && (
+              <Button
+                variant={quality ? "primary" : "outline"}
+                onClick={() => openView("quality")}
+              >
+                Code Quality
+              </Button>
+            )}
+          </>
         )}
         {r?.graph && (
           <Button variant={impact && !tests ? "primary" : "outline"} onClick={() => review()}>

@@ -25,7 +25,7 @@ export function Technologies() {
   return (
     <div className="support-strip">
       <div className="bound">
-        <span className="mono-label">Planned support</span>
+        <span className="mono-label">Supported stack</span>
         <ul>
           {[
             ["JavaScript", "JS"],
@@ -60,7 +60,7 @@ const steps = [
   {
     title: "Analyze",
     icon: ScanSearch,
-    body: "A browser worker will identify symbols and connect files, functions and tests.",
+    body: "A browser worker identifies symbols and connects files, functions and tests.",
   },
   {
     title: "Explore",
@@ -93,7 +93,10 @@ export function HowItWorks() {
         ))}
       </div>
       <p className="flow-note">
-        Planned workflow · Repository import is coming later.{" "}
+        <Link href="/workspace/import">
+          Import a repository <ArrowRight size={14} />
+        </Link>
+        {" or "}
         <Link href="/sandbox" prefetch={false}>
           Try the two-file worker sandbox <ArrowRight size={14} />
         </Link>
@@ -108,15 +111,15 @@ export function Privacy() {
         <div className="section-label">Browser-first architecture</div>
         <h2>Your code stays under your control.</h2>
         <p>
-          The sandbox already parses two files in a browser worker. The full analyzer will
-          process local repositories on your device, with core analysis available without AI.
+          Browser workers analyze your files on this device. You can explore dependencies and
+          review changes without an account or AI.
         </p>
         <p>
-          Optional AI will be limited to eligible public examples. You’ll review the selected
-          context before sharing it. The planned AI feature excludes local and private source.
+          Optional AI uses reviewed excerpts from an approved public sample. You choose whether
+          to send them. Local and private projects stay on your device.
         </p>
       </div>
-      <div className="architecture-figure" aria-label="Planned data flow">
+      <div className="architecture-figure" aria-label="Repository analysis data flow">
         <div className="mono-label">
           <ShieldCheck size={16} /> On this device
         </div>
@@ -157,23 +160,23 @@ export function Privacy() {
 const faq = [
   [
     "What is TechGitEasy?",
-    "A codebase exploration tool in development. The interactive PaperTrade demo shows how a change can reach other files, routes and tests.",
+    "TechGitEasy maps dependencies in JavaScript and TypeScript projects. The interactive PaperTrade demo shows how a change can reach other files, routes and tests.",
   ],
   [
     "How does repository analysis work?",
-    "The planned engine will parse source into syntax trees, resolve references and connect them in a directed graph. This page uses a hand-authored sample. The separate worker sandbox really parses two TypeScript files.",
+    "The engine parses source into syntax trees, resolves references and connects them in a directed graph. This page uses a hand-authored sample. The separate worker sandbox really parses two TypeScript files.",
   ],
   [
     "Does TechGitEasy execute my code?",
-    "No. The worker reads the sample as text. The planned importer will never run repository scripts, install dependencies or execute uploaded tests.",
+    "No. Imported files are read as text. TechGitEasy never installs your project dependencies, runs scripts or executes uploaded tests.",
   ],
   [
     "Is my source code uploaded to a server?",
-    "There is no source upload on this page. Local imports are designed to stay on your device. Future optional cloud features may send approved metadata or explicitly reviewed context from eligible public samples.",
+    "ZIP analysis stays in your browser. With an account you can separately approve saving project metadata. Optional AI is limited to reviewed sample excerpts.",
   ],
   [
     "Which programming languages are supported?",
-    "The worker demo reads TypeScript. Initial repository support is planned for JavaScript, TypeScript, JSX and TSX, with selected patterns from React, Next.js, Node.js and Express.js.",
+    "You can analyze JavaScript, TypeScript, JSX and TSX, with selected patterns from React, Next.js, Node.js and Express.js.",
   ],
   [
     "Does TechGitEasy require AI?",
@@ -185,7 +188,7 @@ const faq = [
   ],
   [
     "Can I analyze private repositories?",
-    "Not yet. The planned local ZIP workflow will let you inspect private projects without granting access to a GitHub account or sending source to an AI service.",
+    "Yes. Download your repository as a ZIP, open Import Repository and choose Upload ZIP. Direct GitHub imports require a public repository.",
   ],
   [
     "Is TechGitEasy free to use?",

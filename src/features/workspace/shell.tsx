@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
-import { FolderGit2, PanelLeft, House, SunMoon, Keyboard } from "lucide-react";
+import { ArrowUp, FolderGit2, PanelLeft, House, SunMoon, Keyboard } from "lucide-react";
 import { CommandPalette, Sheet, type PaletteItem } from "@/components/ui/interactive";
 import { Shortcut } from "@/components/ui/display";
 import { paperTrade } from "@/config/sample";
@@ -11,6 +11,7 @@ import { phone, toggleCollapsed, useCollapsed, workspaceShortcut } from "./prefe
 import { WorkspaceSidebar, WorkspaceHeader } from "./navigation";
 import { HelpDialog, Modifier, RepositoryPrompt } from "./controls";
 
+import { RegisterTools, type LocalTools } from "./session";
 import { useOptions } from "./options";
 type Overlay = "palette" | "help" | "drawer" | View | null;
 
@@ -90,13 +91,14 @@ export default function WorkspaceShell({ children }: { children: ReactNode }) {
       content.current?.focus({ preventScroll: true });
     lastPath.current = path;
   }, [path]);
-  const controls = { location, toggle, help, collapsed };
+  const [local, register] = useState<LocalTools>();
+  const controls = { local, location, toggle, help, collapsed };
   const items: PaletteItem[] = [
     ...Object.values(globalPages).map(({ command, href, icon: Icon }) => ({
       label: command,
       icon: <Icon size={16} />,
       group: "Workspace",
-      action: () => router.push(href),
+      action: () => (local && href === path ? local.leave() : router.push(href)),
     })),
     {
       label: "Open Demo Repository",
@@ -106,13 +108,16 @@ export default function WorkspaceShell({ children }: { children: ReactNode }) {
       hint: <small>{paperTrade.name}</small>,
       action: () => router.push(demoHref()),
     },
-    ...views.map((view) => ({
-      group: view.group,
-      label: "command" in view ? view.command : "Open " + view.label,
-      keywords: [view.label],
-      icon: <view.icon size={16} />,
-      action: () => (selected ? router.push(demoHref(view.id)) : open(view)),
-    })),
+    ...views
+      .filter((v) => !local || local.available.includes(v.id))
+      .map((view) => ({
+        group: view.group,
+        label: "command" in view ? view.command : "Open " + view.label,
+        keywords: [view.label],
+        icon: <view.icon size={16} />,
+        action: () =>
+          local ? local.open(view.id) : selected ? router.push(demoHref(view.id)) : open(view),
+      })),
     {
       label: "Toggle Sidebar",
       group: "Preferences",
@@ -154,8 +159,9 @@ export default function WorkspaceShell({ children }: { children: ReactNode }) {
       <div className="ws-center">
         <WorkspaceHeader {...controls} palette={() => open("palette")} />
         <main id="workspace-content" ref={content} tabIndex={-1}>
-          {children}
+          <RegisterTools.Provider value={register}>{children}</RegisterTools.Provider>
         </main>
+        <BackToTop />
       </div>
       <Sheet
         open={overlay === "drawer"}
@@ -177,7 +183,7 @@ export default function WorkspaceShell({ children }: { children: ReactNode }) {
         placeholder="Search commands…"
         empty="No commands found. Try “dashboard” or “theme”."
         description={
-          selected
+          selected || local
             ? "Jump to a tool or change a preference."
             : "Repository tools will ask you to select a repository."
         }
@@ -190,5 +196,33 @@ export default function WorkspaceShell({ children }: { children: ReactNode }) {
         restore={restore}
       />
     </div>
+  );
+}
+
+function BackToTop() {
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const area = document.getElementById("workspace-content");
+    if (!area) return;
+    const update = () => setVisible(area.scrollTop > Math.max(area.clientHeight * 0.65, 260));
+    area.addEventListener("scroll", update, { passive: true });
+    update();
+    return () => area.removeEventListener("scroll", update);
+  }, []);
+  if (!visible) return null;
+  return (
+    <button
+      type="button"
+      className="ws-top"
+      title="Back to top"
+      aria-label="Back to top"
+      onClick={() => {
+        const area = document.getElementById("workspace-content");
+        area?.scrollTo(0, 0);
+        area?.focus({ preventScroll: true });
+      }}
+    >
+      <ArrowUp size={19} aria-hidden />
+    </button>
   );
 }

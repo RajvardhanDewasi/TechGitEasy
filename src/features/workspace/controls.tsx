@@ -114,25 +114,36 @@ export function HelpDialog({
     </Dialog>
   );
 }
-type SelectorProps = { context: RepositoryContext; close: () => void };
-export function RepositorySelector({ context, close }: SelectorProps) {
+type SelectorProps = {
+  local?: import("./session").LocalTools;
+  active?: string | null;
+  context: RepositoryContext;
+  close: () => void;
+};
+export function RepositorySelector({ context, close, local, active }: SelectorProps) {
   const selected = context.status === "demo";
   return (
     <Menu.Root>
       <Menu.Trigger
         className="ws-selector"
         aria-label={
-          selected ? "Change repository, " + context.repository.name : "Select repository"
+          local
+            ? "Change repository, " + local.name
+            : selected
+              ? "Change repository, " + context.repository.name
+              : "Select repository"
         }
         title={
-          selected
-            ? context.repository.name + " · " + context.repository.branch
-            : "Select repository"
+          local
+            ? local.name
+            : selected
+              ? context.repository.name + " · " + context.repository.branch
+              : "Select repository"
         }
       >
         <FolderGit2 size={17} />
-        <span className="ws-label">
-          {selected ? context.repository.name : "Select repository"}
+        <span className="ws-label truncate">
+          {local ? local.name : selected ? context.repository.name : "Select repository"}
         </span>
         {selected && <span className="ws-mini ws-label">Demo</span>}
         <ChevronsUpDown className="ws-label" size={14} />
@@ -156,13 +167,25 @@ export function RepositorySelector({ context, close }: SelectorProps) {
             </Link>
           </Menu.Item>
           <Menu.Separator />
-          <Menu.Item asChild onSelect={close}>
+          <Menu.Item
+            asChild
+            onSelect={() => {
+              close();
+              if (active === globalPages.repositories.href) local?.leave();
+            }}
+          >
             <Link href={globalPages.repositories.href}>
               <Folders size={16} />
               Manage repositories
             </Link>
           </Menu.Item>
-          <Menu.Item asChild onSelect={close}>
+          <Menu.Item
+            asChild
+            onSelect={() => {
+              close();
+              if (active === globalPages.import.href) local?.leave();
+            }}
+          >
             <Link href={globalPages.import.href}>
               <Import size={16} />
               Import Repository

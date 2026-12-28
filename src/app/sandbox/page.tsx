@@ -14,7 +14,9 @@ export default function Home() {
           </Link>
           <span className="version font-mono">v{appConfig.version}</span>
           <div className="ml-auto flex items-center gap-4">
-            <span className="phase">Phase {appConfig.phase} · Foundations</span>
+            <Link href="/workspace" className="phase items-center gap-1 sm:flex">
+              Open workspace <ArrowUpRight size={15} />
+            </Link>
             <ThemeToggle />
           </div>
         </div>
@@ -25,6 +27,9 @@ export default function Home() {
             Design system <ArrowUpRight size={15} />
           </Link>
         )}
+        <Link className="review-link" href="/#how">
+          ← Back to How it works
+        </Link>
         {appConfig.features.workerDemo && <WorkerDemo />}
         <p className="privacy flex items-center justify-center gap-2">
           <LockKeyhole size={14} aria-hidden />

@@ -435,3 +435,15 @@ Suggested commit `feat: trace change impact across imported repository snapshots
 - Reviewed the audit, readiness gates and provider constraints. Updated .env.example, next.config.ts, src/config/app.ts and backend callback tests. Added [setup and rollback](VERCEL_SETUP.md).
 - Lint, strict typecheck, 113 tests, Prisma validation, clean install and production build passed. Ten focused production Chrome checks passed in a credential-free copy. See [trace evidence](DEPLOYMENT.md).
 - No hosting, migration, secret edits or provider activation. Stop before deployment. A new project uses Production settings on first deployment.
+
+## Workspace usability follow-up
+
+- Added explicit parent links in PageHeader and snapshot-aware demo navigation. Imported tool views can return to the open project without closing it. Dashboard, pull request and unsaved import exits identify their destination. Closing a temporary project through Back to import asks for confirmation.
+- Added Back to top for long workspace pages and Clear filters for matching repositories. Source history stays separate from page navigation.
+- Lint, typecheck, changed-file formatting, production build and 113 tests passed (two workers after parallel timeouts). Seventeen Chrome scenarios passed, followed by three focused checks on the final build covering mobile links and saved and temporary imports.
+
+## Public site usability review
+
+- Checked 18 public routes on techgiteasy.vercel.app at 320, 390, 768, 1024 and 1440 CSS pixels in a fresh Chrome context. No page-wide overflow measured. Earlier workspace Back links were absent on the live build. The alternative branch URL redirected. No authenticated, write or provider flows were performed on Vercel.
+- Connected the workspace selector, breadcrumbs, navigation drawer, sidebar and command palette to the active imported inspection. The homepage now links to Import and explains available analysis. The sandbox links back to How it works. Enlarged mobile controls and added a seven-width regression sweep.
+- Local production Chrome suite passed 46 scenarios, including imported desktop and mobile navigation. All 113 unit and integration tests, lint, formatting, typecheck and build passed. The work remains local pending an authorized release.

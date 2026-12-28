@@ -27,7 +27,9 @@ import {
 } from "./routes";
 import { RepositorySelector, GuestProfile, Modifier } from "./controls";
 
+import type { LocalTools } from "./session";
 type Controls = {
+  local?: LocalTools;
   location: ReturnType<typeof workspaceLocation>;
   collapsed: boolean;
   toggle: () => void;
@@ -43,6 +45,7 @@ function NavigationItem({
   icon: Icon,
   label,
   href,
+  localAction,
   active,
   collapsed,
   action,
@@ -50,6 +53,7 @@ function NavigationItem({
   icon: LucideIcon;
   label: string;
   href?: string;
+  localAction?: boolean;
   active?: boolean;
   collapsed: boolean;
   action: () => void;
@@ -74,7 +78,8 @@ function NavigationItem({
     <button
       className="nav-item sidebar-item"
       aria-label={label}
-      aria-haspopup="dialog"
+      aria-current={active ? "page" : undefined}
+      aria-haspopup={localAction ? undefined : "dialog"}
       onClick={action}
     >
       {body}
@@ -90,6 +95,7 @@ export function WorkspaceSidebar({
   choose,
   help,
   mobile,
+  local,
 }: SidebarProps) {
   const { name } = useAccount();
   const { active, context } = location;
@@ -98,9 +104,12 @@ export function WorkspaceSidebar({
     <NavigationItem
       key={item.href}
       {...item}
-      active={active === item.href}
+      active={!local && active === item.href}
       collapsed={collapsed}
-      action={close}
+      action={() => {
+        close();
+        if (local && active === item.href) local.leave();
+      }}
     />
   );
   return (
@@ -122,7 +131,7 @@ export function WorkspaceSidebar({
           </Button>
         )}
       </div>
-      <RepositorySelector context={context} close={close} />
+      <RepositorySelector local={local} active={active} context={context} close={close} />
       <nav className="ws-nav" aria-label="Workspace navigation">
         <div role="group" aria-label="Workspace">
           <div className="ws-group-title">Workspace</div>
@@ -131,24 +140,41 @@ export function WorkspaceSidebar({
           )}
         </div>
         {groups.map((group) => (
-          <div key={group} role="group" aria-label={group} data-needs-repo={!selected}>
+          <div
+            key={group}
+            role="group"
+            aria-label={group}
+            data-needs-repo={!selected && !local}
+          >
             <div className="ws-group-title">
               {group}
-              {!selected && (
+              {!selected && !local && (
                 <LockKeyhole size={11} aria-label="Select a repository to use these tools" />
               )}
             </div>
             {views
-              .filter((view) => view.group === group)
+              .filter(
+                (view) => view.group === group && (!local || local.available.includes(view.id)),
+              )
               .map((view) => (
                 <NavigationItem
                   key={view.id}
                   label={view.label}
                   icon={view.icon}
                   href={selected ? demoHref(view.id) : undefined}
-                  active={active === demoHref(view.id)}
+                  localAction={!!local}
+                  active={local ? local.active === view.id : active === demoHref(view.id)}
                   collapsed={collapsed}
-                  action={selected ? close : () => choose(view)}
+                  action={
+                    local
+                      ? () => {
+                          close();
+                          local.open(view.id);
+                        }
+                      : selected
+                        ? close
+                        : () => choose(view)
+                  }
                 />
               ))}
           </div>
@@ -170,13 +196,21 @@ export function WorkspaceSidebar({
 }
 
 export function WorkspaceHeader({
+  local,
   location,
   collapsed,
   toggle,
   help,
   palette,
 }: { palette: () => void } & Controls) {
-  const { context, crumbs } = location;
+  const { context } = location;
+  const crumbs = local
+    ? [
+        { label: "Workspace", href: globalPages.dashboard.href },
+        { label: local.name, href: "" },
+        { label: views.find((v) => v.id === local.active)?.label ?? "Overview", href: "" },
+      ]
+    : location.crumbs;
   return (
     <header className="ws-bar">
       <Button
@@ -207,8 +241,21 @@ export function WorkspaceHeader({
               {i > 0 && <ChevronRight size={13} />}
               {i === crumbs.length - 1 ? (
                 <span aria-current="page">{label}</span>
+              ) : local && !href ? (
+                <button
+                  type="button"
+                  className="truncate text-muted-foreground hover:text-primary"
+                  onClick={() => local.open("overview")}
+                >
+                  {label}
+                </button>
               ) : (
-                <Link href={href}>{label}</Link>
+                <Link
+                  href={href}
+                  onClick={local && location.active === href ? () => local.leave() : undefined}
+                >
+                  {label}
+                </Link>
               )}
             </li>
           ))}

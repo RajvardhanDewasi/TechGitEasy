@@ -905,3 +905,66 @@
     display: none;
   }
 }
+
+.ws-return {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 36px;
+  color: var(--muted-foreground);
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+.ws-return:hover,
+.ws-return:focus-visible {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.ws-page-heading .ws-return {
+  margin-bottom: 6px;
+}
+.studio .ws-page-heading .ws-return {
+  margin: 0;
+}
+.ws-top {
+  position: fixed;
+  right: max(20px, env(safe-area-inset-right));
+  bottom: max(20px, env(safe-area-inset-bottom));
+  z-index: 15;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  background: var(--surface);
+  color: var(--primary);
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  box-shadow: 0 3px 14px #0002;
+}
+.ws-top:hover,
+.ws-top:focus-visible {
+  border-color: var(--primary);
+}
+@media print {
+  .ws-top,
+  .ws-return {
+    display: none;
+  }
+}
+
+@media (max-width: 700px) {
+  .ws-drawer .sidebar-item,
+  .ws-return {
+    min-height: 44px;
+  }
+  .lab input.control,
+  .lab select.control,
+  .lab textarea.control,
+  .ws-palette input {
+    font-size: 16px;
+  }
+  .ws-selector {
+    min-width: 0;
+  }
+}

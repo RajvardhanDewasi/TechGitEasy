@@ -278,3 +278,29 @@ test("theme and overflow across phone tablet and desktop", async ({ page }) => {
   }
   expect(errors).toEqual([]);
 });
+
+test("workspace back links preserve the demo snapshot and support deep links", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 650 });
+  await ready(page, demoHref("quality") + "?v=B");
+  const main = page.locator("main");
+  const back = (to: string) =>
+    main.getByRole("link", { name: "Back to " + to, exact: true }).click();
+  await back("overview");
+  await expect(page).toHaveURL(demoHref() + "?v=B");
+  await back("repositories");
+  await main.getByLabel("Search repositories").fill("Paper");
+  await main.getByRole("button", { name: "Clear filters" }).click();
+  await expect(main.getByLabel("Search repositories")).toHaveValue("");
+  await back("dashboard");
+  await expect(page).toHaveURL(root);
+  await ready(page, root + "/settings");
+  await main.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+  await page.getByRole("button", { name: "Back to top" }).click();
+  await expect(main).toBeFocused();
+  await expect.poll(() => main.evaluate((el) => el.scrollTop)).toBe(0);
+  await back("dashboard");
+  await back("home");
+  await expect(page).toHaveURL("/");
+});

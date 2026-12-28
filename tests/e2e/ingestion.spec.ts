@@ -25,7 +25,11 @@ test("real ZIP to explorer and persisted snapshot cleanup", async ({ page }) => 
   await expect(page.getByText(/React 18/)).toBeVisible();
   await expect(page.getByText(/TypeScript ·/)).toBeVisible();
   await expect(page.locator("main")).not.toContainText("PaperTrade");
-  await page.locator("main").getByText("Code Explorer").click();
+  const side = page.getByRole("navigation", { name: "Workspace navigation" });
+  await side.getByRole("button", { name: "Code Explorer", exact: true }).click();
+  await expect(
+    side.getByRole("button", { name: "Code Explorer", exact: true }),
+  ).toHaveAttribute("aria-current", "page");
   await page.getByLabel("Search repository text").fill("localNeedle");
   await page
     .locator(".real-code section")
@@ -40,7 +44,16 @@ test("real ZIP to explorer and persisted snapshot cleanup", async ({ page }) => 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
     390,
   );
-  await page.goto("/workspace/repositories");
+  await page.getByRole("button", { name: "Back to overview", exact: true }).click();
+  await expect(page.getByTestId("snapshot")).toHaveText(snapshot);
+  await page.getByRole("button", { name: "Open navigation" }).click();
+  const drawer = page.getByRole("dialog", { name: "Navigation" });
+  await drawer.getByRole("button", { name: "Code Explorer", exact: true }).click();
+  await expect(drawer).toBeHidden();
+  await expect(page.locator(".monaco-host")).toBeVisible();
+  await page.getByRole("button", { name: "Back to overview", exact: true }).click();
+  await page.getByRole("button", { name: "Back to repositories" }).click();
+  await expect(page).toHaveURL("/workspace/repositories");
   await page.reload();
   await page.getByRole("button", { name: /Open repository ·/ }).click();
   await expect(page.getByTestId("snapshot")).toHaveText(snapshot);
@@ -229,6 +242,31 @@ test("mocked GitHub cancellation and optional account outage leave local imports
   await page.getByText("Approve metadata").click();
   await expect(page.getByText(/Local copy unchanged/)).toBeVisible();
   expect(JSON.stringify(payload)).not.toMatch(/sentinel|hidden-test/);
+  await page
+    .getByRole("navigation", { name: "Workspace navigation" })
+    .getByRole("link", { name: "Import Repository" })
+    .click();
+  await expect(page.getByLabel("Repository URL")).toBeVisible();
   await page.goto("/workspace/repositories");
   await expect(page.getByRole("button", { name: /Open repository ·/ })).toBeVisible();
+});
+
+test("unsaved imports stay open when leaving is cancelled", async ({ page }) => {
+  await page.goto("/workspace/import");
+  await page.getByText("Upload ZIP", { exact: true }).click();
+  await page.getByLabel("Select archive").setInputFiles({
+    name: "temporary.zip",
+    mimeType: "application/zip",
+    buffer: await archive(fixture),
+  });
+  await page.getByRole("button", { name: "Import ZIP" }).click();
+  await page.getByRole("button", { name: "Explore in memory" }).click({ timeout: 20000 });
+  const back = page.getByRole("button", { name: "Back to import" });
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await back.click();
+  await expect(page.getByTestId("snapshot")).toBeVisible();
+  page.once("dialog", (dialog) => dialog.accept());
+  await back.click();
+  await expect(page.getByRole("button", { name: "Import ZIP" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Select repository" }).first()).toBeVisible();
 });

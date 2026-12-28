@@ -69,6 +69,7 @@ export function Dashboard() {
           catalog.opened.mapLink,
           catalog.opened.sourceLink,
         ])}
+        returnLabel="dashboard"
         mapLink={catalog.opened.mapLink}
         sourceLink={catalog.opened.sourceLink}
         auto={catalog.opened.analyzeOnOpen}
@@ -85,6 +86,7 @@ export function Dashboard() {
     <div className="ws-page lab">
       <PageHeader
         page={globalPages.dashboard}
+        back={{ href: "/", label: "home" }}
         description="Browse your workspace and trace a change through PaperTrade."
       >
         <div className="bar">
@@ -261,10 +263,23 @@ export function Repositories() {
           </button>
         </div>
       </div>
-      <p className="my-4" role="status">
-        {results.length} of {catalog.entries.length}{" "}
-        {catalog.entries.length === 1 ? "repository" : "repositories"}
-      </p>
+      <div className="bar my-4">
+        <p role="status">
+          {results.length} of {catalog.entries.length}{" "}
+          {catalog.entries.length === 1 ? "repository" : "repositories"}
+        </p>
+        {results.length > 0 && (q || type !== "All types") && (
+          <button
+            className="jump"
+            onClick={() => {
+              filter("All types");
+              search("");
+            }}
+          >
+            Clear filters
+          </button>
+        )}
+      </div>
       {catalog.error && <p role="alert">{catalog.error}</p>}
       <div className={grid ? "repo-grid" : ""}>
         {results.map((r) =>

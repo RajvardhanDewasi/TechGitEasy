@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { A, B, seed, entity } from "@/analysis/sample/repository";
-import { demoHref, findView, type ViewId } from "./routes";
+import { globalPages, demoHref, findView, type ViewId } from "./routes";
 import { PageHeader } from "./common";
 import { Overview } from "./overview";
 import { WorkspaceState } from "./states";
@@ -52,12 +52,23 @@ function Body({ view }: { view: ViewId }) {
     />
   );
 }
+function Heading({ view }: { view: ViewId }) {
+  const params = useSearchParams();
+  const back =
+    view === "overview"
+      ? { href: globalPages.repositories.href, label: "repositories" }
+      : { href: demoHref() + (params.get("v") === "B" ? "?v=B" : ""), label: "overview" };
+  return (
+    <PageHeader page={findView(view)!} back={back} description="PaperTrade · Demo repository" />
+  );
+}
 export function RepositoryPage({ view }: { view: ViewId }) {
-  const page = findView(view)!;
   const full = view === "architecture" || view === "code";
   return (
     <div className={full ? "lab studio" : "ws-page lab"}>
-      <PageHeader page={page} description={"PaperTrade · Demo repository"} />
+      <Suspense>
+        <Heading view={view} />
+      </Suspense>
       <Suspense fallback={<WorkspaceState status="loading" />}>
         <Body view={view} />
       </Suspense>

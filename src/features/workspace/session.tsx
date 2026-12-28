@@ -1,7 +1,7 @@
 "use client";
 import { createContext, useEffect, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { views, demoHref } from "./routes";
+import { type ViewId, views, demoHref } from "./routes";
 type Visit = { title: string; href: string; time: string };
 export const Session = createContext({
   visits: [] as Visit[],
@@ -38,3 +38,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     </Session.Provider>
   );
 }
+
+export type LocalTools = {
+  name: string;
+  active: ViewId;
+  available: ViewId[];
+  open: (id: ViewId) => void;
+  leave: () => void;
+};
+export const RegisterTools = createContext<(tools?: LocalTools) => void>(() => {});

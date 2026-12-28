@@ -45,7 +45,13 @@ export function ImportPage() {
         auto
         saved={!opened.memory}
         project={opened}
-        close={() => location.assign("/workspace/repositories")}
+        returnToPage={opened.memory ? undefined : () => open(undefined)}
+        returnLabel={opened.memory ? "import" : "repositories"}
+        close={() => {
+          if (!opened.memory) return location.assign(globalPages.repositories.href);
+          if (window.confirm("Close this unsaved project? You’ll need to import it again."))
+            open(undefined);
+        }}
       />
     );
   return (

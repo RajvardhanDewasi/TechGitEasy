@@ -100,7 +100,7 @@ export default function FeatureShowcase() {
         ))}
       </Tabs.List>
       <div className="feature-display">
-        <div className="mono-label">Planned capability · PaperTrade example</div>
+        <div className="mono-label">Interactive preview · PaperTrade example</div>
         {features.map(({ name, example, description }) => (
           <Tabs.Content value={name} key={name}>
             <p className="feature-caption">{description}</p>

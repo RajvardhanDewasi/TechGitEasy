@@ -106,11 +106,20 @@ test("responsive home, both themes and local links", async ({ page }) => {
         .filter((a) =>
           a.hash
             ? !document.getElementById(a.hash.slice(1))
-            : !["/sandbox", "/design-system", "/workspace", "/login"].includes(a.pathname),
+            : ![
+                "/sandbox",
+                "/workspace/import",
+                "/design-system",
+                "/workspace",
+                "/login",
+              ].includes(a.pathname),
         )
         .map((a) => a.href),
     ),
   ).toEqual([]);
+  await expect(
+    page.getByRole("link", { name: "Import a repository", exact: true }),
+  ).toHaveAttribute("href", "/workspace/import");
   expect(errors).toEqual([]);
 });
 

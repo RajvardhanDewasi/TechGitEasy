@@ -1,14 +1,23 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, ChevronRight, Plus, type LucideIcon } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  ChevronRight,
+  Plus,
+  type LucideIcon,
+} from "lucide-react";
 
 import { demoHref, globalPages } from "./routes";
 
 export function PageHeader({
   page,
+  back = { href: globalPages.dashboard.href, label: "dashboard" },
   description,
   children,
 }: {
+  back?: { href: string; label: string };
   page: { label: string; icon: LucideIcon };
   description: string;
   children?: ReactNode;
@@ -17,6 +26,10 @@ export function PageHeader({
   return (
     <div className="ws-page-heading">
       <div>
+        <Link href={back.href} className="ws-return">
+          <ArrowLeft size={16} aria-hidden />
+          Back to {back.label}
+        </Link>
         <h1>
           <Icon size={23} />
           {page.label}
