@@ -173,7 +173,7 @@ export default function Monaco({
     );
   }, [occurrences, code, line, light, lines, mini, size, wrap, span, place]);
   return (
-    <div className="relative min-w-0">
+    <div className="relative min-h-0 min-w-0">
       <div ref={host} className="monaco-host" data-line={line} />
       {tip && (
         <div role="tooltip" className="source-tip box" style={{ left: tip.x, top: tip.y }}>

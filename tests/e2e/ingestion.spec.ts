@@ -40,6 +40,15 @@ test("real ZIP to explorer and persisted snapshot cleanup", async ({ page }) => 
     timeout: 30000,
   });
   await expect(page.locator(".view-lines").first()).toContainText("localNeedle");
+  const line = page
+    .locator(".monaco-host .view-line")
+    .filter({ hasText: "localNeedle" })
+    .first();
+  await page.locator(".monaco-host").scrollIntoViewIfNeeded();
+  await expect(line).toBeInViewport();
+  await expect
+    .poll(() => page.locator(".monaco-host").evaluate((el) => el.clientHeight))
+    .toBeGreaterThanOrEqual(300);
   await page.setViewportSize({ width: 390, height: 810 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
     390,
@@ -51,6 +60,8 @@ test("real ZIP to explorer and persisted snapshot cleanup", async ({ page }) => 
   await drawer.getByRole("button", { name: "Code Explorer", exact: true }).click();
   await expect(drawer).toBeHidden();
   await expect(page.locator(".monaco-host")).toBeVisible();
+  await page.locator(".monaco-host").scrollIntoViewIfNeeded();
+  await expect(line).toBeInViewport();
   await page.getByRole("button", { name: "Back to overview", exact: true }).click();
   await page.getByRole("button", { name: "Back to repositories" }).click();
   await expect(page).toHaveURL("/workspace/repositories");

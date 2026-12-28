@@ -280,3 +280,25 @@ test("mobile source tree and list evidence remain usable by touch", async ({
   await expect(page.locator(".line-focus")).toContainText("calculatePortfolioValue");
   await page.close();
 });
+
+test("PaperTrade renders readable source on deep links, resize and editor remount", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(demo("code") + "?v=A&id=summary&line=7");
+  const host = page.locator(".monaco-host");
+  const source = host.locator(".view-line").filter({ hasText: "valueOf(position)" }).first();
+  const readable = async () => {
+    await expect(source).toBeInViewport({ timeout: 20000 });
+    await expect.poll(() => host.evaluate((el) => el.clientHeight)).toBeGreaterThan(150);
+  };
+  await readable();
+  await page.getByRole("button", { name: "Plain text", exact: true }).click();
+  await expect(page.locator(".source-lines")).toContainText("calculatePortfolioValue");
+  await page.getByRole("button", { name: "Monaco", exact: true }).click();
+  await readable();
+  await page.setViewportSize({ width: 390, height: 810 });
+  await expect(page.locator(".source-lines .line-focus")).toBeInViewport();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await readable();
+});

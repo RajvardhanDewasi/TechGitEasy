@@ -30,3 +30,7 @@ The [public workspace](https://techgiteasy.vercel.app/workspace) supports guest 
 - Release 124eb38 passed 113 unit and integration tests and 46 local production Chrome scenarios. The public guest workflow covered 18 routes, responsive navigation, a synthetic ZIP, editor navigation, local storage and worker execution. The mobile scroll check timed out when started before the settings content loaded. A separate check after layout passed three times.
 - [Evaluation data](ANALYSIS_EVALUATION.md) records fixtures, methods and measurements. The [technical audit](TECHNICAL_AUDIT.md) and [release checklist](PRODUCTION_READINESS.md) distinguish local results from external verification.
 - Documentation cleanup replaced nine completed handoffs and the historical core audit with current guides and the feature matrix. The README uses public PaperTrade captures, separate from measured repository results. Earlier per-phase logs remain in Git history.
+
+## Code Explorer rendering fix
+
+The public PaperTrade editor had a 5 px Monaco host inside a 540 px grid item at 1440 × 900. The host now fills the panel and the wrapper can shrink on resize. Imported views keep their independent sizing. Regression checks verify that actual source lines intersect the viewport, including after switching modes and reopening the mobile editor. Local production build, lint, types, formatting, 113 Vitest tests and five focused Chrome scenarios passed.

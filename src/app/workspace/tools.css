@@ -499,6 +499,10 @@
 .splitter:focus-visible {
   background: var(--primary);
 }
+/* Monaco measures its host, not the grid item that wraps it. */
+.editor-panel .monaco-host {
+  height: 100%;
+}
 .monaco-host {
   min-height: 0;
   min-width: 0;
