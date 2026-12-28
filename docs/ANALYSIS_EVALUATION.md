@@ -1,4 +1,6 @@
-# Phase 5 measurement record
+# Analysis evaluation
+
+## Semantic resolution
 
 Windows · Intel Core 5 210H · Node 24.14.1 · TypeScript 6.0.3 · 24 December 2026. Run `npm run test -- tests/unit/semantic.test.ts --reporter=verbose --silent=false`. The [fixture strings and labels](../tests/fixtures/semantic.ts) were written before the analyzer. The [scorer](../tests/unit/semantic.test.ts) removes one matching expected item per hit. A duplicate prediction beyond the labels is a false positive. Unmatched labels are false negatives. Precision is TP / (TP + FP), recall is TP / (TP + FN), F1 is 2TP / (2TP + FP + FN). A zero denominator yields null.
 

@@ -102,7 +102,7 @@ Keep global shortcuts out of text fields, editors, menus and active dialogs. Res
 
 Use List view for keyboard inspection. Pick a symbol, examine its incoming and outgoing evidence, follow source links and return with browser history. Solid graph edges indicate resolved links. Dashed edges with the inference label in the list indicate a weaker assumption. Zoom or focus a node for dense projections. Opposing cycle arrows share a canvas line and retain separate evidence entries. The graph does not limit the impact query.
 
-Settings controls local theme, spacing, sidebar, motion, editor and graph preferences. The OS motion setting takes precedence. Downloads and print use local text. Report generation gives a status notification. The help dialog documents keyboard use, limits and privacy. See the [frontend handoff](FRONTEND_HANDOFF.md) for each action and boundary.
+Settings controls local theme, spacing, sidebar, motion, editor and graph preferences. The OS motion setting takes precedence. Downloads and print use local text. Report generation gives a status notification. The help dialog documents keyboard use, limits and privacy. See the [workspace implementation](../src/features/workspace) for each action and boundary.
 
 ## Planned workspace behavior
 

@@ -43,7 +43,7 @@ To reuse a running local development preview on 127.0.0.1 port 3000, set `$env:E
 | End-to-end | Playwright against a production build in Chromium, Firefox and WebKit as supported. Include Windows 11 Edge or Chrome manual checks. | Missing secrets, blocked storage, worker asset failure, interrupted import, refresh and recovery |
 | Human review | Keyboard, screen reader, visual contrast, labeled edges, AI support and reproducibility review | Misleading “safe” language, unreachable actions, confusing evidence, inaccessible graph |
 
-Phase 1 should establish `npm run lint`, `npm run typecheck`, `npm run test` and `npm run build` plus a production worker smoke path. Add `npm run test:e2e` with browser coverage. Scope fast checks to each change. Run the full applicable set at gates. Preserve failure details without source or credentials. Distinguish passed, failed, blocked, skipped and not applicable.
+Run `npm run lint`, `npm run typecheck`, `npm run test` and `npm run build`. Use `npm run test:e2e` for browser coverage, including a production worker smoke test. Scope fast checks to each change. Run the full applicable set at gates. Preserve failure details without source or credentials. Distinguish passed, failed, blocked, skipped and not applicable.
 
 ## Acceptance scenarios
 

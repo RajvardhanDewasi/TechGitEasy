@@ -1,6 +1,6 @@
 # Production readiness · Phase 15
 
-**NO-GO for hosted production.** An isolated local demonstration is supported. The production domain, GitHub callback, reconnecting authenticated browser, live Neon schema and real project eligibility have no hosted evidence. Keep optional services off until their gates pass. No deployment, schema change, live Gemini use or credential edit was performed.
+**Guest workspace deployed.** See [release evidence](PROGRESS.md). The checks below describe the pre-release audit. Hosted OAuth, database operations and Gemini eligibility remain unverified.
 
 ## Feature matrix
 
@@ -50,4 +50,4 @@ Both imports exercised saved analysis, architecture, impact, source and reopenin
 
 ## Phase 16A addendum
 
-The [guest preview configuration](VERCEL_SETUP.md) passed [local checks](DEPLOYMENT.md). Production remains NO-GO. A preview-only authorization requires an established project with deployment history. No hosted verification has occurred.
+See [deployment setup](VERCEL_SETUP.md) for environment isolation, initial deployment behavior and rollback.

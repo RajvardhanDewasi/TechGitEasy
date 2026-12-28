@@ -2,13 +2,13 @@
 
 ## Phase 4 ingestion
 
-The [controller](../src/features/workspace/intake.tsx) previews public metadata directly with GitHub. A [single-use worker](../src/workers/import.worker.ts) receives an immutable public revision or a local File. The [shared pipeline](../src/ingestion) produces Project with virtual tree, accepted files and evidence. An explicit save publishes one complete Dexie transaction. Text search uses another temporary worker. The inspector opens within the existing route and keeps paths out of URLs. PaperTrade retains its own evidence model. No private source reaches a server. Read [ingestion](REPOSITORY_INGESTION.md) and [analysis interfaces](ANALYSIS_ENGINE_HANDOFF.md). Future source retrieval proposals below are superseded by this direct-browser approach.
+The [controller](../src/features/workspace/intake.tsx) previews public metadata directly with GitHub. A [single-use worker](../src/workers/import.worker.ts) receives an immutable public revision or a local File. The [shared pipeline](../src/ingestion) produces Project with virtual tree, accepted files and evidence. An explicit save publishes one complete Dexie transaction. Text search uses another temporary worker. The inspector opens within the existing route and keeps paths out of URLs. PaperTrade retains its own evidence model. No private source reaches a server. Read [ingestion](REPOSITORY_INGESTION.md) and [analysis interfaces](SEMANTIC_ANALYSIS.md). Future source retrieval proposals below are superseded by this direct-browser approach.
 
 ## Implemented in Phase 3
 
 The workspace remains publicly navigable. A client [account provider](../src/features/account.tsx) probes the same-origin session endpoint after hydration. It rechecks on focus, restored pages and expiry. An identity change remounts account-bound state. A cross-tab signal contains only a timestamp. UI preferences are shared browser defaults until explicit save or restore. Server and client share [narrow input schemas](../src/lib/metadata.ts).
 
-The [catalog](../src/features/workspace/catalog.tsx) merges bundled, scoped local and owner-only cloud rows. The [storage module](../src/storage/local.ts) loads on demand and performs small all-or-nothing IndexedDB writes. The [server](../src/server) uses Auth.js database sessions, an identity-only Prisma adapter and a lazy PostgreSQL pool. Each protected [handler](../src/app/api) checks the server-side cookie, expiry, owner, operation and payload. A header rejects stale account contexts. The session identity alone selects the owner. A cloud-only row has no source. Reviewed fixture files are bundled separately. The detailed [backend handoff](BACKEND_HANDOFF.md) supersedes earlier planning assumptions.
+The [catalog](../src/features/workspace/catalog.tsx) merges bundled, scoped local and owner-only cloud rows. The [storage module](../src/storage/local.ts) loads on demand and performs small all-or-nothing IndexedDB writes. The [server](../src/server) uses Auth.js database sessions, an identity-only Prisma adapter and a lazy PostgreSQL pool. Each protected [handler](../src/app/api) checks the server-side cookie, expiry, owner, operation and payload. A header rejects stale account contexts. The session identity alone selects the owner. A cloud-only row has no source. Reviewed fixture files are bundled separately. See the [backend integration reference](BACKEND_HANDOFF.md).
 
 ## Implemented in Phase 1
 
@@ -49,7 +49,7 @@ The URL exception applies only to the fixed, public sample identifier. Never con
 
 The public [projection](../src/analysis/sample/projection.ts) supplies inert excerpts to both experiences. The [snapshot adapter](../src/analysis/sample/repository.ts) adds frozen declarations, test callbacks, imports, calls, route and model evidence and diagnostics. Pure functions over these snapshots drive traversal, ranking, quality and document generation. The example is small enough for bounded local operations. Production analysis still belongs to the worker.
 
-A [client dispatcher](../src/features/workspace/repository-page.tsx) inside Suspense reads the public fixture selection and loads the relevant tool. URLs carry only reviewed sample keys, revision and one-based positions. Future private selections must use opaque handles. Session history is scoped to the persistent layout. Conversations, editor models and import state remain local to their pages. The [frontend handoff](FRONTEND_HANDOFF.md) maps modules, state ownership and required production adapters.
+A [client dispatcher](../src/features/workspace/repository-page.tsx) inside Suspense reads the public fixture selection and loads the relevant tool. URLs carry only reviewed sample keys, revision and one-based positions. Future private selections must use opaque handles. Session history is scoped to the persistent layout. Conversations, editor models and import state remain local to their pages. See the [workspace components](../src/features/workspace) for the individual tools.
 
 ## Proposed application
 
@@ -206,13 +206,13 @@ The [pure package](../src/analysis/semantic) produces data without React, filesy
 
 The semantic worker builds the [graph](../src/analysis/graph/build.ts) before returning a successful job. Node indexing, linking, SCC analysis and ranking share progress, deadline and cancellation with analysis. Reanalysis rebuilds the graph. Dexie v3 stores the optional graph inside the semantic manifest in the existing atomic transaction. No extra reads, schema migration, provider or cloud payload. The controller rejects stale jobs and validates graph identity and references. Older semantic records remain usable until rebuilt. Explicit cache clearing removes the graph with its parent.
 
-The imported [Dependency Explorer](../src/features/workspace/graph-explorer.tsx) sends only edge topology to a separate short-lived query worker. It reuses filtered adjacency until the filter changes. Result rows reference original evidence offsets. [Phase 7 contract](GRAPH_VISUALIZATION_HANDOFF.md).
+The imported [Dependency Explorer](../src/features/workspace/graph-explorer.tsx) sends only edge topology to a separate short-lived query worker. It reuses filtered adjacency until the filter changes. Result rows reference original evidence offsets. [Graph renderer](../src/features/workspace/map-flow.tsx).
 
 ## Phase 7 · Imported architecture
 
 [Inspect](../src/features/workspace/inspect.tsx) loads the React Flow map on demand. Only a validated graph enables the tab. [The worker](../src/workers/map.worker.ts) receives a compact snapshot projection once, builds filtered scenes and reuses the existing Dagre layout when node IDs, ordered endpoints and orientation match. Each response carries a sequence number. Superseded replies are ignored. Leaving the tab terminates the worker and removes the canvas while retaining state. A 20-second timeout offers retry. The list and canvas share one scene and original evidence IDs.
 
-[Local exports](../src/features/workspace/map-art.ts) draw a standalone vector diagram or rasterize it using browser canvas. PNG is bounded by 8,192 pixels per side and 16 million pixels total. JSON includes displayed groups and their original records. Exports can include identifying names and evidence. Nothing is uploaded. [Navigation contract](CODE_EXPLORER_HANDOFF.md).
+[Local exports](../src/features/workspace/map-art.ts) draw a standalone vector diagram or rasterize it using browser canvas. PNG is bounded by 8,192 pixels per side and 16 million pixels total. JSON includes displayed groups and their original records. Exports can include identifying names and evidence. Nothing is uploaded. [Source navigation](../src/features/workspace/source.tsx).
 
 ## Phase 8 · Source navigation
 

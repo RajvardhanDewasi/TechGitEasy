@@ -1,6 +1,6 @@
 # Phase 15 · Technical audit
 
-The starting checkpoint was Phase 14 with a clean working tree. Baseline Prisma validation, generation, typecheck and 111 tests passed. No dedicated Phase 14 handoff exists. [Advanced tools](ADVANCED_TOOLS.md) and the [core audit](CORE_FEATURE_AUDIT.md) define scope. The matrix in [readiness](PRODUCTION_READINESS.md) separates simulation and live evidence.
+The starting checkpoint was Phase 14 with a clean working tree. Baseline Prisma validation, generation, typecheck and 111 tests passed. See [advanced tools](ADVANCED_TOOLS.md) for the extension scope. The matrix in [readiness](PRODUCTION_READINESS.md) separates simulation and live evidence.
 
 ## Findings and remediation
 

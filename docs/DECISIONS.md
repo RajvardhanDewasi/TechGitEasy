@@ -87,7 +87,7 @@ Planning sources point to official documentation or upstream repositories. The l
 | 8 | [Monaco Editor](https://github.com/microsoft/monaco-editor), MIT | Load worker assets from the same origin. Upstream does not support mobile browsers. Provide a read-only line viewer and disable redundant language services when using the analysis index. |
 | 10 | Gemini server REST interface, conditional under [provider terms](https://ai.google.dev/gemini-api/terms) | No browser key, mandatory SDK, embeddings or paid grounding. Verify quotas and eligibility in the actual project before use. |
 
-### Outstanding decisions
+### Original planning questions (historical)
 
 1. Phase 1 resolved local bundler and version compatibility above. Hosted worker asset checks remain deferred.
 2. Phase 3 must validate auth adapter maintenance, database driver transactions, token retention, privacy text and region. A beta-only path does not satisfy the stable-release constraint.

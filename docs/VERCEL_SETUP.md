@@ -1,6 +1,6 @@
 # TechGitEasy · Controlled Vercel preview
 
-**Phase 16A prepares a guest build only. No deployment has been authorized.** Vercel treats the [first deployment](https://vercel.com/docs/deployments/environments#first-deployment) in a project with no deployment records as Production, even with an explicit Preview target. It uses Production variables. Deleting every deployment restores this behavior. Do not click Deploy in a new import for a preview-only authorization. Use an approved project with an existing deployment record, or obtain separate approval for a credential-free initial Production deployment first. An existing failed or cancelled record also counts.
+**New installations.** Vercel treats the [first deployment](https://vercel.com/docs/deployments/environments#first-deployment) in a project with no deployment records as Production, even with an explicit Preview target. It uses Production variables. Deleting every deployment restores this behavior. Do not click Deploy in a new import for a preview-only authorization. Use an approved project with an existing deployment record, or obtain separate approval for a credential-free initial Production deployment first. An existing failed or cancelled record also counts.
 
 ## Import settings
 
