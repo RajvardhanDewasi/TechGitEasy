@@ -340,7 +340,7 @@ test("shared repository shortcuts keep real snapshots separate from PaperTrade",
   await expect(local.getByText(/Open latest snapshot/)).toContainText(snapshot.slice(0, 10));
   for (const [shortcut, title] of [
     ["Impact", "Impact Analyzer"],
-    ["Quality", "Code Quality"],
+    ["API", "API Explorer"],
     ["Code", "Code Explorer"],
   ] as const) {
     await local.getByRole("button", { name: shortcut, exact: true }).click();

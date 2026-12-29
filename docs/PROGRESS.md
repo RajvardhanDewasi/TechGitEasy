@@ -72,3 +72,11 @@ Production build, lint, types, formatting, 118 unit tests and 51 Chrome scenario
 The former tour and bundled workspace have been retired. The landing page uses a reproducible, allowlisted [architecture snapshot](ARCHITECTURE.md#production-workspace-and-homepage). Workspace navigation, the catalog, import, inspection and local assistant now use personal repository data. Old IDs lead to selection. Storage and credentials are unchanged.
 
 See the [audit and verification results](PRODUCTION_EXPERIENCE_AUDIT.md). Next release check after authorization is a hosted guest and account smoke test. Live generation remains unavailable.
+
+## Release controls and Settings refinement
+
+[Feature flags](../src/config/app.ts) pause Code Quality, Documentation Generator and Reports. The route registry filters navigation and commands, and Next.js derives build constants from these flags to omit disabled page modules. Legacy repository URLs return to the repository selector. Standalone disabled workspace URLs return to the dashboard. API Explorer is available under Explore and from repository cards. Graph, impact, test and comparison exports remain independent. The generated landing graph now follows the impact review and semantic model imports.
+
+[Settings](../src/features/workspace/settings.tsx) supports eight linkable sections, local search, live previews, section resets, explicit account sync and confirmed storage cleanup. The privacy view reads authenticated usage without requesting generation. No schema changes or data migrations.
+
+Local verification passed lint, typecheck, format, architecture drift, production build and 117 unit and integration checks. Production Chrome passed 43 scenarios. Two gated suites for disabled pages were skipped. Checks included both themes, responsive layouts down to 320 px, direct links, API handler navigation, saved preferences, guest storage and mocked account sessions. Reviewed desktop and phone screenshots. Hosted authentication, live account deletion and deployment were outside this check. Re-enable only after the feature-specific release checks in the [roadmap](ROADMAP.md).

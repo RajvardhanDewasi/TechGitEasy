@@ -301,7 +301,7 @@ export function GuestProfile({ help }: { help: () => void }) {
           </Menu.Label>
           <Menu.Separator />
           <Menu.Item asChild>
-            <Link href={globalPages.settings.href}>
+            <Link href={globalPages.settings.href + (user ? "#account" : "#appearance")}>
               <MonitorCog size={16} />
               {user ? "Account settings" : "Appearance settings"}
             </Link>

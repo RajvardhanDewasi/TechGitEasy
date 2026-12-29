@@ -4,31 +4,31 @@
       "name": "inspect.tsx",
       "path": "src/features/workspace/inspect.tsx",
       "kind": "Repository inspector",
-      "code": "// L27 · Lazy import · src/features/workspace/publisher.tsx\nexport function jobWorker(…)\nexport function Inspect(…)"
+      "code": "// L39 · Lazy import · src/features/workspace/review.tsx\nexport function jobWorker(…)\nexport function Inspect(…)"
     },
-    "publisher": {
-      "name": "publisher.tsx",
-      "path": "src/features/workspace/publisher.tsx",
-      "kind": "Report workspace",
-      "code": "// L3 · Import · src/analysis/documents.ts\nexport function Publisher(…)"
+    "review": {
+      "name": "review.tsx",
+      "path": "src/features/workspace/review.tsx",
+      "kind": "Impact workspace",
+      "code": "// L8 · Import · src/analysis/impact/job.ts\nexport function Review(…)"
     },
-    "documents": {
-      "name": "documents.ts",
-      "path": "src/analysis/documents.ts",
-      "kind": "Documentation engine",
-      "code": "// L4 · Import · src/analysis/impact/trace.ts\n// L6 · Import · src/analysis/quality.ts\nexport function generate(…)\nexport function compose(…)"
+    "job": {
+      "name": "job.ts",
+      "path": "src/analysis/impact/job.ts",
+      "kind": "Impact job",
+      "code": "// L5 · Import · src/analysis/impact/trace.ts\n// L3 · Type import · src/analysis/semantic/model.ts\nexport function cacheKey(…)\nexport function readReport(…)"
     },
-    "quality": {
-      "name": "quality.ts",
-      "path": "src/analysis/quality.ts",
-      "kind": "Quality analysis",
-      "code": "export function measure(…)\nexport function findings(…)"
+    "model": {
+      "name": "model.ts",
+      "path": "src/analysis/semantic/model.ts",
+      "kind": "Semantic model",
+      "code": "export function input(…)"
     },
-    "qualityTest": {
-      "name": "quality.test.ts",
-      "path": "tests/unit/quality.test.ts",
+    "modelTest": {
+      "name": "semantic.test.ts",
+      "path": "tests/unit/semantic.test.ts",
       "kind": "Test file",
-      "code": "// L4 · Import · src/analysis/quality.ts"
+      "code": "// L5 · Type import · src/analysis/semantic/model.ts"
     },
     "trace": {
       "name": "trace.ts",
@@ -64,38 +64,38 @@
   "edges": [
     {
       "from": "inspect",
-      "to": "publisher",
-      "line": 27,
+      "to": "review",
+      "line": 39,
       "type": "Lazy import",
-      "reason": "Lazy import · src/features/workspace/publisher.tsx"
+      "reason": "Lazy import · src/features/workspace/review.tsx"
     },
     {
-      "from": "publisher",
-      "to": "documents",
-      "line": 3,
+      "from": "review",
+      "to": "job",
+      "line": 8,
       "type": "Import",
-      "reason": "Import · src/analysis/documents.ts"
+      "reason": "Import · src/analysis/impact/job.ts"
     },
     {
-      "from": "documents",
+      "from": "job",
       "to": "trace",
-      "line": 4,
+      "line": 5,
       "type": "Import",
       "reason": "Import · src/analysis/impact/trace.ts"
     },
     {
-      "from": "documents",
-      "to": "quality",
-      "line": 6,
-      "type": "Import",
-      "reason": "Import · src/analysis/quality.ts"
+      "from": "job",
+      "to": "model",
+      "line": 3,
+      "type": "Type import",
+      "reason": "Type import · src/analysis/semantic/model.ts"
     },
     {
-      "from": "qualityTest",
-      "to": "quality",
-      "line": 4,
-      "type": "Import",
-      "reason": "Import · src/analysis/quality.ts"
+      "from": "modelTest",
+      "to": "model",
+      "line": 5,
+      "type": "Type import",
+      "reason": "Type import · src/analysis/semantic/model.ts"
     },
     {
       "from": "trace",

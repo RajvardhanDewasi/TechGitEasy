@@ -282,7 +282,9 @@ test("legacy deep links lead to selection with working back links", async ({ pag
   await expect(main.getByLabel("Search repositories")).toHaveValue("");
   await back("dashboard");
   await expect(page).toHaveURL(root);
-  await ready(page, root + "/settings");
+  await page.setViewportSize({ width: 1100, height: 360 });
+  await ready(page, root + "/settings#editor");
+  await expect(page.getByLabel("Font size")).toBeVisible();
   await main.evaluate((el) => el.scrollTo(0, el.scrollHeight));
   await page.getByRole("button", { name: "Back to top" }).click();
   await expect(main).toBeFocused();

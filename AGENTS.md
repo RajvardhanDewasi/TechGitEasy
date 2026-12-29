@@ -6,6 +6,10 @@ TechGitEasy is Rajvardhan Dewasi's B.Tech capstone. Help a developer understand 
 
 Only user imports and approved user metadata belong in the workspace. Never seed a repository, match an old fixture by display name or reintroduce its tour. Keep historical fixtures under tests/fixtures/legacy. Preserve the legacy storage schema. The homepage uses the curated TechGitEasy snapshot only. Run npm run architecture and npm run architecture -- --check when its imports change. Review [the production audit](docs/PRODUCTION_EXPERIENCE_AUDIT.md) before changing eligibility, routing or saved selection.
 
+## Release controls
+
+Use [appConfig.features](src/config/app.ts) as the release source of truth. Code Quality, Documentation Generator and Reports are temporarily disabled. Keep API Explorer in Explore. Never enable a paused tool through a shortcut, preview, command or deep link. Preserve its data and shared utilities, including independent graph, impact and test exports. Rebuild and run the gated browser suites before restoring a page. Settings section hashes must contain only public section names. Keep account sync explicit and local deletion separate from account deletion.
+
 ## Start every phase here
 
 1. Read this file, the complete [primary specification](TechGitEasy_Specification.md), [roadmap](docs/ROADMAP.md) and [progress](docs/PROGRESS.md). Inspect the tree, applicable instructions, existing changes and implementation. Preserve the user's work.

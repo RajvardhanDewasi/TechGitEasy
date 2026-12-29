@@ -132,39 +132,44 @@ export function WorkspaceSidebar({
             globalItem,
           )}
         </div>
-        {groups.map((group) => (
-          <div key={group} role="group" aria-label={group} data-needs-repo={!local}>
-            <div className="ws-group-title">
-              {group}
-              {!local && (
-                <LockKeyhole size={11} aria-label="Select a repository to use these tools" />
-              )}
-            </div>
-            {views
-              .filter(
-                (view) => view.group === group && (!local || local.available.includes(view.id)),
-              )
-              .map((view) => (
-                <NavigationItem
-                  key={view.id}
-                  label={view.label}
-                  icon={view.icon}
+        {groups
+          .filter((group) =>
+            views.some((v) => v.group === group && (!local || local.available.includes(v.id))),
+          )
+          .map((group) => (
+            <div key={group} role="group" aria-label={group} data-needs-repo={!local}>
+              <div className="ws-group-title">
+                {group}
+                {!local && (
+                  <LockKeyhole size={11} aria-label="Select a repository to use these tools" />
+                )}
+              </div>
+              {views
+                .filter(
+                  (view) =>
+                    view.group === group && (!local || local.available.includes(view.id)),
+                )
+                .map((view) => (
+                  <NavigationItem
+                    key={view.id}
+                    label={view.label}
+                    icon={view.icon}
 
-                  localAction={!!local}
-                  active={local?.active === view.id}
-                  collapsed={collapsed}
-                  action={
-                    local
-                      ? () => {
-                          close();
-                          local.open(view.id);
-                        }
-                      : () => choose(view)
-                  }
-                />
-              ))}
-          </div>
-        ))}
+                    localAction={!!local}
+                    active={local?.active === view.id}
+                    collapsed={collapsed}
+                    action={
+                      local
+                        ? () => {
+                            close();
+                            local.open(view.id);
+                          }
+                        : () => choose(view)
+                    }
+                  />
+                ))}
+            </div>
+          ))}
       </nav>
       <div className="ws-bottom">
         {globalItem(globalPages.settings)}

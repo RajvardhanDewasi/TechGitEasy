@@ -10,9 +10,9 @@
 
 The homepage visualizes **10 real modules and 9 selected imports**. Two files in this view import [network.ts](src/analysis/graph/network.ts) directly. Four more reach it indirectly. Two of the six are tests. Select a module to recompute the paths or switch to the keyboard-accessible list.
 
-One path runs from the inspector through the documentation workspace and impact analysis to graph traversal.
+One path runs from the inspector through the impact workspace and its analysis job to graph traversal.
 
-`inspect.tsx → publisher.tsx → documents.ts → trace.ts → network.ts`
+`inspect.tsx → review.tsx → job.ts → trace.ts → network.ts`
 
 This curated graph includes public module outlines and import locations. It excludes function bodies and requires no GitHub or AI requests. Run `npm run architecture` to regenerate it and `npm run architecture -- --check` to verify it. [Generation rules](docs/ARCHITECTURE.md#production-workspace-and-homepage)
 
@@ -35,10 +35,16 @@ After import, open a tool from the workspace sidebar. If automatic analysis is u
 | Why do these modules depend on each other? | **Architecture** and **Dependencies** show directed edges, shortest paths, cycles and source sites. |
 | What changed between two versions? | **Impact Analysis** compares declarations and source ranges. **Time Machine** compares nodes, edges, complexity and cycles. |
 | What should I test? | **Test Intelligence** combines Jest/Vitest discovery, static references and optional Istanbul or LCOV evidence. |
-| Where should I focus a review? | **Code Quality** and **Architecture rules** flag complexity, coupling, duplication candidates and boundary violations. |
-| How do I explain the design? | **Execution flow** traces static branches. **Documentation & reports** produces editable Markdown, Mermaid diagrams and downloadable reports. |
+| Where does a request go? | **API Explorer** under Explore links supported Express and Next.js routes to handlers and source locations. |
+| How do I review the design? | **Execution flow** traces static branches. **Architecture rules** check dependencies and boundaries. |
 
 **Editor shortcuts** — `Ctrl+P` finds files, `Ctrl+Shift+F` searches the repository, `F12` opens a definition and `Shift+F12` finds references. Use `Ctrl+K` for workspace commands.
+
+## Workspace preferences
+
+Open **Settings** and search by control name or use a section link such as `/workspace/settings#editor` or `/workspace/settings#graph`. Browser preferences apply immediately. Signed-in users can save or restore preferences explicitly from Profile. Storage separates local cache cleanup from account deletion.
+
+**Temporarily disabled** · Code Quality, Documentation Generator and Reports. Saved data is retained. Architecture, impact analysis and test selection keep their own exports.
 
 ## Architecture
 
@@ -51,8 +57,8 @@ flowchart LR
     S --> T[TypeScript compiler and semantic index]
     T --> G[Directed dependency graph]
     G --> UI[React Flow and Monaco]
-    G --> R[Impact, quality and test analysis]
-    R --> D[Local reports and exports]
+    G --> R[Impact and test analysis]
+    R --> D[Tool-specific exports]
     S -. Explicit save .-> DB[(IndexedDB)]
   end
 ```
@@ -125,6 +131,6 @@ The [navigation release](https://github.com/RajvardhanDewasi/TechGitEasy/commit/
 
 ## Technical references
 
-[Semantic index](docs/SEMANTIC_ANALYSIS.md) · [API contracts](docs/API.md) · [Storage](docs/DATABASE.md) · [Test intelligence](docs/TEST_INTELLIGENCE.md) · [Advanced tools](docs/ADVANCED_TOOLS.md) · [Report generation](docs/DOCUMENTATION.md) · [Vercel setup](docs/VERCEL_SETUP.md)
+[Semantic index](docs/SEMANTIC_ANALYSIS.md) · [API contracts](docs/API.md) · [Storage](docs/DATABASE.md) · [Test intelligence](docs/TEST_INTELLIGENCE.md) · [Advanced tools](docs/ADVANCED_TOOLS.md) · [Vercel setup](docs/VERCEL_SETUP.md)
 
 Developed by **Rajvardhan Dewasi** as a B.Tech capstone. [Project specification](TechGitEasy_Specification.md)

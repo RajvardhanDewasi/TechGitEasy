@@ -91,7 +91,18 @@ test("mocked session shows GitHub profile, explicit preference sync, cloud-only 
   await page.getByText("Save preferences to account").click();
   await expect(page.getByText(/Preferences saved to/)).toBeVisible();
   await page.getByText("Restore account preferences").click();
+  await page.getByRole("link", { name: "Code Editor", exact: true }).click();
   await expect(page.getByLabel("Font size")).toHaveValue("20");
+  await page.getByRole("link", { name: "Account", exact: true }).click();
+  await page.getByRole("button", { name: "Delete account", exact: true }).click();
+  await expect(page.getByRole("alertdialog")).toContainText("Permanently");
+  await page.keyboard.press("Escape");
+  await page.route("**/api/usage", (route) =>
+    route.fulfill({ json: { enabled: true, remainingDay: 3, remainingMinute: 1 } }),
+  );
+  await page.getByRole("link", { name: "AI & Privacy" }).click();
+  await expect(page.getByText(/3 today/)).toBeVisible();
+  await page.getByRole("link", { name: "Account", exact: true }).click();
   await page.getByText("Manage cloud metadata").click();
   await expect(page.getByText("Cloud study", { exact: false }).first()).toBeVisible();
   await expect(page.getByText("Open repository", { exact: true })).toHaveCount(0);
@@ -147,8 +158,8 @@ test("mocked sign-out returns to guest data and hides the account copy", async (
   loggedIn = true;
   await save("Account copy");
   await expect(page.getByText(/Guest copy/)).toHaveCount(0);
-  await page.getByRole("button", { name: "Account One menu" }).click();
-  await page.getByRole("menuitem", { name: "Sign out" }).click();
+  await page.goto("/workspace/settings#account");
+  await page.locator("main").getByRole("button", { name: "Sign out" }).click();
   await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
   await expect(page.getByRole("heading", { name: /Guest copy/ })).toBeVisible();
   await expect(page.getByText(/Account copy/)).toHaveCount(0);

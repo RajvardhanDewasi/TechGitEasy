@@ -8,7 +8,16 @@ export const appConfig = {
   brandDescription:
     "Explore repository architecture, trace dependencies and understand the impact of every code change.",
 
-  features: { workerDemo: false, accounts: false, repositoryImport: true, ai: false },
+  features: {
+    codeQuality: false,
+    documentation: false,
+    reports: false,
+    apiExplorer: true,
+    workerDemo: false,
+    accounts: false,
+    repositoryImport: true,
+    ai: false,
+  },
   limits: {
     compressedBytes: 25_000_000,
     expandedBytes: 50_000_000,

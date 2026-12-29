@@ -131,20 +131,20 @@ test("trace, inspect, reset and use the keyboard or list to change focus", async
   const node = (id: string) => map.locator(`[data-id="${id}"]`);
   await expect(node("network")).toHaveAttribute("aria-pressed", "true");
   await expect(node("trace")).toHaveAttribute("data-visual", "direct");
-  await expect(node("publisher")).toHaveAttribute("data-visual", "indirect");
+  await expect(node("review")).toHaveAttribute("data-visual", "indirect");
   await expect(node("inspect")).toHaveAttribute("data-visual", "indirect");
   await expect(node("build")).toHaveAttribute("data-visual", "muted");
   await expect(map.locator(".map-totals strong")).toHaveText(["2", "4", "2"]);
-  await node("quality").hover();
-  await expect(node("qualityTest")).toHaveAttribute("data-visual", "direct");
+  await node("model").hover();
+  await expect(node("modelTest")).toHaveAttribute("data-visual", "direct");
   await expect(map.locator(".dependency-map")).toHaveAttribute("data-guide", "false");
-  await node("quality").click();
+  await node("model").click();
   await map.locator("summary").click();
-  await expect(map.locator(".impact-names")).toContainText("quality.test.ts");
+  await expect(map.locator(".impact-names")).toContainText("semantic.test.ts");
   await map.getByRole("button", { name: /Reset/ }).click();
   await expect(map.locator(".map-node[aria-pressed=true]")).toHaveCount(0);
   await node("inspect").press("ArrowRight");
-  await expect(node("publisher")).toBeFocused();
+  await expect(node("review")).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(map.locator(".map-totals strong")).toHaveText(["1", "0", "0"]);
   await map.getByRole("button", { name: "List" }).click();
@@ -172,12 +172,12 @@ test("navigate the demo, switch files and views, and explore the capabilities", 
   await expect(demo.locator(".diagram")).toBeInViewport();
   await demo
     .getByRole("navigation")
-    .getByRole("button", { name: "quality.ts", exact: true })
+    .getByRole("button", { name: "model.ts", exact: true })
     .click();
   await demo.getByRole("tab", { name: "Impact Analysis" }).click();
-  await expect(demo.getByRole("tabpanel")).toContainText("quality.test.ts");
+  await expect(demo.getByRole("tabpanel")).toContainText("semantic.test.ts");
   await demo.getByRole("tab", { name: "Module outline" }).click();
-  await expect(demo.locator("pre")).toContainText("function measure");
+  await expect(demo.locator("pre")).toContainText("function input");
   await demo.getByRole("tab", { name: "Dependencies" }).click();
   await demo.getByRole("button", { name: /trace.ts .*network.ts/ }).click();
   await expect(demo.locator("pre")).toContainText("export function trace");
@@ -194,7 +194,7 @@ test("navigate the demo, switch files and views, and explore the capabilities", 
     "Simulate a change",
     "Explore evidence",
     "impact.test.ts",
-    "complexity",
+    "Route discovery",
   ]) {
     await expect(tabs.getByRole("tabpanel")).toContainText(content);
     await page.keyboard.press("ArrowDown");
@@ -221,12 +221,12 @@ test("simulate a rename and inspect computed import evidence", async ({ page }) 
   const impact = page.locator("#impact");
   await impact.getByRole("button", { name: "Simulate Change" }).click();
   await expect(impact.locator(".new-line")).toContainText("dependencyNetwork");
-  await expect(impact.locator(".evidence")).toContainText("publisher.tsx");
+  await expect(impact.locator(".evidence")).toContainText("review.tsx");
   await impact.getByRole("button", { name: "Reset" }).click();
   await expect(impact.locator(".evidence")).toHaveCount(0);
   const search = page.locator("#assistant");
   await search.scrollIntoViewIfNeeded();
-  for (const name of ["trace.ts", "publisher.tsx", "inspect.tsx", "documents.ts"]) {
+  for (const name of ["trace.ts", "review.tsx", "inspect.tsx", "job.ts"]) {
     await search.getByRole("button", { name, exact: true }).click();
     for (const cite of await search.locator(".citations button").all()) {
       await cite.click();

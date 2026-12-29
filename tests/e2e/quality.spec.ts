@@ -1,6 +1,8 @@
+import { appConfig } from "../../src/config/app";
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { archive } from "../archive";
+test.skip(!appConfig.features.codeQuality, "Temporarily disabled in production");
 test("local quality review, thresholds, reports and source evidence", async ({ page }) => {
   const main = page.locator("main");
   const click = (name: string) =>

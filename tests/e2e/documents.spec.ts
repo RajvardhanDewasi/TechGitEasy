@@ -1,7 +1,9 @@
+import { appConfig } from "../../src/config/app";
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { ZipReader, Uint8ArrayReader, TextWriter } from "@zip.js/zip.js";
 import { archive } from "../archive";
+test.skip(!appConfig.features.documentation, "Temporarily disabled in production");
 test("local documentation workspace exports, print and restored history", async ({
   page,
 }, info) => {

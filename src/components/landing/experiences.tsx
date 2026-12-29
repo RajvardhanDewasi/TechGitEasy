@@ -42,9 +42,20 @@ function Experience({ id, label, title, View }: (typeof panels)[number]) {
       },
       { rootMargin: "700px" },
     );
+    const reveal = () => {
+      if (location.hash === "#" + id) {
+        load(true);
+        observer.disconnect();
+      }
+    };
     if (ref.current) observer.observe(ref.current);
-    return () => observer.disconnect();
-  }, []);
+    reveal();
+    window.addEventListener("hashchange", reveal);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("hashchange", reveal);
+    };
+  }, [id]);
   return (
     <section id={id} ref={ref} className="landing-section bound">
       <div className="section-label">{label}</div>

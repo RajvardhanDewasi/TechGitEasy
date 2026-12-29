@@ -4,7 +4,8 @@ See [project status](PROGRESS.md) for completed milestones, [requirements](PRD.m
 
 ## Phase 16 · Deployment and production readiness
 
-Run an authorized academic demo independently of the development machine.
+- [x] Consolidate workspace navigation, retain API Explorer under Explore and provide searchable, responsive Settings with local previews.
+- [ ] Reassess Code Quality, Documentation Generator and Reports separately before reactivation. Require an explicit release decision and successful feature-specific browser checks. Keep existing storage readable.
 
 | Gate | Plan |
 |---|---|

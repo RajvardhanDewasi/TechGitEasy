@@ -3,14 +3,14 @@ import { BookOpen } from "lucide-react";
 import { components, edges, type Id } from "./snapshot";
 import { CodeBlock } from "@/components/ui/developer";
 export default function EvidenceBrowser() {
-  const [id, set] = useState<Id>("documents");
+  const [id, set] = useState<Id>("job");
   const [source, read] = useState<Id>();
   const links = edges.filter((e) => e.from === id);
   return (
     <div className="conversation">
       <div>
         <div className="mono-label">Inspect imports</div>
-        {(["documents", "trace", "publisher", "inspect"] as const).map((key) => (
+        {(["job", "trace", "review", "inspect"] as const).map((key) => (
           <button
             key={key}
             aria-pressed={key === id}

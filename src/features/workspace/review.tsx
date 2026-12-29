@@ -20,7 +20,7 @@ const Source = dynamic(() => import("./source"), { ssr: false });
 const ImportedMap = dynamic(() => import("./imported-map"), { ssr: false });
 type Props = {
   pair?: import("@/analysis/revisions").Pair;
-  publish: (data: Data, selection?: import("@/analysis/recommend").Selection) => void;
+  publish?: (data: Data, selection?: import("@/analysis/recommend").Selection) => void;
   tests: boolean;
   toggleTests: () => void;
   project: Project;
@@ -511,9 +511,11 @@ function Results({
         {!tests && (
           <>
             <Exports data={data} />
-            <button className="pill" onClick={() => publish(data)}>
-              Document this impact
-            </button>
+            {publish && (
+              <button className="pill" onClick={() => publish(data)}>
+                Document this impact
+              </button>
+            )}
           </>
         )}
       </section>
@@ -581,7 +583,7 @@ function Results({
       )}
       {tests ? (
         <Regression
-          publish={(selection) => publish(data, selection)}
+          publish={publish ? (selection) => publish(data, selection) : undefined}
           key={r.snapshot}
           historical={old}
           r={r}

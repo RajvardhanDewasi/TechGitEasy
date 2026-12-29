@@ -23,7 +23,7 @@ export function NodeIcon({ id }: { id: Id }) {
         ? Database
         : id === "network"
           ? FunctionSquare
-          : id === "publisher"
+          : id === "review"
             ? Waypoints
             : components[id].kind === "Test file"
               ? FlaskConical

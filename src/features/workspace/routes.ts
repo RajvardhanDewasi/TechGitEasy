@@ -1,3 +1,4 @@
+import { appConfig } from "@/config/app";
 import {
   LayoutDashboard,
   Folders,
@@ -43,8 +44,8 @@ export const globalPages = {
     command: "Open Settings",
   },
 } as const;
-export const groups = ["Explore", "Intelligence", "Insights"] as const;
-export const views = [
+const flags = appConfig.features;
+const registry = [
   {
     id: "overview",
     group: "Explore",
@@ -105,7 +106,7 @@ export const views = [
   },
   {
     id: "api",
-    group: "Insights",
+    group: "Explore",
     label: "API Explorer",
     icon: Waypoints,
     description: "Follow a route from registration to its handler.",
@@ -125,6 +126,18 @@ export const views = [
     description: "Collect evidence about a revision and export a review.",
   },
 ] as const;
+export const views = registry.filter(({ id }) =>
+  id === "quality"
+    ? flags.codeQuality
+    : id === "documentation"
+      ? flags.documentation
+      : id === "reports"
+        ? flags.reports
+        : id === "api"
+          ? flags.apiExplorer
+          : true,
+);
+export const groups = Array.from(new Set(views.map((v) => v.group)));
 export type View = (typeof views)[number];
 export type ViewId = View["id"];
 export function findView(id: string) {

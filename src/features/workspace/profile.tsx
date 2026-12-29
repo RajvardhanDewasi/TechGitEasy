@@ -9,7 +9,7 @@ import { Confirm } from "./device";
 import { cloud, cloudMessage } from "./cloud";
 import { useCollapsed, toggleCollapsed } from "./preferences";
 import { useOptions, saveOptions } from "./options";
-export function Profile() {
+export function Profile({ accountPage = false }: { accountPage?: boolean }) {
   const { user, account, logout, refresh, name } = useAccount();
   const { theme, setTheme } = useTheme();
   const options = useOptions(),
@@ -55,37 +55,69 @@ export function Profile() {
       wait(false);
     }
   }
+
   return (
-    <section className="ws-setting">
-      <h2>Account</h2>
-      <div className="stack">
-        <div className="bar">
-          <Avatar size={36} />
-          <div>
-            <strong>{name}</strong>
-            <p role="status">{accountLabel[account.state]}</p>
-          </div>
+    <>
+      <div className="pref-row identity">
+        <Avatar size={44} />
+        <div>
+          <strong>{name}</strong>
+          <p role="status">{accountLabel[account.state]}</p>
         </div>
-        {user && account.state === "authenticated" ? (
+      </div>
+      {user && account.state === "authenticated" ? (
+        accountPage ? (
           <>
-            <p>
-              GitHub · @{user.login} · {user.email ?? "Email not public"}
-            </p>
-            <p>
-              Joined {new Date(user.createdAt).toLocaleDateString()} · Session expires{" "}
-              {new Date(account.expires).toLocaleString()}
-            </p>
-            <div className="bar">
-              <Link href="/workspace/repositories" className="jump">
-                Manage cloud metadata →
-              </Link>
-              <button className="pill" onClick={logout}>
+            <div className="pref-row">
+              <div>
+                GitHub · @{user.login}
+                <p>Session expires {new Date(account.expires).toLocaleString()}</p>
+              </div>
+              <button className="pill" disabled={pending} onClick={logout}>
                 Sign out
               </button>
             </div>
+            <div className="pref-row">
+              <div>
+                Repository metadata
+                <p>Review the public project summaries linked to this account.</p>
+              </div>
+              <Link href="/workspace/repositories" className="jump">
+                Manage cloud metadata →
+              </Link>
+            </div>
+            <div className="pref-danger">
+              <h3>Danger zone</h3>
+              <p>
+                Deleting your account removes cloud preferences, sessions and metadata
+                permanently. Local copies stay on this device.
+              </p>
+              {account.fresh ? (
+                <Confirm
+                  label="Delete account"
+                  description="Permanently remove your account, sessions, settings and all cloud metadata. Browser copies will remain and become inaccessible through this account. Clear local workspace first if needed."
+                  action={() => sync("delete")}
+                />
+              ) : (
+                <p>Sign out and back in to confirm deletion within ten minutes.</p>
+              )}
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="pref-row">
+              GitHub identity <strong>@{user.login}</strong>
+            </div>
+            <div className="pref-row">
+              Email <strong>{user.email ?? "Email not public"}</strong>
+            </div>
+            <div className="pref-row">
+              Joined <strong>{new Date(user.createdAt).toLocaleDateString()}</strong>
+            </div>
+            <h3>Preference sync</h3>
             <p>
-              Browser settings apply until you restore them. Saving replaces your account’s
-              theme, sidebar, editor, graph, density and motion preferences.
+              Save this browser’s appearance, sidebar, editor and graph settings to your account
+              or replace them with your saved preferences.
             </p>
             <div className="bar">
               <button className="pill" disabled={pending} onClick={() => sync("save")}>
@@ -95,30 +127,44 @@ export function Profile() {
                 Restore account preferences
               </button>
             </div>
-            {account.fresh ? (
-              <Confirm
-                label="Delete account"
-                description="Permanently remove your account, sessions, settings and all cloud metadata. Browser copies will remain and become inaccessible through this account. Clear local workspace first if needed."
-                action={() => sync("delete")}
-              />
-            ) : (
-              <p>Sign out, sign back in and confirm deletion within ten minutes.</p>
-            )}
-            <p role="status">{notice}</p>
           </>
-        ) : account.state === "error" ? (
-          <button className="pill" onClick={refresh}>
-            Retry session
-          </button>
-        ) : (
-          account.state !== "loading" && (
-            <Link className="jump" href="/login">
-              {account.state === "unavailable" ? "Sign-in availability" : "Sign in with GitHub"}{" "}
-              →
-            </Link>
-          )
-        )}
-      </div>
-    </section>
+        )
+      ) : account.state === "error" ? (
+        <button className="pill" onClick={refresh}>
+          Retry session
+        </button>
+      ) : (
+        account.state !== "loading" && (
+          <>
+            <div className="pref-row">
+              <div>
+                GitHub sign-in
+                <p>
+                  Keep your preferences across browsers and manage public repository metadata.
+                </p>
+              </div>
+              <Link className="pill" href="/login">
+                {account.state === "unavailable"
+                  ? "Sign-in availability"
+                  : "Sign in with GitHub"}
+              </Link>
+            </div>
+            <div className="pref-row">
+              <div>
+                Local workspace
+                <p>
+                  Import, analyze and explore repositories without an account. Guest projects
+                  stay in this browser.
+                </p>
+              </div>
+              <Link className="jump" href="/workspace/import">
+                Import repository →
+              </Link>
+            </div>
+          </>
+        )
+      )}
+      {notice && <p role="status">{notice}</p>}
+    </>
   );
 }

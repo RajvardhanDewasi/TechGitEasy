@@ -152,10 +152,10 @@
 .glyph-network {
   color: var(--node-function);
 }
-.glyph-publisher {
+.glyph-review {
   color: var(--node-class);
 }
-.glyph-qualityTest,
+.glyph-modelTest,
 .glyph-graphTest,
 .glyph-impactTest {
   color: var(--node-directory);
@@ -432,9 +432,9 @@
   }
 }
 
-.map-node[data-id="quality"],
-.map-node[data-id="documents"],
-.map-node[data-id="qualityTest"] {
+.map-node[data-id="model"],
+.map-node[data-id="job"],
+.map-node[data-id="modelTest"] {
   font-size: min(11px, 2.55cqw);
 }
 .map-key span:last-child::before {

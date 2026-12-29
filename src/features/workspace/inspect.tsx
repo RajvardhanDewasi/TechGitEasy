@@ -1,5 +1,6 @@
 "use client";
 import { ArrowLeft, FolderGit2, LoaderCircle, ArrowUpRight } from "lucide-react";
+import { appConfig } from "@/config/app";
 import { tools } from "./extensions";
 
 import dynamic from "next/dynamic";
@@ -24,8 +25,16 @@ const ImportedMap = dynamic(() => import("./imported-map"), {
   loading: () => <p role="status">Loading architecture…</p>,
 });
 const Extensions = dynamic(() => import("./extensions").then((m) => m.default), { ssr: false });
-const Publisher = dynamic(() => import("./publisher"), { ssr: false });
-const Debt = dynamic(() => import("./debt"), { ssr: false });
+const publishing = appConfig.features.documentation || appConfig.features.reports;
+// Build-time constants let the bundler prune disabled entry points.
+const Publisher =
+  process.env.NEXT_PUBLIC_PUBLISHER_UI !== "true"
+    ? null
+    : dynamic(() => import("./publisher"), { ssr: false });
+const Debt =
+  process.env.NEXT_PUBLIC_QUALITY_UI !== "true"
+    ? null
+    : dynamic(() => import("./debt"), { ssr: false });
 const Chat = dynamic(() => import("./chat"), { ssr: false });
 const Review = dynamic(() => import("./review"), { ssr: false });
 const Explorer = dynamic(() => import("./source"), { ssr: false });
@@ -179,7 +188,11 @@ export function Inspect({
   };
   const inTool = quality || impact || code || api || graph || map;
   const [pending, queue] = useState(
-    initialTool === "code" || initialTool === "overview" ? undefined : initialTool,
+    initialTool === "code" ||
+      initialTool === "overview" ||
+      !views.some((v) => v.id === initialTool)
+      ? undefined
+      : initialTool,
   );
   function overview() {
     queue(undefined);
@@ -212,6 +225,7 @@ export function Inspect({
               : "overview";
   function openView(id: ViewId) {
     queue(undefined);
+    if (!views.some((v) => v.id === id)) return overview();
     if (id === "assistant") return ask();
     if (id === "reports" || id === "documentation") return publish({});
     if (id === "impact" || id === "tests") return review(undefined, id === "tests");
@@ -249,7 +263,7 @@ export function Inspect({
       );
       if (r.quality) available.push("quality");
     }
-    return available;
+    return available.filter((id) => views.some((v) => v.id === id));
   }, [r]);
   useEffect(() => {
     if (!pending || busy || !enabledViews.includes(pending)) return;
@@ -375,7 +389,7 @@ export function Inspect({
           </button>
         </section>
       )}
-      {publication && r?.graph && (
+      {Publisher && publication && r?.graph && (
         <Publisher
           key={"documents-" + r.completed}
           saved={saved}
@@ -386,9 +400,8 @@ export function Inspect({
       )}
       <div className="bar repo-tools" role="group" aria-label="Repository tools">
         {views.map(({ id, icon: Icon, label }) => {
-          if (id === "reports" || !enabledViews.includes(id)) return null;
+          if (!enabledViews.includes(id)) return null;
           const titles: Partial<Record<ViewId, string>> = {
-            documentation: "Documentation & reports",
             assistant: "Repository assistant",
             impact: "Impact Analyzer",
             dependencies: "Dependency Explorer",
@@ -504,7 +517,9 @@ export function Inspect({
           initial={entry.node}
           saved={saved}
           tests={tests}
-          publish={(impact, selection) => publish({ impact, selection })}
+          publish={
+            publishing ? (impact, selection) => publish({ impact, selection }) : undefined
+          }
           toggleTests={() => showTests(!tests)}
           active={impact}
           busy={busy}
@@ -514,7 +529,7 @@ export function Inspect({
           map={architecture}
         />
       )}
-      {quality && r?.quality && r.graph ? (
+      {Debt && quality && r?.quality && r.graph ? (
         <Debt key={"quality-" + r.completed} r={r} go={go} map={architecture} />
       ) : impact && r?.graph ? null : map && r?.graph ? null : graph && r?.graph ? (
         <GraphExplorer
@@ -533,13 +548,9 @@ export function Inspect({
                 ["code", "Accepted files", files.length],
                 ["architecture", "Graph nodes", r?.graph?.nodes.length],
                 ["dependencies", "Relationships", r?.graph?.edges.length],
-                [
-                  "quality",
-                  "Peak complexity",
-                  r?.graph
-                    ? r.quality?.functions.reduce((max, fn) => Math.max(max, fn.complexity), 0)
-                    : undefined,
-                ],
+                ...(appConfig.features.apiExplorer
+                  ? [["api", "API routes", r?.routes.length] as const]
+                  : []),
               ] as const
             ).map(
               ([id, label, count]) =>
@@ -587,20 +598,7 @@ export function Inspect({
               </p>
             ))}
           </section>
-          {r?.quality && r.graph && (
-            <section className="box stack">
-              <h2>Code quality</h2>
-              <p>
-                {r.quality.functions.length} functions · Peak complexity{" "}
-                {r.quality.functions.reduce((n, f) => Math.max(n, f.complexity), 0)} ·{" "}
-                {r.quality.fixed.filter((f) => f.candidate).length} review candidates ·{" "}
-                {r.graph?.cycles.modules.length} runtime import cycles
-              </p>
-              <Button variant="outline" onClick={() => showQuality(true)}>
-                Review quality
-              </Button>
-            </section>
-          )}
+
           {r?.graph && <GraphSummary graph={r.graph} open={() => showGraph(true)} />}
           {r && index && (
             <Summary
@@ -611,7 +609,7 @@ export function Inspect({
                 visit(true);
                 view(true);
               }}
-              api={() => showApi(true)}
+              api={() => openView("api")}
             />
           )}
           <div className="ws-columns">
@@ -686,7 +684,7 @@ export function Inspect({
               Available · File tree and search, language statistics and technology evidence.
             </p>
             {!r && available && (
-              <p>Run local analysis to inspect code quality and search evidence.</p>
+              <p>Run local analysis to inspect dependencies and search evidence.</p>
             )}
           </section>
           <Sync meta={m} />

@@ -4,6 +4,10 @@ import { appConfig } from "@/config/app";
 
 it("keeps cloud integrations disabled and decimal limits explicit", () => {
   expect(appConfig.features).toEqual({
+    codeQuality: false,
+    documentation: false,
+    reports: false,
+    apiExplorer: true,
     workerDemo: false,
     accounts: false,
     repositoryImport: true,

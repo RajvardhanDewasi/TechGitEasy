@@ -61,7 +61,7 @@ export default function ImpactSimulator() {
         ) : (
           <>
             <div className="mono-label">Review path · TechGitEasy</div>
-            <h3>From graph traversal to documentation</h3>
+            <h3>From graph traversal to impact analysis</h3>
             <p>Try a hypothetical export rename to find dependent modules and related tests.</p>
           </>
         )}

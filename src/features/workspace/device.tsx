@@ -35,9 +35,17 @@ export function Confirm({
   );
 }
 export const removeLocal =
-  "This removes all local snapshots, saved source, analysis, reports and history. Cloud records stay available.";
+  "This removes all local snapshots, saved source, analysis, saved documents and history. Cloud records stay available.";
 function bytes(value?: number) {
-  return value === undefined ? "unavailable" : value.toLocaleString() + " bytes";
+  return value === undefined
+    ? "unavailable"
+    : value < 1024
+      ? value + " B"
+      : value < 1048576
+        ? (value / 1024).toFixed(1) + " KB"
+        : value < 1073741824
+          ? (value / 1048576).toFixed(1) + " MB"
+          : (value / 1073741824).toFixed(2) + " GB";
 }
 
 export function DeviceSettings() {
@@ -68,7 +76,7 @@ export function DeviceSettings() {
       active = false;
     };
   }, [scope, version, ready]);
-  async function clear(target: "analysis" | "reports" | "workspace", repo?: string) {
+  async function clear(target: "analysis" | "workspace", repo?: string) {
     try {
       const db = await device(scope);
       if (repo) await db.deleteLocalRepository(repo);
@@ -81,8 +89,7 @@ export function DeviceSettings() {
   }
   const s = state;
   return (
-    <section className="ws-setting">
-      <h2>Local storage</h2>
+    <section>
       <div className="stack">
         <p>
           {name} · This browser profile. Anyone with device access may inspect saved data.
@@ -97,32 +104,45 @@ export function DeviceSettings() {
             <p>
               Estimated site usage {bytes(s.usage)} · Quota {bytes(s.quota)}
             </p>
-            <p>Cached categories · {s.categories.join(", ") || "None"}</p>
+            {s.usage !== undefined && !!s.quota && (
+              <meter
+                aria-label="Estimated browser storage"
+                min={0}
+                max={s.quota}
+                value={s.usage}
+              />
+            )}
+            <p>
+              Usage includes all site data in this browser. Counts and removal actions apply to
+              this workspace only.
+            </p>
             {s.imports.map((r) => (
-              <div className="bar" key={r.repo}>
+              <div className="pref-row" key={r.repo}>
                 {r.name}
                 <Confirm
                   label="Delete local repository"
-                  description={removeLocal}
+                  description={r.name + " · " + removeLocal}
                   action={() => clear("workspace", r.repo)}
                 />
               </div>
             ))}
 
-            <div className="bar">
+            <div>
               {s.categories.some((n) => !["files", "history"].includes(n)) && (
-                <Confirm
-                  label="Clear cached analysis"
-                  description="Remove symbols, relationships, counts, coverage and cached answers. Keep source, reports and history."
-                  action={() => clear("analysis")}
-                />
-              )}
-              {!!s.reports && (
-                <Confirm
-                  label="Clear local reports"
-                  description="Remove saved report copies from this partition. Downloads remain on disk."
-                  action={() => clear("reports")}
-                />
+                <div className="pref-row">
+                  <div>
+                    Analysis cache
+                    <p>
+                      Remove analysis, coverage and cached answers. Keep saved source and
+                      history.
+                    </p>
+                  </div>
+                  <Confirm
+                    label="Clear cached analysis"
+                    description="Remove symbols, relationships, counts, coverage and cached answers. Keep source, saved documents and history."
+                    action={() => clear("analysis")}
+                  />
+                </div>
               )}
             </div>
           </>
@@ -138,15 +158,22 @@ export function DeviceSettings() {
                 s.reports +
                 s.categories.length >
                 0)) && (
-            <Confirm
-              label="Clear local workspace"
-              description={
-                "Erase all saved repositories, snapshots, reports, caches and history for " +
-                name +
-                " in this browser. Interface preferences and cloud records stay unchanged."
-              }
-              action={() => clear("workspace")}
-            />
+            <div className="pref-danger">
+              <h3>Clear workspace data</h3>
+              <p>
+                Removes all local repositories, saved documents, analysis and history.
+                Preferences and cloud metadata stay intact.
+              </p>
+              <Confirm
+                label="Clear local workspace"
+                description={
+                  "Erase all saved repositories, snapshots, saved documents, caches and history for " +
+                  name +
+                  " in this browser. Interface preferences and cloud records stay unchanged."
+                }
+                action={() => clear("workspace")}
+              />
+            </div>
           )}
         <p role="status">{notice}</p>
       </div>

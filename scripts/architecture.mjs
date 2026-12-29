@@ -5,10 +5,10 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { posix } from "node:path";
 const modules = {
   inspect: ["src/features/workspace/inspect.tsx", "Repository inspector"],
-  publisher: ["src/features/workspace/publisher.tsx", "Report workspace"],
-  documents: ["src/analysis/documents.ts", "Documentation engine"],
-  quality: ["src/analysis/quality.ts", "Quality analysis"],
-  qualityTest: ["tests/unit/quality.test.ts", "Test file"],
+  review: ["src/features/workspace/review.tsx", "Impact workspace"],
+  job: ["src/analysis/impact/job.ts", "Impact job"],
+  model: ["src/analysis/semantic/model.ts", "Semantic model"],
+  modelTest: ["tests/unit/semantic.test.ts", "Test file"],
   trace: ["src/analysis/impact/trace.ts", "Impact analyzer"],
   build: ["src/analysis/graph/build.ts", "Graph construction"],
   network: ["src/analysis/graph/network.ts", "Dependency engine"],
@@ -17,11 +17,11 @@ const modules = {
 };
 // One curated path per wire in the responsive layout. Fail on missing evidence.
 const paths = [
-  "inspect-publisher",
-  "publisher-documents",
-  "documents-trace",
-  "documents-quality",
-  "qualityTest-quality",
+  "inspect-review",
+  "review-job",
+  "job-trace",
+  "job-model",
+  "modelTest-model",
   "trace-build",
   "trace-network",
   "impactTest-trace",
@@ -53,14 +53,16 @@ for (const [id, [path, kind]] of Object.entries(modules)) {
   for (const wire of paths.filter((k) => k.startsWith(id + "-"))) {
     const to = wire.split("-")[1],
       goal = modules[to][0].replace(/\.tsx?$/, "");
-    const found = imports.find(
-      ([, p]) =>
-        p &&
-        ts.isStringLiteral(p) &&
-        (p.text.startsWith("@/")
-          ? "src/" + p.text.slice(2)
-          : posix.join(posix.dirname(path), p.text)) === goal,
-    );
+    const found = imports
+      .sort((a, b) => Number(a[2] === "Type import") - Number(b[2] === "Type import"))
+      .find(
+        ([, p]) =>
+          p &&
+          ts.isStringLiteral(p) &&
+          (p.text.startsWith("@/")
+            ? "src/" + p.text.slice(2)
+            : posix.join(posix.dirname(path), p.text)) === goal,
+      );
     if (!found) throw Error("Missing dependency " + wire);
     const [node, , type] = found;
     const line = file.getLineAndCharacterOfPosition(node.getStart()).line + 1;

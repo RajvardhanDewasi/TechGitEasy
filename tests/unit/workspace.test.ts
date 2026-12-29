@@ -12,7 +12,9 @@ describe("workspace routes", () => {
     }
   });
   it("never resolves obsolete bundled destinations to an import", () => {
-    expect(new Set(views.map((view) => view.id)).size).toBe(11);
+    expect(new Set(views.map((view) => view.id)).size).toBe(8);
+    expect(views.map((v) => v.id)).not.toContain("quality");
+    expect(views.find((v) => v.id === "api")?.group).toBe("Explore");
     for (const view of views) {
       const href = root + "/papertrade/" + view.id;
       const location = workspaceLocation(href + "/");

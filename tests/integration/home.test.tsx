@@ -13,8 +13,8 @@ it("traces actual module imports offline without launching a worker", () => {
   expect(screen.getByText("TechGitEasy Architecture")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "List" }));
   expect(screen.getAllByRole("listitem")).toHaveLength(10);
-  fireEvent.click(screen.getByRole("button", { name: "quality.ts" }));
-  expect(screen.getByRole("button", { name: "quality.ts" }).getAttribute("aria-pressed")).toBe(
+  fireEvent.click(screen.getByRole("button", { name: "model.ts" }));
+  expect(screen.getByRole("button", { name: "model.ts" }).getAttribute("aria-pressed")).toBe(
     "true",
   );
   expect(worker).not.toHaveBeenCalled();

@@ -37,7 +37,7 @@ export function ImpactEvidence({ id, testsOnly = false }: { id: Id; testsOnly?: 
 export function ImpactPath({ changed }: { changed: boolean }) {
   const impact = traceSnapshot("network");
   const path: Id[] = [];
-  let current: Id | undefined = "publisher";
+  let current: Id | undefined = "review";
   while (current) {
     path.push(current);
     current = impact.evidence.get(current)?.to;

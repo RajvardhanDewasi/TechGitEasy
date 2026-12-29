@@ -11,9 +11,9 @@ const features = [
     description: "Explore how files, functions and modules connect across your project.",
     example: (
       <div className="feature-network">
-        <GraphNode name="publisher.tsx" kind="file" />
+        <GraphNode name="review.tsx" kind="file" />
         <GraphEdge kind="request" label="IMPORTS" />
-        <GraphNode name="documents.ts" kind="file" />
+        <GraphNode name="job.ts" kind="file" />
         <GraphEdge kind="call" label="IMPORTS" />
         <GraphNode name="trace.ts" kind="function" />
       </div>
@@ -71,15 +71,14 @@ const features = [
     example: <ImpactEvidence id="network" testsOnly />,
   },
   {
-    name: "Code Quality",
-    description: "Explore complexity, circular dependencies and maintenance issues.",
+    name: "API Explorer",
+    description: "Find supported Express and Next.js routes and open their handlers.",
     example: (
       <div className="feature-reply">
-        <h3>Quality analysis</h3>
-        <p>Review complexity, duplication and coupling in imported code.</p>
-        <pre>
-          <code>{components.quality.code}</code>
-        </pre>
+        <h3>Route discovery</h3>
+        <p>
+          Follow a route registration to its source, then inspect the handler in Code Explorer.
+        </p>
       </div>
     ),
   },

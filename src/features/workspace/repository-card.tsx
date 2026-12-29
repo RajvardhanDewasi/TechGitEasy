@@ -7,7 +7,7 @@ import {
   GitCompare,
   Network,
   CodeXml,
-  ShieldCheck,
+  Waypoints,
   Layers,
   Database,
   Boxes,
@@ -20,12 +20,15 @@ import {
 import { BranchBadge } from "@/components/ui/developer";
 import { Badge } from "@/components/ui/display";
 
-const shortcuts = [
-  ["architecture", "Architecture", Network],
-  ["code", "Code", CodeXml],
-  ["impact", "Impact", GitCompare],
-  ["quality", "Quality", ShieldCheck],
-] as const;
+import { findView } from "./routes";
+const shortcuts = (
+  [
+    ["architecture", "Architecture", Network],
+    ["code", "Code", CodeXml],
+    ["impact", "Impact", GitCompare],
+    ["api", "API", Waypoints],
+  ] as const
+).filter(([id]) => findView(id));
 export type Shortcut = (typeof shortcuts)[number][0];
 
 export function Technologies({ names }: { names: string[] }) {

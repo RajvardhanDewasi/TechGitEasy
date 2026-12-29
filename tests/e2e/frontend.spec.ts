@@ -84,6 +84,7 @@ test("saved repository tool navigation works across themes and widths", async ({
       await page.keyboard.press("Escape");
     }
     const tools = page.getByRole("group", { name: "Repository tools" });
+    await expect(tools).not.toContainText(/Code Quality|Documentation|Reports/);
     for (const label of [
       "Architecture",
       "Code Explorer",
@@ -92,8 +93,7 @@ test("saved repository tool navigation works across themes and widths", async ({
       "Repository assistant",
       "Impact Analyzer",
       "Test Intelligence",
-      "Code Quality",
-      "Documentation & reports",
+
       "Overview",
     ]) {
       const action = tools.getByRole("button", { name: label, exact: true });
@@ -101,11 +101,6 @@ test("saved repository tool navigation works across themes and widths", async ({
       if (label === "Repository assistant") {
         await expect(page.getByLabel("Repository question")).toBeVisible();
         await page.getByText("Close assistant").click();
-      } else if (label === "Documentation & reports") {
-        const dialog = page.getByRole("dialog", { name: "Documentation workspace" });
-        await expect(dialog).toBeVisible();
-        await dialog.getByRole("button", { name: "Close documents" }).click();
-        await expect(dialog).toHaveCount(0);
       } else await expect(action).toHaveAttribute("aria-pressed", "true");
       await expect(page.locator("main")).not.toContainText(/PaperTrade|Demo · Ready/);
       expect
@@ -113,4 +108,29 @@ test("saved repository tool navigation works across themes and widths", async ({
         .toBeLessThanOrEqual(width);
     }
   }
+});
+
+test("storage actions only clear the selected local data after confirmation", async ({
+  page,
+}) => {
+  await save(page, "Scratch");
+  await page.goto("/workspace/settings#storage");
+  const main = page.locator("main");
+  await expect(main.getByText(/1 local repository/)).toContainText("1 saved snapshot");
+  const clear = async (label: string) => {
+    await main.getByRole("button", { name: label }).click();
+    await page.getByRole("alertdialog").getByText(label, { exact: true }).click();
+  };
+  await clear("Clear cached analysis");
+  await expect(main.getByText("Clear cached analysis")).toHaveCount(0);
+  await expect(main.getByText(/1 local repository/)).toBeVisible();
+  await main.getByText("Clear local workspace").click();
+  await page.keyboard.press("Escape");
+  await expect(main.getByText(/1 local repository/)).toBeVisible();
+  await clear("Delete local repository");
+  await expect(main.getByText(/0 local repositories/)).toBeVisible();
+  await save(page, "Scratch two");
+  await page.goto("/workspace/settings#storage");
+  await clear("Clear local workspace");
+  await expect(main.getByText(/0 local repositories/)).toBeVisible();
 });
