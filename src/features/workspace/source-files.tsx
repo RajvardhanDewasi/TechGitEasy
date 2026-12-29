@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import type { Project } from "@/ingestion/analyze";
 import type { Folder } from "@/ingestion/scan";
-import type { Match, Search } from "@/analysis/source-search";
+import type { Match, Search, SearchReply } from "@/analysis/source-search";
 import { Input } from "@/components/ui/fields";
 
 type PickFile = (path: string, line?: number, column?: number) => void;
@@ -58,34 +58,68 @@ export function Files({
   const path = single ? current : "";
   useEffect(() => {
     if (!query) return;
-    let worker: Worker | undefined, limit: ReturnType<typeof setTimeout>;
-    const timer = setTimeout(() => {
-      worker = new Worker(new URL("../../workers/search.worker.ts", import.meta.url), {
-        type: "module",
-      });
-      function finish(value: Match[] | string) {
-        clearTimeout(limit);
-        worker?.terminate();
-        set(value);
+    let worker: Worker | undefined, limit: ReturnType<typeof setTimeout> | undefined;
+    let stopped = false;
+    function stop() {
+      stopped = true;
+      clearTimeout(limit);
+      if (worker) {
+        worker.onerror = null;
+        worker.onmessage = null;
+        worker.terminate();
       }
-      limit = setTimeout(() => finish("Search timed out. Narrow the expression."), 1800);
-      worker.onerror = () => finish("Search unavailable.");
-      worker.onmessage = ({ data }: MessageEvent<Match[] | null>) =>
-        finish(data ?? "Invalid regular expression.");
-      worker.postMessage({
-        query,
-        word,
-        regex,
-        exact,
-        files: files
-          .filter((f) => !path || f.path === path)
-          .map(({ path, code }) => ({ path, code })),
-      } satisfies Search);
+    }
+    function finish(value: Match[] | string) {
+      if (stopped) return;
+      stop();
+      set(value);
+    }
+    const timer = setTimeout(() => {
+      try {
+        const current = new Worker(new URL("../../workers/search.worker.ts", import.meta.url), {
+          type: "module",
+        });
+        worker = current;
+        // Cold downloads must not consume the bounded expression execution time.
+        limit = setTimeout(
+          () => finish("Search could not start. Check your connection and try again."),
+          20000,
+        );
+        current.onerror = () => finish("Search unavailable.");
+        current.onmessage = ({ data }: MessageEvent<SearchReply>) => {
+          if (stopped) return;
+          switch (data.type) {
+            case "READY":
+              clearTimeout(limit);
+              limit = setTimeout(
+                () => finish("Search timed out. Narrow the expression."),
+                1800,
+              );
+              current.postMessage({
+                query,
+                word,
+                regex,
+                exact,
+                files: files
+                  .filter((f) => !path || f.path === path)
+                  .map(({ path, code }) => ({ path, code })),
+              } satisfies Search);
+              break;
+            case "RESULT":
+              finish(data.matches);
+              break;
+            case "INVALID":
+              finish("Invalid regular expression.");
+              break;
+          }
+        };
+      } catch {
+        finish("Search unavailable.");
+      }
     }, 160);
     return () => {
       clearTimeout(timer);
-      clearTimeout(limit);
-      worker?.terminate();
+      stop();
     };
   }, [query, path, files, word, regex, exact]);
   function reveal() {

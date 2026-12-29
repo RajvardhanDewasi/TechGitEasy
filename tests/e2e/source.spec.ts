@@ -40,12 +40,24 @@ test("source aliases, search, tabs, map, local position and mobile", async ({
   const search = main.getByLabel("Search repository text");
   await expect(search).toBeFocused();
   await main.getByLabel("Regex").check();
+  // Reproduce a cold worker download longer than the expression execution budget.
+  let delayed = false;
+  await page.route(
+    /worker[^/]*\.js(?:[?#].*)?$/i,
+    async (route) => {
+      delayed = true;
+      await new Promise((resolve) => setTimeout(resolve, 2200));
+      await route.continue();
+    },
+    { times: 1 },
+  );
   await search.fill("calc[(]");
   await main
     .locator(".real-code section")
     .first()
     .getByText(/a.ts:3 ·/)
     .click();
+  expect(delayed).toBe(true);
   await expect(editor).toHaveAttribute("data-line", "3");
   await expect(main.locator(".source-occurrence").first()).toBeVisible();
   const call = editor

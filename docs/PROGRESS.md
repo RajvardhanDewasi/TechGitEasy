@@ -48,3 +48,9 @@ Imported graphs reuse filtered topology, route long forward links through layout
 A local Node microbenchmark used 5,000 synthetic files in 50 directories (file index modulo 50) with an import from each file to its successor. After six warmups, 30 alternating comparisons of changing selections had median projection times of 3.71 ms rebuilding and 0.031 ms reusing the projection. Outputs matched. This excludes rendering, worker transport and layout.
 
 Lint, type checking, formatting, production build, 114 unit tests and 48 Chrome scenarios passed. A separate public p-limit import passed. Inspected PaperTrade and a 60-file synthetic ZIP. Rebuilt and reran three graph scenarios after adjusting mobile zoom controls.
+
+## Cold-start repository search
+
+Live graph verification reproduced a search worker termination during script loading at 1,806 ms. Both ZIP and public GitHub searches succeeded when the browser cached the scripts first. The search worker now signals readiness before receiving the local query and files. Startup has a separate 20-second deadline. The 1.8-second execution limit and cancellation on query changes remain in place.
+
+Local production build, lint, types, formatting, 114 unit tests and six focused Chrome scenarios passed. The source navigation test delays a worker download by 2.2 seconds before checking the matching line.

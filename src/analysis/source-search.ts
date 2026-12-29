@@ -13,6 +13,9 @@ export type Match = {
   match: string;
   after: string;
 };
+export type SearchReply =
+  { type: "READY" } | { type: "RESULT"; matches: Match[] } | { type: "INVALID" };
+
 export function searchText({ query, exact, word, regex, files }: Search) {
   if (!query || query.length > 120) throw Error("Query length");
   const body = regex ? query : query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

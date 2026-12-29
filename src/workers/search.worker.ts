@@ -1,8 +1,13 @@
-import { searchText, type Search } from "@/analysis/source-search";
+import { searchText, type Search, type SearchReply } from "@/analysis/source-search";
+function send(reply: SearchReply) {
+  self.postMessage(reply);
+}
 self.onmessage = ({ data }: MessageEvent<Search>) => {
   try {
-    self.postMessage(searchText(data));
+    send({ type: "RESULT", matches: searchText(data) });
   } catch {
-    self.postMessage(null);
+    send({ type: "INVALID" });
   }
 };
+
+send({ type: "READY" });
