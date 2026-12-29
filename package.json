@@ -6,6 +6,7 @@
     "node": "24.x"
   },
   "scripts": {
+    "architecture": "node scripts/architecture.mjs",
     "dev": "next dev",
     "postinstall": "prisma generate",
     "prisma:generate": "prisma generate",

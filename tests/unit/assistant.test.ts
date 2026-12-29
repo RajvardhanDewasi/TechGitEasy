@@ -1,9 +1,14 @@
 import "fake-indexeddb/auto";
-import { test, expect } from "vitest";
+vi.mock("server-only", () => ({}));
+import { topics } from "@/analysis/assistant/contract";
+test("no imported or historical content is allowlisted for Gemini", () => {
+  expect(topics).toHaveLength(0);
+});
+import { test, expect, vi } from "vitest";
 import { retrieve } from "@/analysis/assistant/search";
 import { analyze } from "@/analysis/semantic/engine";
 import { buildGraph } from "@/analysis/graph/build";
-import { A } from "@/analysis/sample/repository";
+import { A } from "../fixtures/legacy/sample/repository";
 import { validate } from "@/analysis/assistant/contract";
 import { localWorkspace } from "@/storage/local";
 test("repository ranking and impact use actual call evidence", () => {

@@ -1,3 +1,4 @@
+vi.mock("@/server/reviewed", () => import("../fixtures/legacy/reviewed"));
 import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
@@ -100,7 +101,7 @@ it("persists a GitHub identity without a public email, expires and revokes its s
 });
 import { handle } from "@/server/api";
 import { defaults } from "@/features/workspace/options";
-import { A } from "@/analysis/sample/repository";
+import { A } from "../fixtures/legacy/sample/repository";
 async function client(login: string) {
   const user = await db.user.create({
     data: {

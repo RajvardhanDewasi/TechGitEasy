@@ -1,12 +1,14 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import type { PrismaClient } from "@/generated/prisma/client";
-import { repository, type Revision } from "@/analysis/sample/repository";
+import { repository } from "./reviewed";
+import type { Revision } from "@/lib/legacy";
 import { analysisVersion, counts, change, create, approval, preferences } from "@/lib/metadata";
 import { publicImport } from "@/lib/metadata";
 import { Failure } from "./http";
 
 function snapshot(rev: Revision) {
+  if (!repository) throw new Failure(400, "INVALID_INPUT");
   const data = repository.snapshots[rev];
   const hash = createHash("sha256").update(JSON.stringify(data.files)).digest("hex");
   const { symbolCount, ...metrics } = counts(data);
@@ -17,7 +19,7 @@ function snapshot(rev: Revision) {
     summary: { create: { symbolCount, status: "FIXTURE" } },
   };
 }
-const approved = { A: snapshot("A"), B: snapshot("B") };
+const approved = repository ? { A: snapshot("A"), B: snapshot("B") } : undefined;
 const selectSnapshot = {
   hash: true,
   analysisVersion: true,
@@ -41,7 +43,7 @@ const select = {
 } as const;
 function describe<T extends { hash: string; analysisVersion: string }>(s: T) {
   const revision =
-    s.analysisVersion === analysisVersion
+    approved && s.analysisVersion === analysisVersion
       ? (Object.keys(approved) as Revision[]).find((k) => approved[k].hash === s.hash)
       : undefined;
   return { ...s, revision: revision ?? null };
@@ -93,6 +95,7 @@ export function repositories(db: PrismaClient, ownerId: string) {
           }),
         );
       }
+      if (!repository || !approved) throw new Failure(400, "INVALID_INPUT");
       const { name, revision } = create.parse(input);
       return present(
         await db.repository.create({
@@ -134,6 +137,7 @@ export function repositories(db: PrismaClient, ownerId: string) {
       return page(rows.map(describe), p);
     },
     async add(id: string, input: unknown) {
+      if (!repository || !approved) throw new Failure(400, "INVALID_INPUT");
       const { revision } = approval.parse(input);
       const row = await db.repository.update({
         where: { ...owned(id), publicKey: repository.id, source: "SAMPLE" },

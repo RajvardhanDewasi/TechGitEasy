@@ -1,28 +1,26 @@
 "use client";
-import { startTour } from "../tour/entry";
+
 import { Session } from "./session";
 import { device } from "./device";
 import type { Imported } from "@/storage/local";
 import { useContext, useEffect, useState, useSyncExternalStore } from "react";
 import { DropdownMenu as Menu } from "radix-ui";
 import {
-  Check,
   ChevronsUpDown,
   FolderGit2,
   Folders,
   Import,
-  X,
   MonitorCog,
   Keyboard,
   House,
 } from "lucide-react";
 import { Avatar, useAccount } from "@/features/account";
 import Link from "next/link";
-import { paperTrade } from "@/config/sample";
-import { Badge, Shortcut } from "@/components/ui/display";
-import { BranchBadge } from "@/components/ui/developer";
+
+import { Shortcut } from "@/components/ui/display";
+
 import { Dialog } from "@/components/ui/interactive";
-import { globalPages, root, demoHref, type RepositoryContext, type View } from "./routes";
+import { globalPages, type View } from "./routes";
 
 const subscribe = () => () => {};
 export function Modifier({ letter }: { letter: string }) {
@@ -78,23 +76,12 @@ export function HelpDialog({
       onCloseAutoFocus={restore}
       className="ws-dialog"
     >
-      <button
-        data-tour-launch=""
-        className="button"
-        data-variant="primary"
-        onClick={() => {
-          close();
-          startTour();
-        }}
-      >
-        Start Product Tour
-      </button>
       <Shortcuts />
       <div className="help-topics">
         {[
           [
             "Getting started",
-            "Open a saved project or the bundled PaperTrade demo from the repository selector. Manage snapshots under Repositories.",
+            "Import a public GitHub repository or upload a ZIP. Save locally to reopen it from the repository selector.",
           ],
           [
             "Imports and privacy",
@@ -110,11 +97,11 @@ export function HelpDialog({
           ],
           [
             "Impact and tests",
-            "Analyze a symbol or compare A and B. Follow paths to their evidence. Recommendations cannot guarantee correctness. Run the full suite separately.",
+            "Analyze a symbol or compare two snapshots. Follow paths to their evidence and verify by running your suite separately.",
           ],
           [
-            "Demo limitations",
-            "The graph is hand-authored. No live AI, imports, test execution or runtime coverage.",
+            "Analysis limits",
+            "Static graphs can miss dynamic references. The assistant searches local source only. No imported code is executed.",
           ],
         ].map(([label, body]) => (
           <details key={label}>
@@ -146,7 +133,13 @@ function SavedChoices({
     void device(scope)
       .then((db) => db.listImports())
       .then((list) => {
-        if (active) setRows(list.sort((a, b) => b.lastOpenedAt - a.lastOpenedAt).slice(0, 6));
+        if (active)
+          setRows(
+            list
+              .filter((r) => r.history.length)
+              .sort((a, b) => b.lastOpenedAt - a.lastOpenedAt)
+              .slice(0, 6),
+          );
       })
       .catch(() => {
         /* The full catalog shows storage errors. */
@@ -155,7 +148,7 @@ function SavedChoices({
       active = false;
     };
   }, [scope]);
-  return rows.map((row) => {
+  return rows.map((row, i) => {
     const head = row.history[0];
     if (!head) return null;
     const link = (
@@ -177,7 +170,11 @@ function SavedChoices({
         <FolderGit2 size={17} />
         <span className="truncate">
           {row.name}
-          <small> · {head.origin.source} · Local</small>
+          <small>
+            {" "}
+            · {head.origin.source} · Local
+            {i === 0 && row.lastOpenedAt > 0 ? " · Most recent" : ""}
+          </small>
         </span>
       </Link>
     );
@@ -193,35 +190,20 @@ function SavedChoices({
 type SelectorProps = {
   local?: import("./session").LocalTools;
   active?: string | null;
-  context: RepositoryContext;
+
   close: () => void;
 };
-export function RepositorySelector({ context, close, local, active }: SelectorProps) {
-  const selected = context.status === "demo";
+export function RepositorySelector({ close, local, active }: SelectorProps) {
   return (
     <Menu.Root>
       <Menu.Trigger
         className="ws-selector"
-        aria-label={
-          local
-            ? "Change repository, " + local.name
-            : selected
-              ? "Change repository, " + context.repository.name
-              : "Select repository"
-        }
-        title={
-          local
-            ? local.name
-            : selected
-              ? context.repository.name + " · " + context.repository.branch
-              : "Select repository"
-        }
+        aria-label={local ? "Change repository, " + local.name : "Select repository"}
+        title={local?.name ?? "Select Repository"}
       >
         <FolderGit2 size={17} />
-        <span className="ws-label truncate">
-          {local ? local.name : selected ? context.repository.name : "Select repository"}
-        </span>
-        {selected && <span className="ws-mini ws-label">Demo</span>}
+        <span className="ws-label truncate">{local?.name ?? "Select Repository"}</span>
+
         <ChevronsUpDown className="ws-label" size={14} />
       </Menu.Trigger>
       <Menu.Portal>
@@ -233,16 +215,7 @@ export function RepositorySelector({ context, close, local, active }: SelectorPr
         >
           <Menu.Label>Repository context</Menu.Label>
           <SavedChoices menu close={close} />
-          <Menu.Item asChild onSelect={close}>
-            <Link href={demoHref()}>
-              <FolderGit2 size={17} />
-              <span>
-                {paperTrade.name}
-                <small>Demo · {paperTrade.branch}</small>
-              </span>
-              {selected && <Check size={16} />}
-            </Link>
-          </Menu.Item>
+
           <Menu.Separator />
           <Menu.Item
             asChild
@@ -268,14 +241,6 @@ export function RepositorySelector({ context, close, local, active }: SelectorPr
               Import Repository
             </Link>
           </Menu.Item>
-          {selected && (
-            <Menu.Item asChild onSelect={close}>
-              <Link href={root}>
-                <X size={16} />
-                Clear selection
-              </Link>
-            </Menu.Item>
-          )}
         </Menu.Content>
       </Menu.Portal>
     </Menu.Root>
@@ -300,11 +265,9 @@ export function RepositoryPrompt({
       className="ws-dialog"
     >
       {view && <SavedChoices view={view} close={close} />}
-      <Link href={demoHref(view?.id)} onClick={close} className="ws-pick">
-        <FolderGit2 size={18} />
-        {paperTrade.name}
-        <Badge tone="success">Demo</Badge>
-        <BranchBadge name={paperTrade.branch} />
+      <Link className="ws-pick" href={globalPages.import.href} onClick={close}>
+        <Import size={18} />
+        Import Repository
       </Link>
       <Link className="ws-secondary-link" href={globalPages.repositories.href} onClick={close}>
         Manage repositories

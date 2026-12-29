@@ -1,4 +1,4 @@
-import { Invitation } from "@/features/tour/entry";
+import Link from "next/link";
 import type { Metadata } from "next";
 import { ArrowRight, CirclePlay, Globe } from "lucide-react";
 import { MarketingNavbar } from "@/components/landing/navigation";
@@ -46,20 +46,20 @@ export default function Home() {
               every code change.
             </p>
             <div className="hero-links">
-              <a href="#demo" className="button" data-variant="primary">
-                Explore Demo <ArrowRight size={18} />
-              </a>
-              <a href="#how" className="button" data-variant="outline">
+              <Link href="/workspace/import" className="button" data-variant="primary">
+                Analyze Repository <ArrowRight size={18} />
+              </Link>
+              <a href="#architecture" className="button" data-variant="outline">
                 <CirclePlay size={18} />
-                How it works
+                Explore Architecture
               </a>
             </div>
-            <Invitation />
+
             <small>
-              <Globe size={14} /> Browser-based analysis. No setup required for the demo.
+              <Globe size={14} /> Browser-based analysis. No account required.
             </small>
           </div>
-          <div className="graph-stage">
+          <div id="architecture" className="graph-stage scroll-mt-24" tabIndex={-1}>
             <HeroDependencyGraph />
           </div>
         </section>

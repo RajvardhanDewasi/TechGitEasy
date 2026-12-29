@@ -1,13 +1,14 @@
 export const appConfig = {
   name: "TechGitEasy",
   description:
-    "Explore how TypeScript files connect with code analysis that runs in your browser.",
+    "Explore how JavaScript and TypeScript files connect with code analysis that runs in your browser.",
   version: process.env.NEXT_PUBLIC_APP_VERSION ?? "dev",
-  phase: "4",
+
   tagline: ["Understand your codebase.", "Before you change it."],
   brandDescription:
     "Explore repository architecture, trace dependencies and understand the impact of every code change.",
-  features: { workerDemo: true, accounts: false, repositoryImport: true, ai: false },
+
+  features: { workerDemo: false, accounts: false, repositoryImport: true, ai: false },
   limits: {
     compressedBytes: 25_000_000,
     expandedBytes: 50_000_000,

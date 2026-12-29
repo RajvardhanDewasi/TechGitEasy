@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import {
   ArrowRight,
@@ -20,7 +19,6 @@ import {
 } from "lucide-react";
 import { BranchBadge } from "@/components/ui/developer";
 import { Badge } from "@/components/ui/display";
-import { demoHref } from "./routes";
 
 const shortcuts = [
   ["architecture", "Architecture", Network],
@@ -130,9 +128,7 @@ export function RepositoryCard({
               {title}
             </button>
           ) : (
-            <Link href={demoHref()} className="bar">
-              {title}
-            </Link>
+            title
           )}
           <Badge tone={partial || metadataOnly ? undefined : "success"}>{status}</Badge>
         </h2>
@@ -169,37 +165,24 @@ export function RepositoryCard({
         )}
       </div>
       <Technologies names={tags} />
-      {!metadataOnly && (
+      {!metadataOnly && open && (
         <div className="bar repo-shortcuts">
-          {shortcuts.map(([id, text, Icon]) =>
-            open ? (
-              <button className="pill" key={id} disabled={busy} onClick={() => open(id)}>
-                <Icon size={15} />
-                {text}
-              </button>
-            ) : (
-              <Link key={id} className="pill" href={demoHref(id)}>
-                <Icon size={15} />
-                {text}
-              </Link>
-            ),
-          )}
-          {open ? (
-            <button
-              disabled={busy}
-              className="jump"
-              aria-label={label + " · " + name}
-              onClick={() => open()}
-            >
-              {label}
-              <ArrowRight size={16} />
+          {shortcuts.map(([id, text, Icon]) => (
+            <button className="pill" key={id} disabled={busy} onClick={() => open(id)}>
+              <Icon size={15} />
+              {text}
             </button>
-          ) : (
-            <Link className="jump" href={demoHref()}>
-              {label}
-              <ArrowRight size={16} />
-            </Link>
-          )}
+          ))}
+
+          <button
+            disabled={busy}
+            className="jump"
+            aria-label={label + " · " + name}
+            onClick={() => open()}
+          >
+            {label}
+            <ArrowRight size={16} />
+          </button>
         </div>
       )}
       {children}

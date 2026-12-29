@@ -1,63 +1,35 @@
 # System architecture
 
-## Guided PaperTrade tour
+## Production workspace and homepage
 
-The landing action and workspace Help open one lazy [guide](../src/features/tour/tour.tsx). Its [step registry](../src/features/tour/steps.ts) pairs Next.js demo routes with stable `data-tour` targets, readiness checks and interaction results. The modal loads a fresh same-origin frame per guided view. This leaves the original page mounted, including unsaved local work. Only sample identifiers enter the frame URL. The frame cannot resume the parent tour recursively.
+The [homepage generator](../scripts/architecture.mjs) reads ten allowlisted TypeScript files and verifies nine selected imports. It checks static, type-only and dynamic declarations against expected relative or alias paths. Missing evidence stops generation. The [snapshot](../src/components/landing/architecture.json) contains file identities, roles, line numbers, selected edges and short export outlines. No source bodies, environment files or account records are copied.
 
-The guide measures targets while active, including transformed graph nodes. Its non-intercepting ring follows the target and the instruction card has reserved space outside the frame. After ten seconds without a target the visitor can reload the view or continue. Navigating to a citation also offers a return action. Graph selection, snapshot comparison and the offline question use existing PaperTrade handlers.
+After moving a module or changing imports, run `npm run architecture` and review the JSON diff. Run `npm run architecture -- --check` to detect drift. Changes to graph membership also require updating [both path layouts](../src/components/landing/map-layout.ts). Reverse BFS computes counts and one shortest path per consumer. A hypothetical rename illustrates review scope without changing source.
 
-Session storage holds the step number. Refresh restarts that step and resets temporary interactions. Local storage remembers dismissal or completion. With storage disabled the tour still runs in memory. A browser reload retains normal workspace limitations for unsaved imports. The tour adds no server endpoint, AI calls or third-party assets.
 
 ## Phase 4 ingestion
 
-The [controller](../src/features/workspace/intake.tsx) previews public metadata directly with GitHub. A [single-use worker](../src/workers/import.worker.ts) receives an immutable public revision or a local File. The [shared pipeline](../src/ingestion) produces Project with virtual tree, accepted files and evidence. An explicit save publishes one complete Dexie transaction. Text search uses another temporary worker. The inspector opens within the existing route and keeps paths out of URLs. PaperTrade retains its own evidence model. No private source reaches a server. Read [ingestion](REPOSITORY_INGESTION.md) and [analysis interfaces](SEMANTIC_ANALYSIS.md). Future source retrieval proposals below are superseded by this direct-browser approach.
+The [controller](../src/features/workspace/intake.tsx) previews public metadata directly with GitHub. A [single-use worker](../src/workers/import.worker.ts) receives an immutable public revision or a local File. The [shared pipeline](../src/ingestion) produces Project with virtual tree, accepted files and evidence. An explicit save publishes one complete Dexie transaction. Text search uses another temporary worker. The inspector opens within the existing route and keeps paths out of URLs. No private source reaches a server. Read [ingestion](REPOSITORY_INGESTION.md) and [analysis interfaces](SEMANTIC_ANALYSIS.md). Future source retrieval proposals below are superseded by this direct-browser approach.
 
 ## Implemented in Phase 3
 
 The workspace remains publicly navigable. A client [account provider](../src/features/account.tsx) probes the same-origin session endpoint after hydration. It rechecks on focus, restored pages and expiry. An identity change remounts account-bound state. A cross-tab signal contains only a timestamp. UI preferences are shared browser defaults until explicit save or restore. Server and client share [narrow input schemas](../src/lib/metadata.ts).
 
-The [catalog](../src/features/workspace/catalog.tsx) merges bundled, scoped local and owner-only cloud rows. The [storage module](../src/storage/local.ts) loads on demand and performs small all-or-nothing IndexedDB writes. The [server](../src/server) uses Auth.js database sessions, an identity-only Prisma adapter and a lazy PostgreSQL pool. Each protected [handler](../src/app/api) checks the server-side cookie, expiry, owner, operation and payload. A header rejects stale account contexts. The session identity alone selects the owner. A cloud-only row has no source. Reviewed fixture files are bundled separately. See the [backend integration reference](BACKEND_HANDOFF.md).
+The [catalog](../src/features/workspace/catalog.tsx) lists device imports from the active partition and approved public GitHub metadata for the authenticated owner. Legacy stores remain intact. A cloud record can open only when the local URL, commit and manifest agree.
 
-## Implemented in Phase 1
+## Workspace navigation
 
-The Phase 1 sandbox, now at `/sandbox`, renders a static shell with a client-side worker control and a theme switch. A click creates a named module worker using a bundler-resolved URL. TypeScript is imported only inside the worker's dependency tree. The initial HTML contains no reference to the emitted compiler chunk. No cloud calls, durable storage or imported user code are involved.
-
-| Location | Implemented responsibility |
+| Route | Behavior |
 |---|---|
-| [src/app](../src/app) | App Router, metadata, responsive viewport, theme and status tokens, loading, error and missing-page states |
-| [src/components](../src/components) | Sample display, worker lifecycle and results, theme switch and a local button using shadcn conventions |
-| [src/config](../src/config) and [src/lib](../src/lib) | Version, feature defaults, future limits and class merging |
-| [src/analysis](../src/analysis) | Two fixed source strings, result type and React-independent TypeScript parser |
-| [src/workers](../src/workers) | Worker entry point, typed request/reply validation and safe error codes |
-| [tests](../tests) | Unit, integration and Playwright browser checks |
+| `/workspace` | Recent saved projects, local snapshot counts and first-import actions |
+| `/workspace/repositories` | Filter, rename, remove or reopen saved snapshots |
+| `/workspace/import` | Public GitHub, ZIP or public pull request. The ZIP shortcut uses `?source=zip` |
+| `/workspace/settings` | Account, device storage and interface preferences |
+| `/workspace/[repositoryId]/[view]` | Legacy links redirect to repository selection |
+| `/sandbox` | Redirects to import |
 
-The Phase 1 protocol uses one `ANALYZE` command with a positive job ID and two bounded files. `RESULT` contains declaration and import evidence. `ERROR` carries a safe category. Job zero is reserved for an invalid envelope without a usable ID. The browser terminates on cancellation, completion, failure or unmount and rejects late replies. Snapshot and progress messages in [the proposed API](API.md) belong to future phases.
+The selector and command palette open the same imported tools. A saved selection is restored on its own browser history entry after matching the account scope, repository and snapshot in the local catalog. Explicit selection and source or graph links take priority. Unsaved imports stay in memory. The homepage graph is never a workspace fallback.
 
-The parser reads syntax trees and syntax diagnostics using a two-file in-memory host with no default library, module loading, execution or output. It matches one relative named value import in the second file to a top-level exported function in the first. This deliberately narrow rule supports renamed imports. It does not resolve packages, re-exports, scopes or runtime calls. The release design below remains planned.
-
-## Workspace navigation · Phase 2C
-
-The landing page at `/` owns the marketing header, interactive graph and footer. Its **Open Workspace** link enters a separate [App Router layout](../src/app/workspace/layout.tsx) at `/workspace`. The root theme provider remains shared. A persistent client [shell](../src/features/workspace/shell.tsx) wraps the server-rendered page slot. It owns overlay state, keyboard listeners and focus return. The navigation scrolls independently of the content area. Future canvases and editors can occupy the entire main grid cell without the padding used by the preview pages.
-
-| Route | Current behavior |
-|---|---|
-| `/workspace` | Demo entry and recent scoped saves |
-| `/workspace/repositories` | Bundled sample and personal local/cloud metadata |
-| `/workspace/import` | Previews GitHub, imports public revisions or local ZIPs and opens PaperTrade |
-| `/workspace/settings` | Account, preferences, storage and independent erasure |
-| `/workspace/[repositoryId]/[view]` | Validates the public sample ID and view before mounting a demonstration tool |
-
-[Navigation configuration](../src/features/workspace/routes.ts) defines labels, icons, command names, destinations, active matching, breadcrumbs and the static parameters for eleven views. The public ID `papertrade` supports `overview`, `architecture`, `code`, `dependencies`, `assistant`, `impact`, `tests`, `quality`, `api`, `documentation` and `reports`. The [sample identity](../src/config/sample.ts) and [inert excerpts](../src/components/landing/sample.ts) are shared with the landing demo.
-
-The URL determines selection on refresh, direct entry and history navigation. Global routes have no selection. From these pages a repository command opens a chooser that remembers the requested view until dismissed. Clearing the selection returns to the dashboard. Unknown IDs display an unavailable state with a recovery link. Unknown views use the missing-page boundary. Next.js loading and error boundaries provide pending and retry states without starting an analysis job.
-
-The URL exception applies only to the fixed, public sample identifier. Never construct routes from user source, paths or repository names. Guest Mode requires no authenticated session. The same-origin probe can fail without disabling the demo. IndexedDB repository writes require an explicit save. A hydration-safe subscription reads the sidebar preference and listens for storage changes. The existing provider handles themes. Read [the decisions](DECISIONS.md) before introducing private workspace identifiers.
-
-## Local demonstration architecture · Phases 2D–2H
-
-The public [projection](../src/analysis/sample/projection.ts) supplies inert excerpts to both experiences. The [snapshot adapter](../src/analysis/sample/repository.ts) adds frozen declarations, test callbacks, imports, calls, route and model evidence and diagnostics. Pure functions over these snapshots drive traversal, ranking, quality and document generation. The example is small enough for bounded local operations. Production analysis still belongs to the worker.
-
-A [client dispatcher](../src/features/workspace/repository-page.tsx) inside Suspense reads the public fixture selection and loads the relevant tool. URLs carry only reviewed sample keys, revision and one-based positions. Future private selections must use opaque handles. Session history is scoped to the persistent layout. Conversations, editor models and import state remain local to their pages. See the [workspace components](../src/features/workspace) for the individual tools.
 
 ## Proposed application
 
@@ -68,7 +40,7 @@ A [client dispatcher](../src/features/workspace/repository-page.tsx) inside Susp
 ```mermaid
 flowchart LR
   subgraph Device["Browser on the user's device"]
-    ZIP["Local ZIP or bundled sample"] --> W["Analysis worker"]
+    ZIP["Local ZIP"] --> W["Analysis worker"]
     UI["Workspace UI"] <-->|"commands and views"| W
     W <-->|"opt in"| IDB[("IndexedDB")]
     UI <-->|"visible groups only"| L["Layout worker"]
@@ -79,19 +51,19 @@ flowchart LR
   subgraph Hosted["Optional Node.js route handlers"]
     Auth["Session and ownership"]
     Meta["Approved metadata"]
-    Gate["Sample and budget checks"]
+    Gate["Approval and budget checks"]
     Auth --> Meta
     Auth --> Gate
   end
   UI -->|"sign in or save approved summary"| Auth
-  UI -->|"eligible sample IDs and reviewed question"| Auth
+
   Auth <-->|"OAuth"| OAuth["GitHub identity"]
   Meta --> DB[("Neon PostgreSQL")]
   Gate <-->|"atomic reservation"| DB
   Gate -->|"approved excerpts only"| AI["Gemini"]
 ```
 
-The GitHub source fetch is initiated **by the browser**. The optional resolve endpoint handles metadata only. No upload path exists for arbitrary archives, paths, source, embeddings, full graphs, coverage, private questions or reports. Static sample assets and a curated server excerpt manifest come from the project's own reviewed fixture. The manifest is independent of submitted files. Avoid third-party scripts, analytics and remote fonts in the workspace. Do not place repository values into page routes, query strings, referrers, crash reports or server-rendered props.
+The GitHub source fetch is initiated **by the browser**. The optional resolve endpoint handles metadata only. No upload path exists for arbitrary archives, paths, source, embeddings, full graphs, coverage, private questions or reports.  The manifest is independent of submitted files. Avoid third-party scripts, analytics and remote fonts in the workspace. Do not place repository values into page routes, query strings, referrers, crash reports or server-rendered props.
 
 ## Modules and dependency direction
 
@@ -141,7 +113,7 @@ Send progress between bounded batches. A synchronous compiler pass may never see
 
 ## From repository to evidence
 
-1. **Acquire.** Accept a labeled bundled sample, a local file or a validated public GitHub URL with a separate ref. Resolve visibility and pin a commit before loading selected blobs. Check rate headers, truncation, response counts and bytes. If incomplete, offer ZIP and never silently label partial data complete.
+1. **Acquire.** Accept a local file or a validated public GitHub URL with a separate ref. Resolve visibility and pin a commit before loading selected blobs. Check rate headers, truncation, response counts and bytes. If incomplete, offer ZIP and never silently label partial data complete.
 2. **Screen.** Enforce the [capacity policy](PRD.md) while expanding every entry, including ignored content. Bound the directory scan before allocation. Reject encrypted, nested, symlink, absolute, drive, UNC, parent, duplicate or ambiguous normalized paths. Skip binary, credentials, environment files, dependencies, generated output and vendor folders. Report redacted reasons. Parse package and config data as bounded text only. Never install, evaluate or follow embedded instructions.
 3. **Identify.** Preserve case and original decoded text, normalize separators and compute file digests. Hash a sorted length-delimited manifest of paths and content hashes. Track commit, manifest, import ID, parser, rules, mode and settings separately. A content hash identifies bytes, not public provenance.
 4. **Parse.** Map supported source to virtual files. Supply only bundled declarations and a safe JSX and path-mapping subset. Interpret legacy `baseUrl` within the virtual root. Disable plugins, automatic type acquisition, external config loading and filesystem fallthrough. Create a TypeScript program in the worker. Walk declarations, scope, exports, calls, JSX and literal route registrations. Store half-open UTF-16 offsets and one-based line ranges.
@@ -173,7 +145,7 @@ Default to a signed-out session. Optional GitHub OAuth verifies state and callba
 flowchart TD
   Q["Question or selection"] --> Search["Local symbol, term and graph search"]
   Search --> View["Local results with source links"]
-  Search --> Check{"Eligible approved sample and consent?"}
+  Search --> Check{"Approved revision and consent? Currently none"}
   Check -->|No| View
   Check -->|Yes| Preview["Review exact excerpts and question"]
   Preview -->|Explicit submit| Hit{"Valid user cache hit?"}
@@ -208,7 +180,7 @@ Serve static assets and lazy browser chunks from the Next.js deployment on Verce
 
 Intake and catalog open the same Inspect component. Its [job controller](../src/features/workspace/use-analysis.ts) handles an exact local cache or a single-use [worker](../src/workers/semantic.worker.ts). START_ANALYSIS, ANALYSIS_PROGRESS, ANALYSIS_COMPLETE and ANALYSIS_ERROR carry job, repository, snapshot and engine identity. Progress includes elapsed milliseconds and optional file counts. Worker construction initializes a job. Termination is hard cancellation and disposal even during synchronous checking. Diagnostics travel with the completed result. The abort signal covers storage. Unmounting the account partition cancels work.
 
-The [pure package](../src/analysis/semantic) produces data without React, filesystem, network or database imports. The UI imports only the model and navigation index. The demo sandbox and PaperTrade stay independent. The presence of a validated result enables imported symbols and API views. Graph, AI, impact, regression and scoring remain unavailable on imports. See [implementation](SEMANTIC_ANALYSIS.md).
+The [pure package](../src/analysis/semantic) produces data without React, filesystem, network or database imports. The UI imports only the model and navigation index.  The presence of a validated result enables imported symbols and API views. Graph, AI, impact, regression and scoring remain unavailable on imports. See [implementation](SEMANTIC_ANALYSIS.md).
 
 ## Phase 6 · snapshot graph
 
@@ -224,25 +196,25 @@ The imported [Dependency Explorer](../src/features/workspace/graph-explorer.tsx)
 
 ## Phase 8 · Source navigation
 
-[Inspect](../src/features/workspace/inspect.tsx) retains one [editor session](../src/features/workspace/source.tsx) for the current project. Tool changes release the Monaco view and its model. Tabs hold positions, never a second copy of each document. Only the active file is modeled. The project already holds accepted strings within import limits. Language labels come from ingestion. Inert tokenization stays local and other formats can use plain text. No TypeScript server, imported plugin or remote source loader runs. PaperTrade keeps its own controls.
+[Inspect](../src/features/workspace/inspect.tsx) retains one [editor session](../src/features/workspace/source.tsx) for the current project. Tool changes release the Monaco view and its model. Tabs hold positions, never a second copy of each document. Only the active file is modeled. The project already holds accepted strings within import limits. Language labels come from ingestion. Inert tokenization stays local and other formats can use plain text. No TypeScript server, imported plugin or remote source loader runs.
 
 The semantic index resolves exact identifier positions, including aliased references. Hover, occurrences, peek and reference lists use the same declaration ID. Incoming and outgoing edges link separately to endpoints and evidence. A file or symbol jump requests a vertex in the All projection. Returning through Architecture retains that map. Text matching runs in a fresh [worker](../src/workers/search.worker.ts) per debounced query. Code Explorer includes the self-contained worker functions in its own bundle. Each worker starts from a local Blob URL using only application code. Queries and files arrive as structured messages after readiness. Completion and cancellation release the worker and revoke its URL. Invalid, superseded and timed-out work cannot publish late results.
 
 ## Phase 9 · Local impact jobs
 
-The imported workspace opens [Review](../src/features/workspace/review.tsx) from the tool bar, source or architecture. The sample continues to use its separate reviewed records. A validated active graph is the head. The optional base comes from saved history for the same repository and requires its own compatible analysis. GitHub identity uses owner and name. ZIP identity uses the archive name. Confirm the revisions before treating a same-name upload as a successor.
+The imported workspace opens [Review](../src/features/workspace/review.tsx) from the tool bar, source or architecture.  A validated active graph is the head. The optional base comes from saved history for the same repository and requires its own compatible analysis. GitHub identity uses owner and name. ZIP identity uses the archive name. Confirm the revisions before treating a same-name upload as a successor.
 
 The [impact worker](../src/workers/impact.worker.ts) owns comparison and propagation. Only a fresh comparison needs both file bodies. A selection can reuse fingerprints' change records while the analysis stamps match. Cancellation terminates the job, suppresses late replies and aborts an active cache write. Results publish together. Base source, graph and dependency views retain that revision. The diagram reuses Phase 7 layout and React Flow on the inspected paths. Monaco uses a bundled local worker for the side-by-side diff. The [export worker](../src/workers/impact-export.worker.ts) serializes local evidence. Browser print supports Save as PDF. Exports include private names and paths and must be reviewed before sharing.
 
 ## Phase 10 assistant boundary
 
-Imported workspace questions run in assistant.worker.ts. Only explicit history storage uses IndexedDB v7, scoped by account, repository and snapshot. The separate PaperTrade review flow sends a fixed selection to /api/ai after consent. The server reconstructs reviewed source, validates the digest, reserves usage in PostgreSQL and calls @google/genai once. Answers render as inert text with local source controls. See [Gemini setup](GEMINI_SETUP.md).
+Questions use assistant.worker.ts and the current semantic graph. Optional saved history is scoped to account, repository and snapshot. No revision is approved for live generation. The server fails closed even if deployment flags remain set.
 
 ## Phase 11 · Quality data flow
 
 The semantic worker collects function counters in the existing declaration traversal, scans file trivia and token windows, then joins runtime edges and SCCs after graph construction. The existing cancellable job publishes Result.quality with the semantic snapshot. The q11.0 engine suffix invalidates old records. The existing IndexedDB transaction saves metrics only for saved projects under account, repository, snapshot, manifest and engine checks. No schema change. Memory-only imports remain ephemeral.
 
-The imported workspace uses debt.tsx with the existing source and architecture callbacks. Threshold changes filter cached measures in memory and reset on leaving the dashboard. quality.worker.ts serializes all findings with current limits for local downloads or text-only printing. Exported reports contain identifiers and paths. Review before sharing. The PaperTrade quality page retains its separate sample data.
+The imported workspace uses debt.tsx with the existing source and architecture callbacks. Threshold changes filter cached measures in memory and reset on leaving the dashboard. quality.worker.ts serializes all findings with current limits for local downloads or text-only printing. Exported reports contain identifiers and paths. Review before sharing.
 
 ## Phase 12 · Local test intelligence
 
@@ -254,7 +226,7 @@ Test Intelligence and Impact Analyzer share the selection, comparison and naviga
 
 The imported workspace launches publisher.tsx with the selected project, semantic result and optional completed impact or recommendation context. The documents worker builds bounded sections and six edge projections. One sanitized model supplies Mermaid source and a separate SVG representation. No imported diagram, template or runner is evaluated. The main thread retains the edited Markdown and renders an escaped heading, list and paragraph subset inside a sandboxed frame. Print uses that frame. ZIP assembly uses the existing zip.js dependency in the worker.
 
-Only explicit saves use [IndexedDB v8](DATABASE.md). The imported publisher has no generation API connection. PaperTrade A alone can append an eligible cited explanation through the existing reviewed Chat component. Its frozen inputs, account and quota checks still apply. See [usage and limitations](DOCUMENTATION.md).
+Only explicit saves use [IndexedDB v8](DATABASE.md). The imported publisher has no generation API connection.
 
 ## Phase 14 · Workspace extensions
 
@@ -268,4 +240,4 @@ A semantic baseline must match its own stored manifest and contain each supporte
 
 Downloads can outlast a computation budget on slow connections. The [execution timer](../src/features/workspace/execution-budget.ts) starts once, after a worker signals readiness, and stops on completion, cancellation, failure or cleanup. ZIP extraction gets 30 seconds after loading the reader. Semantic analysis gets 90 seconds after loading the compiler and optional baseline modules. Architecture and impact layouts get 20 seconds per layout after graph initialization. The map retains the latest settings while waiting and runs one layout at a time.
 
-The sandbox, dependency queries, local assistant retrieval, quality, impact, exports, regression selection, revisions and documentation have no application timer that charges worker startup. Monaco's diff computation limit applies inside the editor and its cleanup timer runs on navigation. Repository search uses a local Blob worker. GitHub fetch deadlines remain separate. Web worker bundles still require connectivity on a cold cache. Network failure or browser cancellation can interrupt loading.
+Dependency queries, local assistant retrieval, quality, impact, exports, regression selection, revisions and documentation have no application timer that charges worker startup. Monaco's diff computation limit applies inside the editor and its cleanup timer runs on navigation. Repository search uses a local Blob worker. GitHub fetch deadlines remain separate. Web worker bundles still require connectivity on a cold cache. Network failure or browser cancellation can interrupt loading.

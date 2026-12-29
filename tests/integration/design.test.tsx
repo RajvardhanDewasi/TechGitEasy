@@ -48,8 +48,8 @@ it("filters demo files and clears inline errors on input", () => {
   expect(screen.getByRole("alert").id).toBe(label.getAttribute("aria-describedby"));
   fireEvent.change(label, { target: { value: "Demo" } });
   expect(screen.queryByRole("alert")).toBeNull();
-  fireEvent.change(screen.getByRole("searchbox"), { target: { value: "summary" } });
-  expect(screen.getByRole("status").textContent).toBe("summary.ts");
+  fireEvent.change(screen.getByRole("searchbox"), { target: { value: "publisher" } });
+  expect(screen.getByRole("status").textContent).toBe("src/features/workspace/publisher.tsx");
   const toggle = screen.getByRole("switch");
   fireEvent.click(toggle);
   expect((toggle as HTMLInputElement).checked).toBe(true);

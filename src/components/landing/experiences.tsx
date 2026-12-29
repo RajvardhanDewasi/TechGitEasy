@@ -5,9 +5,9 @@ import { Skeleton } from "@/components/ui/display";
 
 const panels = [
   {
-    id: "demo",
-    label: "Interactive demo",
-    title: "Explore PaperTrade.",
+    id: "preview",
+    label: "Precomputed architecture",
+    title: "Explore TechGitEasy.",
     View: dynamic(() => import("./product")),
   },
   {
@@ -18,14 +18,14 @@ const panels = [
   },
   {
     id: "impact",
-    label: "Sample impact analysis",
+    label: "Architecture impact",
     title: "See what changes when your code does.",
     View: dynamic(() => import("./impact")),
   },
   {
     id: "assistant",
-    label: "Sample conversation",
-    title: "Ask questions. Follow the evidence.",
+    label: "Local evidence",
+    title: "Trace a dependency to its source.",
     View: dynamic(() => import("./assistant")),
   },
 ];

@@ -4,6 +4,7 @@ import { tools } from "./extensions";
 
 import dynamic from "next/dynamic";
 import { GraphExplorer, GraphSummary } from "./graph-explorer";
+import Link from "next/link";
 import { useAnalysis } from "./use-analysis";
 import { Summary, Routes, type Navigate } from "./semantic";
 import type { Declaration, Span } from "@/analysis/semantic/model";
@@ -376,7 +377,7 @@ export function Inspect({
       )}
       {publication && r?.graph && (
         <Publisher
-          key={r.completed}
+          key={"documents-" + r.completed}
           saved={saved}
           input={{ project, r, ...publication }}
           go={go}
@@ -419,6 +420,14 @@ export function Inspect({
           {busy && <LoaderCircle size={15} className="motion-safe:animate-spin text-primary" />}
           {status}
         </span>
+        {!available && !busy && (
+          <p>
+            Choose a repository with JavaScript or TypeScript to run analysis.{" "}
+            <Link className="jump" href="/workspace/repositories">
+              Select Repository
+            </Link>
+          </p>
+        )}
         {pending && !busy && (
           <span>
             {available ? "Run full analysis to open " : "Unavailable for this snapshot · "}
@@ -506,9 +515,14 @@ export function Inspect({
         />
       )}
       {quality && r?.quality && r.graph ? (
-        <Debt key={r.completed} r={r} go={go} map={architecture} />
+        <Debt key={"quality-" + r.completed} r={r} go={go} map={architecture} />
       ) : impact && r?.graph ? null : map && r?.graph ? null : graph && r?.graph ? (
-        <GraphExplorer initial={dependency} key={r.completed} graph={r.graph} go={go} />
+        <GraphExplorer
+          initial={dependency}
+          key={"dependencies-" + r.completed}
+          graph={r.graph}
+          go={go}
+        />
       ) : api && r && index ? (
         <Routes r={r} index={index} go={go} />
       ) : code ? null : (
@@ -671,7 +685,9 @@ export function Inspect({
             <p>
               Available · File tree and search, language statistics and technology evidence.
             </p>
-            <p>Run local analysis to inspect code quality and search evidence.</p>
+            {!r && available && (
+              <p>Run local analysis to inspect code quality and search evidence.</p>
+            )}
           </section>
           <Sync meta={m} />
         </>

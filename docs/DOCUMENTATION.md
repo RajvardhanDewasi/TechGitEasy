@@ -1,5 +1,7 @@
 # Documentation and reports
 
+> Phase 16E supersedes earlier fixture workflows. Use a real public import or local ZIP. Live Gemini generation has no eligible revision. Keep AI disabled. See the [current production audit](PRODUCTION_EXPERIENCE_AUDIT.md).
+
 ## Create an imported document
 
 1. Open an analyzed local ZIP or public GitHub snapshot. Choose **Documentation & reports**. Choose a type and, for a hypothetical change, select a file or symbol. Choose **Generate locally**. Changing the target requires regeneration.

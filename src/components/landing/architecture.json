@@ -1,0 +1,129 @@
+{
+  "nodes": {
+    "inspect": {
+      "name": "inspect.tsx",
+      "path": "src/features/workspace/inspect.tsx",
+      "kind": "Repository inspector",
+      "code": "// L27 · Lazy import · src/features/workspace/publisher.tsx\nexport function jobWorker(…)\nexport function Inspect(…)"
+    },
+    "publisher": {
+      "name": "publisher.tsx",
+      "path": "src/features/workspace/publisher.tsx",
+      "kind": "Report workspace",
+      "code": "// L3 · Import · src/analysis/documents.ts\nexport function Publisher(…)"
+    },
+    "documents": {
+      "name": "documents.ts",
+      "path": "src/analysis/documents.ts",
+      "kind": "Documentation engine",
+      "code": "// L4 · Import · src/analysis/impact/trace.ts\n// L6 · Import · src/analysis/quality.ts\nexport function generate(…)\nexport function compose(…)"
+    },
+    "quality": {
+      "name": "quality.ts",
+      "path": "src/analysis/quality.ts",
+      "kind": "Quality analysis",
+      "code": "export function measure(…)\nexport function findings(…)"
+    },
+    "qualityTest": {
+      "name": "quality.test.ts",
+      "path": "tests/unit/quality.test.ts",
+      "kind": "Test file",
+      "code": "// L4 · Import · src/analysis/quality.ts"
+    },
+    "trace": {
+      "name": "trace.ts",
+      "path": "src/analysis/impact/trace.ts",
+      "kind": "Impact analyzer",
+      "code": "// L2 · Type import · src/analysis/graph/build.ts\n// L1 · Import · src/analysis/graph/network.ts\nexport function trace(…)\nexport function evidence(…)"
+    },
+    "build": {
+      "name": "build.ts",
+      "path": "src/analysis/graph/build.ts",
+      "kind": "Graph construction",
+      "code": "export function buildGraph(…)\nexport function validGraph(…)"
+    },
+    "network": {
+      "name": "network.ts",
+      "path": "src/analysis/graph/network.ts",
+      "kind": "Dependency engine",
+      "code": "export function network(…)\nexport function components(…)\nexport function pageRank(…)"
+    },
+    "impactTest": {
+      "name": "impact.test.ts",
+      "path": "tests/unit/impact.test.ts",
+      "kind": "Test file",
+      "code": "// L5 · Import · src/analysis/impact/trace.ts"
+    },
+    "graphTest": {
+      "name": "graph.test.ts",
+      "path": "tests/unit/graph.test.ts",
+      "kind": "Test file",
+      "code": "// L6 · Import · src/analysis/graph/network.ts"
+    }
+  },
+  "edges": [
+    {
+      "from": "inspect",
+      "to": "publisher",
+      "line": 27,
+      "type": "Lazy import",
+      "reason": "Lazy import · src/features/workspace/publisher.tsx"
+    },
+    {
+      "from": "publisher",
+      "to": "documents",
+      "line": 3,
+      "type": "Import",
+      "reason": "Import · src/analysis/documents.ts"
+    },
+    {
+      "from": "documents",
+      "to": "trace",
+      "line": 4,
+      "type": "Import",
+      "reason": "Import · src/analysis/impact/trace.ts"
+    },
+    {
+      "from": "documents",
+      "to": "quality",
+      "line": 6,
+      "type": "Import",
+      "reason": "Import · src/analysis/quality.ts"
+    },
+    {
+      "from": "qualityTest",
+      "to": "quality",
+      "line": 4,
+      "type": "Import",
+      "reason": "Import · src/analysis/quality.ts"
+    },
+    {
+      "from": "trace",
+      "to": "build",
+      "line": 2,
+      "type": "Type import",
+      "reason": "Type import · src/analysis/graph/build.ts"
+    },
+    {
+      "from": "trace",
+      "to": "network",
+      "line": 1,
+      "type": "Import",
+      "reason": "Import · src/analysis/graph/network.ts"
+    },
+    {
+      "from": "impactTest",
+      "to": "trace",
+      "line": 5,
+      "type": "Import",
+      "reason": "Import · src/analysis/impact/trace.ts"
+    },
+    {
+      "from": "graphTest",
+      "to": "network",
+      "line": 6,
+      "type": "Import",
+      "reason": "Import · src/analysis/graph/network.ts"
+    }
+  ]
+}

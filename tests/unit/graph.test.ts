@@ -1,6 +1,6 @@
 import { createQuery, service, topology } from "@/analysis/graph/service";
 import { test, expect } from "vitest";
-import { A, B } from "@/analysis/sample/repository";
+import { A, B } from "../fixtures/legacy/sample/repository";
 import { analyze } from "@/analysis/semantic/engine";
 import { buildGraph, validGraph } from "@/analysis/graph/build";
 import { network, components, pageRank, type Arc } from "@/analysis/graph/network";

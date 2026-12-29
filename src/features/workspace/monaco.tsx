@@ -3,9 +3,9 @@ import { editor, languages, Range } from "monaco-editor/editor";
 import { useTheme } from "next-themes";
 import { useOptions } from "./options";
 // Inert tokenization only. No language server, package resolution or CDN loader.
-if (!languages.getLanguages().some((l) => l.id === "papertrade")) {
-  languages.register({ id: "papertrade" });
-  languages.setMonarchTokensProvider("papertrade", {
+if (!languages.getLanguages().some((l) => l.id === "tge-source")) {
+  languages.register({ id: "tge-source" });
+  languages.setMonarchTokensProvider("tge-source", {
     tokenizer: {
       root: [
         [/"[^"]*"/, "string"],
@@ -55,7 +55,7 @@ export default function Monaco({
   useEffect(() => {
     const model = editor.createModel(
       code,
-      !path || /\.(?:[cm]?[jt]sx?|json)$/i.test(path) ? "papertrade" : "plaintext",
+      !path || /\.(?:[cm]?[jt]sx?|json)$/i.test(path) ? "tge-source" : "plaintext",
     );
     const view = editor.create(host.current!, {
       model,

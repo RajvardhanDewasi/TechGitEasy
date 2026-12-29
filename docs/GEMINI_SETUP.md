@@ -1,6 +1,8 @@
 # Optional Gemini setup
 
-The default is local search. Imports including public GitHub projects and ZIPs have no generation path. The offline PaperTrade demo remains separate. Only five curated questions about the bundled PaperTrade A revision can reach the provider. The server reconstructs excerpts and checks pinned SHA-256 digests. A changed sample needs another review before it can be used.
+> Phase 16E supersedes earlier fixture workflows. Use a real public import or local ZIP. Live Gemini generation has no eligible revision. Keep AI disabled. See the [current production audit](PRODUCTION_EXPERIENCE_AUDIT.md).
+
+Repository questions use local search. The approval registry is empty and the server refuses generation even with credentials. The following configuration is retained for maintainers of the dormant integration. Settings alone cannot authorize any source.
 
 ## Eligibility and free use
 
@@ -31,7 +33,7 @@ Fill the key and three shared limits. AI_ALLOWED_USERS is a comma-separated list
 
 ## Verify without spending quota
 
-Use the automated tests with mocked providers. No live key is necessary. On PaperTrade → AI Assistant choose Review Gemini sample questions. Check eligibility and usage calls the application only. Review the question and excerpts. Send to Gemini is a real submission only on a configured eligible account. A cache hit avoids generation. No prior messages are included. The editor opens cited lines. Citation membership cannot prove the answer is correct.
+Use the automated tests with mocked providers and test-only approved excerpts. Verify the production registry stays empty and imported repositories show local evidence without a provider request.
 
 Per-user limits can only be lowered. Daily counters reset at midnight Pacific time. Minute counters roll over 60 seconds. Each shared ceiling is multiplied by 0.8 and rounded down. Each attempt reserves 8,800 tokens including 800 for output. The single fixed text prompt is capped at 3,000 UTF-8 bytes including instructions and context, with no tools, uploads or conversation history. This conservative bound leaves headroom under 8,000 input tokens. No token-count API request is made. Failed or uncertain sends consume their reservation. Provider throttling pauses the project for at least a minute. Check usage later rather than resubmitting automatically.
 

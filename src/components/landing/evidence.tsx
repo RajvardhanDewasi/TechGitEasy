@@ -1,13 +1,13 @@
 import { ArrowRight, ArrowDownRight } from "lucide-react";
-import { traceSample } from "./traversal";
-import { components, type Id } from "./sample";
+import { traceSnapshot } from "./traversal";
+import { components, type Id } from "./snapshot";
 import { NodeIcon } from "./dependency-map";
 
 export function ImpactEvidence({ id, testsOnly = false }: { id: Id; testsOnly?: boolean }) {
-  const impact = traceSample(id);
+  const impact = traceSnapshot(id);
   const items = testsOnly ? impact.tests : impact.dependents;
   if (!items.length)
-    return <p>No {testsOnly ? "tests" : "dependents"} found in this sample.</p>;
+    return <p>No {testsOnly ? "tests" : "dependents"} found in this snapshot.</p>;
   return (
     <ol className="evidence">
       {items.map((key) => {
@@ -35,9 +35,9 @@ export function ImpactEvidence({ id, testsOnly = false }: { id: Id; testsOnly?: 
   );
 }
 export function ImpactPath({ changed }: { changed: boolean }) {
-  const impact = traceSample("value");
+  const impact = traceSnapshot("network");
   const path: Id[] = [];
-  let current: Id | undefined = "route";
+  let current: Id | undefined = "publisher";
   while (current) {
     path.push(current);
     current = impact.evidence.get(current)?.to;
@@ -49,7 +49,7 @@ export function ImpactPath({ changed }: { changed: boolean }) {
           {index > 0 && <ArrowRight size={17} />}
           <span>
             <NodeIcon id={id} />
-            {id === "value" ? "portfolio.ts" : components[id].name}
+            {components[id].name}
           </span>
         </span>
       ))}

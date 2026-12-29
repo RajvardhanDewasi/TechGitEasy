@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { Showcase } from "./showcase";
+
 import "./preview.css";
 
 export const metadata = {
@@ -7,7 +7,8 @@ export const metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function DesignSystem() {
+export default async function DesignSystem() {
   if (process.env.NODE_ENV !== "development") notFound();
+  const { Showcase } = await import("./showcase");
   return <Showcase />;
 }

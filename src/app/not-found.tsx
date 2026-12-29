@@ -4,7 +4,7 @@ export default function NotFound() {
     <main className="frame">
       <h1>Page not found</h1>
       <Link href="/" className="underline">
-        Return to the demo
+        Return home
       </Link>
     </main>
   );

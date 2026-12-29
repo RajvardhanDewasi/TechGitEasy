@@ -1,5 +1,5 @@
 import ts from "typescript";
-import type { AnalysisResult, DemoFiles } from "@/analysis/demo";
+import type { AnalysisResult, DemoFiles } from "./demo";
 
 // Only the two in-memory modules exist. Never read disk or evaluate the source.
 export function parseDemo(files: DemoFiles): AnalysisResult {

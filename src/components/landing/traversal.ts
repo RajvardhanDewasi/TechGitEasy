@@ -1,8 +1,8 @@
-import { components, edges, type Id, type LinkEvidence } from "./sample";
+import { components, edges, type Id, type LinkEvidence } from "./snapshot";
 
 // Edges point to dependencies. Walk backwards to find consumers.
-// Small, unweighted sample only. Each predecessor gives one shortest explanation.
-export function traceSample(start: Id, links: readonly LinkEvidence[] = edges) {
+// Small, unweighted snapshot only. Each predecessor gives one shortest explanation.
+export function traceSnapshot(start: Id, links: readonly LinkEvidence[] = edges) {
   const incoming = new Map<Id, LinkEvidence[]>();
   for (const link of links) {
     if (link.inferred) continue;
@@ -22,8 +22,6 @@ export function traceSample(start: Id, links: readonly LinkEvidence[] = edges) {
     }
   }
   const resolved = queue.slice(1);
-  // Only the terminal UI request is inferred in PaperTrade. Keep its path
-  // separate so a matching URL cannot increase the resolved impact counts.
   const reached = new Set(queue);
   const inferred: Id[] = [];
   for (const link of links) {

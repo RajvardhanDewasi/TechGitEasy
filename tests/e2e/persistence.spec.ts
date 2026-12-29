@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { demoHref } from "../../src/features/workspace/routes";
+import { archive, fixture } from "../archive";
 import { defaults } from "../../src/features/workspace/options";
 test("guest login fallback, public health and private resources without settings", async ({
   page,
@@ -25,58 +25,7 @@ test("guest login fallback, public health and private resources without settings
   await page.getByText("Continue as Guest").click();
   await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
 });
-test("explicit local copy, reload, A and B inspection, rename, report and separate cleanup", async ({
-  page,
-}) => {
-  const button = (name: string) => page.getByRole("button", { name, exact: true });
-  const confirm = async (name: string) => {
-    await button(name).click();
-    await page.getByRole("alertdialog").getByRole("button", { name, exact: true }).click();
-  };
-  const sent: string[] = [];
-  page.on("request", (req) => {
-    if (req.url().includes("local-sentinel") || req.postData()?.includes("local-sentinel"))
-      sent.push(req.method());
-  });
-  await page.goto("/workspace/repositories");
-  await button("Save local copy").click();
-  await page.getByLabel("Repository label").fill("local-sentinel");
-  await button("Save in this browser").click();
-  await expect(page.getByText("Local repository", { exact: true })).toBeVisible();
-  await page.reload();
-  await page.getByLabel("Repository type").selectOption("Local");
-  await expect(page.getByRole("heading", { name: /local-sentinel/ })).toBeVisible();
-  for (const rev of ["A", "B"]) {
-    await button("Open " + rev).click();
-    await expect(page.getByLabel("Saved file")).toBeVisible();
-    await expect(page.getByText("Explore bundled demo")).toBeVisible();
-    await page.keyboard.press("Escape");
-  }
-  await button("Rename").click();
-  await page.getByLabel("Repository label").fill("Study copy");
-  await button("Save label").click();
-  await expect(page.getByText(/Study copy/)).toBeVisible();
-  await page.goto("/workspace");
-  await expect(page.getByText(/Study copy/)).toBeVisible();
-  await page.goto(demoHref("reports"));
-  await button("Generate report").click();
-  await button("Save report to local copy").click();
-  await expect(page.getByText(/Download from Settings/)).toBeVisible();
-  await page.goto("/workspace/settings");
-  await expect(page.getByText(/2 saved snapshots · 1 saved report/)).toBeVisible();
-  await confirm("Clear cached analysis");
-  await expect(button("Clear cached analysis")).toHaveCount(0);
-  await confirm("Clear local reports");
-  await expect(page.getByText(/2 saved snapshots · 0 saved reports/)).toBeVisible();
-  await button("Delete local repository").click();
-  await button("Cancel").click();
-  await expect(page.getByText("Study copy", { exact: false })).toBeVisible();
-  await confirm("Clear local workspace");
-  await expect(page.getByText(/0 saved snapshots/)).toBeVisible();
-  await page.goto("/workspace/repositories");
-  await expect(button("PaperTrade actions")).toBeVisible();
-  expect(sent).toEqual([]);
-});
+
 test("mocked session shows GitHub profile, explicit preference sync, cloud-only summary and expiry", async ({
   page,
 }) => {
@@ -117,7 +66,9 @@ test("mocked session shows GitHub profile, explicit preference sync, cloud-only 
   const sample = {
     id: "repo",
     name: "Cloud study",
-    source: "SAMPLE",
+    source: "PUBLIC_GITHUB",
+    githubUrl: "https://github.com/octocat/hello-world",
+    defaultBranch: "main",
     lastOpenedAt: null,
     snapshots: [
       {
@@ -142,9 +93,8 @@ test("mocked session shows GitHub profile, explicit preference sync, cloud-only 
   await page.getByText("Restore account preferences").click();
   await expect(page.getByLabel("Font size")).toHaveValue("20");
   await page.getByText("Manage cloud metadata").click();
-  await expect(page.getByText("Cloud metadata only")).toBeVisible();
-  await page.getByRole("button", { name: "Open A", exact: true }).click();
-  await expect(page.getByText(/Cloud metadata contains no source/)).toBeVisible();
+  await expect(page.getByText("Cloud study", { exact: false }).first()).toBeVisible();
+  await expect(page.getByText("Open repository", { exact: true })).toHaveCount(0);
   expired = true;
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await expect(page.getByText(/Cloud study/)).toHaveCount(0);
@@ -180,10 +130,17 @@ test("mocked sign-out returns to guest data and hides the account copy", async (
   });
   await page.route("**/api/repositories", (route) => route.fulfill({ json: { items: [] } }));
   async function save(name: string) {
+    await page.goto("/workspace/import");
+    await page.getByText("Upload ZIP", { exact: true }).click();
+    await page.getByLabel("Select archive").setInputFiles({
+      name: name + ".zip",
+      mimeType: "application/zip",
+      buffer: await archive(fixture),
+    });
+    await page.getByRole("button", { name: "Import ZIP" }).click();
+    await page.getByText("Save local repository").click();
+    await expect(page.getByText("Open existing repository")).toBeVisible();
     await page.goto("/workspace/repositories");
-    await page.getByText("Save local copy", { exact: true }).click();
-    await page.getByLabel("Repository label").fill(name);
-    await page.getByText("Save in this browser").click();
     await expect(page.getByRole("heading", { name: new RegExp(name) })).toBeVisible();
   }
   await save("Guest copy");

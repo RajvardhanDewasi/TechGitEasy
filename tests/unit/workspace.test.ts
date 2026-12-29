@@ -1,11 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  globalPages,
-  views,
-  workspaceLocation,
-  demoHref,
-  root,
-} from "@/features/workspace/routes";
+import { globalPages, views, workspaceLocation, root } from "@/features/workspace/routes";
 import { workspaceShortcut } from "@/features/workspace/preferences";
 
 describe("workspace routes", () => {
@@ -17,25 +11,20 @@ describe("workspace routes", () => {
       expect(location.crumbs.map((c) => c.label)).toEqual(["Workspace", label]);
     }
   });
-  it("resolves exact nested destinations and breadcrumbs", () => {
+  it("never resolves obsolete bundled destinations to an import", () => {
     expect(new Set(views.map((view) => view.id)).size).toBe(11);
     for (const view of views) {
-      const href = demoHref(view.id);
+      const href = root + "/papertrade/" + view.id;
       const location = workspaceLocation(href + "/");
-      expect(location.context.status).toBe("demo");
-      expect(location.active).toBe(href);
-      expect(location.crumbs.map((c) => c.label)).toEqual([
-        "Workspace",
-        "PaperTrade",
-        view.label,
-      ]);
+      expect(location.context.status).toBe("unavailable");
+      expect(location.active).toBeNull();
     }
   });
   it("never substitutes the demo for an unknown repository or view", () => {
     const missing = workspaceLocation(root + "/unknown/code");
     expect(missing.context.status).toBe("unavailable");
     expect(missing.active).toBeNull();
-    expect(workspaceLocation(demoHref() + "/code").active).toBeNull();
+    expect(workspaceLocation(root + "/papertrade/overview/code").active).toBeNull();
     expect(workspaceLocation("/other/papertrade/code").active).toBeNull();
     expect(workspaceLocation(root + "/papertrade/unknown").active).toBeNull();
   });

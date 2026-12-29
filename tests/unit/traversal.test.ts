@@ -1,49 +1,48 @@
 import { describe, expect, it } from "vitest";
-import { components, edges } from "@/components/landing/sample";
-import { traceSample, neighbors } from "@/components/landing/traversal";
+import { components, edges } from "@/components/landing/snapshot";
+import { traceSnapshot, neighbors } from "@/components/landing/traversal";
 import { widePaths, narrowPaths } from "@/components/landing/map-layout";
 
-describe("PaperTrade preview", () => {
-  it("follows incoming calls, registration and the inferred fetch without reaching sibling calls", () => {
-    const result = traceSample("value");
-    expect(result.direct).toEqual(["summary", "valueTest"]);
-    expect(result.indirect).toEqual(["controller", "summaryTest", "route"]);
-    expect(result.inferred).toEqual(["ui"]);
-    expect(result.tests).toEqual(["valueTest", "summaryTest"]);
-    expect(result.distance.get("ui")).toBe(4);
-    expect(result.evidence.get("ui")?.inferred).toBe(true);
-    expect(result.evidence.get("summary")?.line).toBe(7);
-    expect(neighbors("summary")).toEqual(
-      new Set(["summary", "controller", "value", "model", "summaryTest"]),
+describe("TechGitEasy architecture", () => {
+  it("follows incoming imports and the lazy module without reaching sibling calls", () => {
+    const result = traceSnapshot("network");
+    expect(result.direct).toEqual(["trace", "graphTest"]);
+    expect(result.indirect).toEqual(["documents", "impactTest", "publisher", "inspect"]);
+    expect(result.inferred).toEqual([]);
+    expect(result.tests).toEqual(["graphTest", "impactTest"]);
+    expect(result.distance.get("inspect")).toBe(4);
+    expect(result.evidence.get("inspect")?.type).toBe("Lazy import");
+    expect(result.evidence.get("trace")?.line).toBe(1);
+    expect(neighbors("trace")).toEqual(
+      new Set(["trace", "documents", "network", "build", "impactTest"]),
     );
   });
   it("recomputes from a different selection and supports isolated leaves", () => {
-    expect(traceSample("auth").tests).toEqual(["loginTest"]);
-    expect(traceSample("auth").direct).toEqual(["controller", "loginTest"]);
-    expect(traceSample("ui").dependents).toEqual([]);
-    expect(traceSample("route").direct).toEqual([]);
-    expect(traceSample("route").inferred).toEqual(["ui"]);
+    expect(traceSnapshot("quality").tests).toEqual(["qualityTest"]);
+    expect(traceSnapshot("quality").direct).toEqual(["documents", "qualityTest"]);
+    expect(traceSnapshot("inspect").dependents).toEqual([]);
+    expect(traceSnapshot("publisher").direct).toEqual(["inspect"]);
     expect(
-      traceSample(
-        "route",
-        edges.filter((edge) => !edge.inferred),
-      ).dependents,
-    ).toEqual([]);
+      traceSnapshot(
+        "publisher",
+        edges.map((e) => ({ ...e, inferred: e.from === "inspect" })),
+      ).inferred,
+    ).toEqual(["inspect"]);
   });
   it("keeps the shortest path through repeated nodes and cycles", () => {
-    const result = traceSample("value", [
+    const result = traceSnapshot("network", [
       ...edges,
-      { from: "controller", to: "value", line: 1, reason: "Shortcut" },
-      { from: "value", to: "controller", line: 1, reason: "Cycle" },
+      { from: "documents", to: "network", type: "Import", line: 1, reason: "Shortcut" },
+      { from: "network", to: "documents", type: "Import", line: 1, reason: "Cycle" },
     ]);
-    expect(result.direct).toContain("controller");
-    expect(result.indirect).not.toContain("controller");
-    expect(result.dependents).not.toContain("value");
-    expect(result.distance.get("route")).toBe(2);
+    expect(result.direct).toContain("documents");
+    expect(result.indirect).not.toContain("documents");
+    expect(result.dependents).not.toContain("network");
+    expect(result.distance.get("publisher")).toBe(2);
   });
   it("has a source line and both visual paths for each relationship", () => {
     for (const edge of edges) {
-      expect(components[edge.from].code.split("\n")[edge.line - 1]?.trim()).toBeTruthy();
+      expect(components[edge.from].code).toContain("// L" + edge.line + " · " + edge.reason);
       for (const paths of [widePaths, narrowPaths])
         expect(paths[edge.from + "-" + edge.to]).toMatch(/^M/);
     }

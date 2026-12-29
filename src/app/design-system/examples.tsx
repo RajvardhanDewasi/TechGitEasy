@@ -48,7 +48,8 @@ import {
   CopyButton,
 } from "@/components/ui/developer";
 import { GraphEdge, GraphNode, type NodeKind, type NodeState } from "@/components/graph";
-import { demoFiles } from "@/analysis/demo";
+import { components, ids } from "@/components/landing/snapshot";
+const demoFiles = ids.map((id) => ({ path: components[id].path, source: components[id].code }));
 
 export function Buttons() {
   const [action, setAction] = useState("");
@@ -113,7 +114,7 @@ export function Fields() {
       >
         <Input
           id="name"
-          placeholder="PaperTrade"
+          placeholder="TechGitEasy"
           aria-required
           aria-describedby="name-note"
           aria-invalid={invalid}
@@ -184,8 +185,8 @@ export function Navigation() {
       <Tabs
         label="Sample views"
         items={[
-          { name: "Source", content: "Demo source · portfolio.ts" },
-          { name: "Imports", content: "summary.ts → portfolio.ts" },
+          { name: "Source", content: "Demo source · inspect.tsx" },
+          { name: "Imports", content: "inspect.tsx → publisher.tsx" },
           { name: "Symbols", content: "positionValue()" },
         ]}
       />
@@ -267,7 +268,7 @@ export function Overlays() {
           <Switch>Compact view</Switch>
         </Sheet>
         <Popover label="Source details" trigger={<Button variant="secondary">Popover</Button>}>
-          Demo source · portfolio.ts, line 1
+          Demo source · inspect.tsx, line 1
         </Popover>
         <Tooltip
           text="This label also appears on focus"
@@ -346,26 +347,26 @@ export function Developer() {
     <div className="grid gap-5">
       <div className="sample-row">
         <Badge>Demo</Badge>
-        <RepositoryId owner="example" name="papertrade" />
+        <RepositoryId owner="RajvardhanDewasi" name="TechGitEasy" />
         <BranchBadge name="main" />
         <CommitHash hash={hash} />
         <CopyButton label="Copy commit" value={hash} />
         <Language name="TypeScript" />
       </div>
       <div className="sample-row">
-        <SourceLink href="#sample-source" file="portfolio.ts" line={1} />
+        <SourceLink href="#sample-source" file={demoFiles[0]!.path} line={1} />
         <AnalysisBadge status="Pending" />
         <AnalysisBadge status="Analyzing" />
         <AnalysisBadge status="Complete" />
         <AnalysisBadge status="Failed" />
       </div>
-      <CodeBlock id="sample-source" code={demoFiles[0].source} file="portfolio.ts" />
+      <CodeBlock id="sample-source" code={demoFiles[0]!.source} file="inspect.tsx" />
     </div>
   );
 }
 const nodes: [NodeKind, string, NodeState][] = [
   ["directory", "src/domain", "Default"],
-  ["file", "portfolio.ts", "Hovered"],
+  ["file", "inspect.tsx", "Hovered"],
   ["function", "positionValue", "Selected"],
   ["class", "Portfolio", "Direct"],
   ["route", "GET /summary", "Indirect"],

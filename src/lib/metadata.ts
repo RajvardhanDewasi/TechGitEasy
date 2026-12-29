@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isFunction, type Snapshot } from "@/analysis/sample/repository";
+import { isFunction, type Snapshot } from "@/lib/legacy";
 export const analysisVersion = "fixture-1";
 export const label = z
   .string()

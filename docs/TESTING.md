@@ -1,5 +1,7 @@
 # Verification and research protocol
 
+> Phase 16E supersedes earlier fixture workflows. Use a real public import or local ZIP. Live Gemini generation has no eligible revision. Keep AI disabled. See the [current production audit](PRODUCTION_EXPERIENCE_AUDIT.md).
+
 ## Phase 1 · verified local checks
 
 After `npm ci` use `npm run lint`, `npm run typecheck`, `npm run format:check`, `npm run test` and `npm run build`. Vitest runs unit and jsdom integration tests once. Use `npm run test:watch` during editing. Prettier leaves the original Markdown and generated outputs alone.
@@ -26,7 +28,7 @@ To reuse a running local development preview on 127.0.0.1 port 3000, set `$env:E
 
 - [Fixture tests](../tests/unit/sample.test.ts) check source sites, cycle and expected reachability. [Layout tests](../tests/unit/layout.test.ts) check both orientations for node collisions in each revision. [Change tests](../tests/unit/change.test.ts) separate file paths, symbols, deletions and priority. [Document checks](../tests/unit/documents.test.ts) inspect both versions and the guard score.
 - [Validation tests](../tests/unit/import.test.ts) include canonical URLs, traversal, encoded separators and decimal ZIP bounds. [Integration cases](../tests/integration/frontend.test.tsx) check the validation announcement, clear action and inference citation.
-- [Browser workflows](../tests/e2e/frontend.spec.ts) visit all 15 workspace pages at 375, 390, 768, 1024, 1280, 1440 and 1920 px. Screenshots in `playwright-report/ui-*.png` include desktop, light and phone variants. The report print test hides navigation and writes `demo-print.pdf`. Browser checks include the graph list, touch tree, Monaco, path depth, sample responses, keyboard report export, downloaded content, preferences and an invalid source key. Existing tests retain landing and worker coverage.
+- [Browser workflows](../tests/e2e/frontend.spec.ts) exercise first visits, stale preferences, legacy routes, a saved ZIP named PaperTrade, desktop and phone tool navigation, both themes and document dialog cleanup.
 - Results and exclusions are in [progress](PROGRESS.md). These tests do not evaluate production parsing, coverage collection or remote ownership.
 
 ## Future evaluation
@@ -47,7 +49,7 @@ Run `npm run lint`, `npm run typecheck`, `npm run test` and `npm run build`. Use
 
 ## Acceptance scenarios
 
-1. **No secrets.** Clean profile → open labeled sample → search `calculatePortfolioValue` → inspect S7 → navigate to P2–5 → compare A and B → inspect historical O and runnable T → export. Verify no AI request at any step. Use only the part available in each phase.
+1. **No secrets.** From an empty guest workspace, upload a trusted ZIP, inspect a declaration and references, run impact analysis, review related tests and export. Assert zero AI requests. Reload a saved snapshot and verify its identity.
 2. **Private ZIP.** Instrument browser network, worker requests, storage, history and logs with synthetic sentinels. Import, parse, search, compare, export and close. Verify no repository-dependent network payload or unsolicited persistence. Repeat with explicit local save, reload and forget. Inspect all dependent stores.
 3. **Boundary handling.** For each limit test below, equal to and one over. Cover 25 MB compressed, 50 MB actual expansion including exclusions, 500 sources, 500 KB per source, proposed entry/time caps, 300 initially visible nodes and one active job. Grouping must preserve analytical reach. Check malformed paths, nested archives, symlinks, duplicates, ignored binaries and missing declarations without executing anything.
 4. **Resilience.** Cancel during scan, parse and layout. Deliver obsolete events out of order. Close during staged save, evict storage and fail a migration. The last ready state survives or the UI explains what to reimport. Force syntax-only mode and verify uncertainty in all exports.

@@ -1,28 +1,27 @@
-import { paperTrade } from "@/config/sample";
 import { useState } from "react";
 import { Tabs } from "radix-ui";
 import { Network, Waypoints, Radio, CodeXml, FolderOpen, ArrowRight } from "lucide-react";
-import { BranchBadge, CodeBlock } from "@/components/ui/developer";
-import { components, edges, ids, filename, type Id } from "./sample";
+import { CodeBlock } from "@/components/ui/developer";
+import { components, edges, ids, filename, type Id } from "./snapshot";
 import { DependencyMap, NodeIcon } from "./dependency-map";
 import { ImpactEvidence } from "./evidence";
 const modes = [
   ["Architecture", Network],
   ["Dependencies", Waypoints],
   ["Impact Analysis", Radio],
-  ["Source Code", CodeXml],
+  ["Module outline", CodeXml],
 ] as const;
 export default function ProductPreview() {
-  const [id, select] = useState<Id | null>("value");
+  const [id, select] = useState<Id | null>("network");
   const [mode, switchMode] = useState("Architecture");
   return (
     <Tabs.Root className="demo-window" value={mode} onValueChange={switchMode}>
       <div className="demo-tools">
         <div>
           <FolderOpen size={17} />
-          {paperTrade.name} <BranchBadge name={paperTrade.branch} />
+          TechGitEasy
         </div>
-        <Tabs.List aria-label="Demo view">
+        <Tabs.List aria-label="Product view">
           {modes.map(([name, Icon]) => (
             <Tabs.Trigger key={name} value={name}>
               <Icon size={15} />
@@ -32,8 +31,8 @@ export default function ProductPreview() {
         </Tabs.List>
       </div>
       <div className="demo-body">
-        <nav aria-label="Sample repository files">
-          <div className="mono-label">Files · Sample</div>
+        <nav aria-label="Architecture files">
+          <div className="mono-label">Files · Snapshot</div>
           {["src", "tests"].map((folder) => (
             <div key={folder}>
               <strong>
@@ -58,7 +57,7 @@ export default function ProductPreview() {
         </nav>
         <div className="mobile-file">
           <label>
-            Sample file{" "}
+            Module{" "}
             <select
               className="control"
               value={id ?? ""}
@@ -88,7 +87,7 @@ export default function ProductPreview() {
                 key={link.from + link.to}
                 onClick={() => {
                   select(link.from);
-                  switchMode("Source Code");
+                  switchMode("Module outline");
                 }}
               >
                 <span>
@@ -96,9 +95,7 @@ export default function ProductPreview() {
                 </span>
                 <ArrowRight size={14} />
                 <span>{components[link.to].name}</span>
-                <small>
-                  {link.inferred ? "Inferred" : link.from === "route" ? "Handler" : "Call"}
-                </small>
+                <small>{link.type}</small>
               </button>
             ))}
           </Tabs.Content>
@@ -106,17 +103,17 @@ export default function ProductPreview() {
             {id ? (
               <>
                 <h3>{components[id].name}</h3>
-                <p>Potential dependents · static sample</p>
+                <p>Potential dependents · selected imports</p>
                 <ImpactEvidence id={id} />
               </>
             ) : (
               <p>Choose a file to inspect its dependents.</p>
             )}
           </Tabs.Content>
-          <Tabs.Content value="Source Code">
+          <Tabs.Content value="Module outline">
             {id ? (
               <>
-                <h3>Sample source</h3>
+                <h3>Public API outline</h3>
                 <CodeBlock file={components[id].path} code={components[id].code} />
               </>
             ) : (

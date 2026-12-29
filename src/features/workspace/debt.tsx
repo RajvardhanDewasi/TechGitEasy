@@ -191,6 +191,13 @@ export default function Debt({
             </select>
           </label>
         </div>
+        {!all.length ? (
+          <p>
+            No findings at these thresholds. Review analysis scope before drawing conclusions.
+          </p>
+        ) : !rows.length ? (
+          <p>No findings match these filters. Try another severity or file.</p>
+        ) : null}
         <Rows
           items={rows}
           render={(f) => (

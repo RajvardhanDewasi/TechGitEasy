@@ -1,36 +1,29 @@
 import { useState } from "react";
 import { RotateCcw, GitCompareArrows } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { components } from "./sample";
+import { components } from "./snapshot";
 import { ImpactEvidence, ImpactPath } from "./evidence";
 
 export default function ImpactSimulator() {
   const [changed, change] = useState(false);
-  const lines = components.value.code.split("\n");
+
   return (
     <div className="impact-example">
       <div>
         <p>
-          What might a rounding change affect? Follow the incoming calls from{" "}
-          <code>calculatePortfolioValue()</code>.
+          What might a rename affect? Follow incoming imports of <code>network()</code>.
         </p>
         <div className="diff">
           <div className="mono-label">
-            portfolio.ts · {changed ? "Proposed edit" : "Original"}
+            network.ts · {changed ? "Proposed rename" : "Original"}
           </div>
-          <pre tabIndex={0} aria-label="Rounding example">
+          <pre tabIndex={0} aria-label="Proposed export rename">
             <code>
-              {lines.slice(1, 3).join("\n") + "\n"}
               <span className={changed ? "old-line" : ""}>
-                {changed ? "− " : ""}
-                {lines[3]}
+                {(changed ? "− " : "") + components.network.code.split("\n")[0]}
               </span>
               {changed && (
-                <span className="new-line">{"+   return roundCents(p.units * p.price);"}</span>
-              )}
-              {"}"}
-              {changed && (
-                <span className="new-line">{`\n+ export function roundCents(n: number) {\n+   return Math.round(n * 100) / 100;\n+ }`}</span>
+                <span className="new-line">{"+ export function dependencyNetwork(…)"}</span>
               )}
             </code>
           </pre>
@@ -47,11 +40,10 @@ export default function ImpactSimulator() {
         </div>
         {changed && (
           <div className="rounding-note">
-            <div className="mono-label">Sample input · 1 unit × 1.234</div>
-            <strong>1.234 → 1.23</strong>
+            <strong>Check named imports</strong>
             <p>
-              Check the fractional price in <code>portfolio.test.ts</code>. It still expects the
-              original value.
+              Review trace.ts and graph.test.ts before renaming the export. The graph shows a
+              curated subset.
             </p>
           </div>
         )}
@@ -64,16 +56,13 @@ export default function ImpactSimulator() {
               Review these paths and run the linked tests. A dependency does not guarantee a
               failure.
             </p>
-            <ImpactEvidence id="value" />
+            <ImpactEvidence id="network" />
           </>
         ) : (
           <>
-            <div className="mono-label">Review path · Sample</div>
-            <h3>From a calculation to an API</h3>
-            <p>
-              Simulate the edit to see the callers, endpoint and suggested tests for this
-              change.
-            </p>
+            <div className="mono-label">Review path · TechGitEasy</div>
+            <h3>From graph traversal to documentation</h3>
+            <p>Try a hypothetical export rename to find dependent modules and related tests.</p>
           </>
         )}
       </div>

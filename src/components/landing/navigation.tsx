@@ -101,8 +101,8 @@ export function MarketingNavbar() {
             <div className="mobile-sections">
               {links}
               {accountLink}
-              <a href="#demo" onClick={() => setDrawer(false)}>
-                Interactive Demo
+              <a href="#preview" onClick={() => setDrawer(false)}>
+                Product preview
               </a>
               <ThemeToggle />
             </div>

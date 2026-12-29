@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { analyze } from "@/analysis/semantic/engine";
 import { buildGraph } from "@/analysis/graph/build";
-import { A, B } from "@/analysis/sample/repository";
+import { A, B } from "../fixtures/legacy/sample/repository";
 import { trace } from "@/analysis/impact/trace";
 import { compare } from "@/analysis/impact/compare";
 import { coverage } from "@/analysis/coverage";

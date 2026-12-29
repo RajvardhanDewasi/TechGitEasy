@@ -2,21 +2,13 @@ import { useState, useRef, useEffect } from "react";
 import { z } from "zod";
 import { useAccount } from "@/features/account";
 import { CopyButton } from "@/components/ui/developer";
-import { A } from "@/analysis/sample/repository";
-import {
-  context,
-  topics,
-  status,
-  revision,
-  version,
-  validate,
-} from "@/analysis/assistant/contract";
+
 import type { Proof } from "@/analysis/assistant/search";
 import type { Result, Span } from "@/analysis/semantic/model";
 import type { Project } from "@/ingestion/analyze";
-import { digest } from "@/ingestion/scan";
+
 import { device } from "./device";
-import { Citation } from "./tools";
+
 type Local = {
   project: Project;
   r: Result;
@@ -64,54 +56,19 @@ function ResponseText({ value }: { value: string }) {
     </>
   );
 }
-export default function Chat({
-  local,
-  section,
-  apply,
-}: {
-  local?: Local;
-  section?: number;
-  apply?: (answer: string) => void;
-}) {
-  const { user, scope } = useAccount();
-  const repo = local?.r.repo ?? "reviewed-sample",
-    snapshot = local?.r.snapshot ?? revision;
+export default function Chat({ local }: { local: Local }) {
+  const { scope } = useAccount();
+  const { repo, snapshot } = local.r;
   const [threads, set] = useState<z.infer<typeof history>>([blank]),
     [i, pick] = useState(0),
     [saved, keep] = useState(false),
     [ready, load] = useState(false);
-  const [topic, select] = useState(section ?? 0),
-    [q, write] = useState(""),
-    [consent, approve] = useState(false),
+  const [q, write] = useState(""),
     [notice, say] = useState(""),
-    [busy, wait] = useState(false),
-    [usage, show] = useState<z.infer<typeof status>>();
+    [busy, wait] = useState(false);
   const worker = useRef<Worker | null>(null),
     queue = useRef(Promise.resolve());
-  const canSave = !local || local.saved;
-  const headers = { "x-workspace": user?.id ?? "", "content-type": "application/json" };
-  const [keys, authorize] = useState<string[]>([]);
-  async function keyFor(item: ReturnType<typeof context>, model: string) {
-    const hash = await digest(JSON.stringify(item));
-    return digest(JSON.stringify([scope, repo, snapshot, hash, item.question, model, version]));
-  }
-  async function check() {
-    if (!user || local) return;
-    try {
-      const res = await fetch("/api/usage", { headers, cache: "no-store" });
-      const info = status.parse(await res.json());
-      const allowed =
-        info.enabled && info.model && info.version === version
-          ? await Promise.all(topics.map((t) => keyFor(context(t), info.model!)))
-          : [];
-      authorize(allowed);
-      show(info);
-      return info;
-    } catch {
-      authorize([]);
-      show(undefined);
-    }
-  }
+  const canSave = local.saved;
   useEffect(() => {
     let live = true;
     async function restore() {
@@ -143,11 +100,10 @@ export default function Chat({
         .catch(() => say("Could not update local history."));
   }
   const thread = threads[i]!,
-    ctx = context(topics[topic]!),
     focus =
-      local?.r.graph?.nodes[local.node ?? -1] ??
-      local?.r.graph?.nodes.find((n) => n.kind === "Function") ??
-      local?.r.graph?.nodes[0];
+      local.r.graph?.nodes[local.node ?? -1] ??
+      local.r.graph?.nodes.find((n) => n.kind === "Function") ??
+      local.r.graph?.nodes[0];
   function add(message: Turn) {
     update(
       threads.map((t, j) =>
@@ -161,7 +117,7 @@ export default function Chat({
     );
   }
   function search(question: string) {
-    if (!local || busy || !question.trim()) return;
+    if (busy || !question.trim()) return;
     wait(true);
     say("Searching local evidence…");
     const w = new Worker(new URL("../../workers/assistant.worker.ts", import.meta.url), {
@@ -170,7 +126,7 @@ export default function Chat({
     worker.current = w;
     w.onerror = () => {
       wait(false);
-      say("Search unavailable.");
+      say("Search unavailable. Retry the search or open Code Explorer.");
       w.terminate();
     };
     w.onmessage = ({ data: proof }: MessageEvent<Proof[]>) => {
@@ -197,72 +153,11 @@ export default function Chat({
       files: local.project.files.map(({ path, id, code }) => ({ path, id, code })),
     });
   }
-  async function send() {
-    if (local || !user || !consent || busy) return;
-    approve(false);
-    wait(true);
-    say("Checking eligibility…");
-    try {
-      const info = await check();
-      if (!info?.enabled || info.version !== version || !info.model) {
-        say("Gemini unavailable. Use the local evidence.");
-        return;
-      }
-      const hash = await digest(JSON.stringify(ctx)),
-        snippetIds = ctx.snippets.map((s) => s.id);
-      const cache = await keyFor(ctx, info.model);
-      const hit = threads.flatMap((t) => t.messages).find((m) => m.cache === cache);
-      if (hit) {
-        validate({ text: hit.text, references: hit.ids, insufficient: false }, snippetIds);
-        add(hit);
-        say("Cached answer · No generation.");
-        return;
-      }
-      if (!info.remainingDay || !info.remainingMinute) {
-        say("Limit reached. Use local evidence.");
-        return;
-      }
-      say("Waiting for Gemini…");
-      const res = await fetch("/api/ai", {
-        method: "POST",
-        headers,
-        body: JSON.stringify({
-          question: ctx.question,
-          approved: true,
-          hash,
-          snapshotId: revision,
-          snippetIds,
-          requestId: crypto.randomUUID(),
-        }),
-      });
-      if (!res.ok) {
-        say(
-          res.status === 429
-            ? "Quota or provider limit reached. Retry later."
-            : "No verified answer. Use local evidence.",
-        );
-        return;
-      }
-      const a = validate(await res.json(), snippetIds);
-      add({
-        question: ctx.question,
-        text: a.text,
-        ids: a.references,
-        proof: [],
-        cache: a.insufficient ? undefined : cache,
-      });
-      say("Gemini · Verify against cited lines.");
-    } catch {
-      say("No verified answer. Local evidence remains available.");
-    } finally {
-      wait(false);
-      void check();
-    }
-  }
+
   if (!ready) return <p>Opening assistant…</p>;
   return (
     <section className="box stack min-w-0 break-words" aria-label="Repository assistant">
-      <h2>{local ? "Local repository assistant" : "Gemini · Reviewed PaperTrade A"}</h2>
+      <h2>Local repository assistant</h2>
       <fieldset disabled={busy} className="stack min-w-0">
         <div className="bar">
           <select
@@ -271,7 +166,6 @@ export default function Chat({
             value={i}
             onChange={(e) => {
               pick(Number(e.target.value));
-              approve(false);
             }}
           >
             {threads.map((t, j) => (
@@ -294,7 +188,6 @@ export default function Chat({
             onClick={() => {
               update([blank, ...threads]);
               pick(0);
-              approve(false);
             }}
           >
             New chat
@@ -304,7 +197,6 @@ export default function Chat({
             onClick={() => {
               update(threads.length === 1 ? [blank] : threads.filter((_, j) => j !== i));
               pick(0);
-              approve(false);
             }}
           >
             Delete chat
@@ -323,166 +215,63 @@ export default function Chat({
             </label>
           )}
         </div>
-        {local ? (
-          <>
-            <p>
-              Local search only · No uploads or model calls.{" "}
-              {local.node !== undefined && "Focused on " + focus?.label}
-            </p>
-            <div className="bar">
-              {[
-                "Explain " + (focus?.label ?? "architecture"),
-                "Impact and tests for " + focus?.label,
-                "Authentication and session guard",
-                "Architecture and API entry points",
-              ].map((s) => (
-                <button key={s} className="pill" onClick={() => search(s)}>
-                  {s}
-                </button>
-              ))}
-            </div>
-            <textarea
-              aria-label="Repository question"
-              className="box"
-              maxLength={2000}
-              value={q}
-              onChange={(e) => write(e.target.value)}
-            />
-            <button className="pill" disabled={!q.trim()} onClick={() => search(q)}>
-              Search locally
+
+        <p>
+          Local search only · No uploads or model calls. Gemini is unavailable for imported
+          repositories. {local.node !== undefined && "Focused on " + focus?.label}
+        </p>
+        <div className="bar">
+          {[
+            ...(focus ? ["Explain " + focus.label, "Impact and tests for " + focus.label] : []),
+            ...local.project.files
+              .filter((f) => /\.[cm]?[jt]sx?$/.test(f.path))
+              .slice(0, 2)
+              .map((f) => "Dependencies of " + f.path),
+          ].map((s) => (
+            <button key={s} className="pill" onClick={() => search(s)}>
+              {s}
             </button>
-          </>
-        ) : (
-          <>
-            <select
-              aria-label="Reviewed question"
-              disabled={section !== undefined}
-              className="pill w-full"
-              value={topic}
-              onChange={(e) => {
-                select(Number(e.target.value));
-                approve(false);
-              }}
-            >
-              {topics.map(([question], j) => (
-                <option key={j} value={j}>
-                  {question}
-                </option>
-              ))}
-            </select>
-            <p>{ctx.question}</p>
-            {ctx.snippets.map((s) => (
-              <div key={s.id}>
-                {s.id} · <Citation id={s.key} s={A} line={s.line} />
-                <pre className="overflow-auto">{s.text}</pre>
-              </div>
-            ))}
-            <p>
-              Only this fixed question and the displayed sample excerpts go to Google. Unpaid
-              submissions may be reviewed by people and used to improve products. Restricted to
-              eligible adult professional users.
-            </p>
-            {user ? (
-              <button className="pill" onClick={() => void check()}>
-                Check eligibility and usage
-              </button>
-            ) : (
-              <p>
-                Sign in to check eligibility. Local evidence is available without an account.
-              </p>
-            )}
-            {usage?.enabled && usage.version === version ? (
-              <>
-                <p>
-                  {usage.model} · {usage.remainingDay} remaining today · {usage.remainingMinute}{" "}
-                  this minute
-                </p>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={consent}
-                    onChange={(e) => approve(e.target.checked)}
-                  />{" "}
-                  I approve sending this question and these excerpts to Google.
-                </label>
-                <button className="pill" disabled={!consent} onClick={send}>
-                  Send to Gemini
-                </button>
-              </>
-            ) : (
-              usage && <p>Live generation disabled. Review local sources above.</p>
-            )}
-          </>
-        )}
+          ))}
+        </div>
+        <textarea
+          aria-label="Repository question"
+          className="box"
+          maxLength={2000}
+          value={q}
+          onChange={(e) => write(e.target.value)}
+        />
+        <button className="pill" disabled={!q.trim()} onClick={() => search(q)}>
+          Search locally
+        </button>
       </fieldset>
       <p role="status">{notice}</p>
-      {thread.messages
-        .filter((m) => {
-          if (local) return true;
-          if (section !== undefined && m.question !== topics[section]?.[0]) return false;
-          const index = topics.findIndex((t) => t[0] === m.question);
-          if (!keys.length || index < 0 || (m.cache && m.cache !== keys[index])) return false;
-          try {
-            validate(
-              { text: m.text, references: m.ids, insufficient: !m.ids.length },
-              context(topics[index]!).snippets.map((s) => s.id),
+      {thread.messages.map((m, j) => (
+        <article className="box stack" key={j}>
+          <h3>{m.question}</h3>
+          <ResponseText value={m.text} />
+          <CopyButton label="Copy response" value={m.text} />
+          {m.proof.map(({ id, at, reason }) => {
+            const f = local.project.files.find((f) => f.id === at.file && f.path === at.path);
+            if (!f || at.snapshot !== snapshot || at.repo !== repo) return null;
+            const raw = f.code.slice(at.start, Math.min(at.end || 800, at.start + 800));
+            const code =
+              /private key|api[_-]?key|password\s*[:=]|token\s*[:=]|bearer\s+|secret\s*[:=]/i.test(
+                raw,
+              )
+                ? "Sensitive-looking excerpt withheld."
+                : raw;
+            return (
+              <div key={id}>
+                <button className="jump text-left" onClick={() => local.go(at)}>
+                  {id} · {at.path}:{at.line} · {reason}
+                </button>
+                <CopyButton label="Copy excerpt" value={code} />
+                <pre className="overflow-auto">{code}</pre>
+              </div>
             );
-            return true;
-          } catch {
-            return false;
-          }
-        })
-        .map((m, j) => (
-          <article className="box stack" key={j}>
-            <h3>{m.question}</h3>
-            <ResponseText value={m.text} />
-            {apply && m.ids.length > 0 && (
-              <button
-                className="pill"
-                onClick={() =>
-                  apply(
-                    m.text +
-                      " · " +
-                      ctx.snippets
-                        .filter((x) => m.ids.includes(x.id))
-                        .map((x) => x.path + ":" + x.line)
-                        .join(", "),
-                  )
-                }
-              >
-                Add cited explanation
-              </button>
-            )}
-            <CopyButton value={m.text} label="Copy response" />
-            {local
-              ? m.proof.map(({ id, at, reason }) => {
-                  const f = local.project.files.find(
-                    (f) => f.id === at.file && f.path === at.path,
-                  );
-                  if (!f || at.snapshot !== snapshot || at.repo !== repo) return null;
-                  const raw = f.code.slice(at.start, Math.min(at.end || 800, at.start + 800));
-                  const code =
-                    /private key|api[_-]?key|password\s*[:=]|token\s*[:=]|bearer\s+|secret\s*[:=]/i.test(
-                      raw,
-                    )
-                      ? "Sensitive-looking excerpt withheld."
-                      : raw;
-                  return (
-                    <div key={id}>
-                      <button className="jump text-left" onClick={() => local.go(at)}>
-                        {id} · {at.path}:{at.line} · {reason}
-                      </button>
-                      <CopyButton label="Copy excerpt" value={code} />
-                      <pre className="overflow-auto">{code}</pre>
-                    </div>
-                  );
-                })
-              : m.ids.map((id) => {
-                  const s = topics.flatMap((t) => context(t).snippets).find((x) => x.id === id);
-                  return s ? <Citation key={id} id={s.key} line={s.line} s={A} /> : null;
-                })}
-          </article>
-        ))}
+          })}
+        </article>
+      ))}
     </section>
   );
 }

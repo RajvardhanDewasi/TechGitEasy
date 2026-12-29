@@ -8,7 +8,7 @@ export function WorkspaceState({
   status,
   retry,
 }: {
-  status: Exclude<RepositoryContext["status"], "demo"> | "missing";
+  status: RepositoryContext["status"] | "missing";
   retry?: () => void;
 }) {
   if (status === "loading")
@@ -39,7 +39,7 @@ export function WorkspaceState({
             ? "Try loading this view again."
             : missing
               ? "This workspace view does not exist."
-              : "Choose an available sample to continue in Guest Mode."}
+              : "Select a saved repository or import a project to continue."}
         </p>
         {retry && <Button onClick={retry}>Try again</Button>}
         <Link

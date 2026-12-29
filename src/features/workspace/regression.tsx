@@ -129,6 +129,17 @@ export default function Regression({
               tier.
             </p>
           </details>
+          {!files.length && (
+            <p>
+              No test files detected. Check that the snapshot includes your test directories and
+              supported test patterns.
+            </p>
+          )}
+          {!cov && (
+            <p>
+              Coverage unavailable. Import a local report below to supplement static evidence.
+            </p>
+          )}
           {t.warnings.map((x) => (
             <p key={x}>{x}</p>
           ))}

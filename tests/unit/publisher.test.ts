@@ -12,7 +12,7 @@ import { localWorkspace } from "@/storage/local";
 import { generate, compose, templates } from "@/analysis/documents";
 import { html, clean } from "@/analysis/doc-text";
 import { diagram } from "@/analysis/doc-diagrams";
-import { A, B } from "@/analysis/sample/repository";
+import { A, B } from "../fixtures/legacy/sample/repository";
 const signal = new AbortController().signal,
   noop = () => {};
 async function fixture(files: Record<string, string>) {

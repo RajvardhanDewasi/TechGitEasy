@@ -1,7 +1,7 @@
 import { it, expect } from "vitest";
-import { A, B } from "@/analysis/sample/repository";
-import { changes, rank, changeIds, comparisonText } from "@/analysis/sample/change";
-import { trace } from "@/analysis/sample/paths";
+import { A, B } from "../fixtures/legacy/sample/repository";
+import { changes, rank, changeIds, comparisonText } from "../fixtures/legacy/sample/change";
+import { trace } from "../fixtures/legacy/sample/paths";
 it("ranks direct, indirect, import-only and unrelated tests", () => {
   expect(rank(A, ["value"]).map((r) => [r.file.id, r.priority])).toEqual([
     ["f-valueTest", "High"],

@@ -1,5 +1,7 @@
 # Optional accounts on Windows 11
 
+> Phase 16E supersedes earlier fixture workflows. Use a real public import or local ZIP. Live Gemini generation has no eligible revision. Keep AI disabled. See the [current production audit](PRODUCTION_EXPERIENCE_AUDIT.md).
+
 The demo, bundled tools, report export and opt-in IndexedDB saves work with **no configuration**. This guide enables private account metadata only. Live verification needs your own authorized services. Do not send credentials in chat or screenshots.
 
 ## 1. Prepare the project
@@ -76,7 +78,7 @@ A successful check reports nine readable tables. If it fails, verify database se
 
 1. Open [sign in](http://localhost:3000/login) on the exact configured origin. Avoid switching between localhost and 127.0.0.1. Choose **Continue with GitHub**. Review the profile permission and cancel if a repository grant is requested.
 2. Expect a return to the workspace. Check the GitHub login, avatar, optional public email and join date in Settings. Reload to verify the session. Save preferences and explicitly restore them after a change.
-3. In Repositories approve a neutral PaperTrade label and snapshot A, then B. Check metadata in another browser. A missing local copy should require reimport. Save a separate browser copy to inspect source.
+3. Explicitly save permitted public GitHub metadata. Check it from another browser. Without a matching local snapshot, reimport the source to analyze it.
 4. Sign out. Confirm that private cards disappear, guest saves return and a second authorized test account cannot read or change the first account's records. Test denial, callback cancellation and expired sessions. Delete only deliberately created disposable test data with separate confirmations. Account deletion needs a session created in the last ten minutes.
 5. Record results without identifiers or secrets. The [testing guide](TESTING.md) separates automated coverage from these pending live checks.
 

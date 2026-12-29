@@ -1,5 +1,7 @@
 # Backend integration reference
 
+> Phase 16E supersedes earlier fixture workflows. Use a real public import or local ZIP. Live Gemini generation has no eligible revision. Keep AI disabled. See the [current production audit](PRODUCTION_EXPERIENCE_AUDIT.md).
+
 See [environment setup](ENVIRONMENT_SETUP.md), [database ownership](DATABASE.md) and [API contracts](API.md) before changing persistence. Guest analysis requires no account or database.
 
 ## Entry points

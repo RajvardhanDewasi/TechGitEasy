@@ -96,17 +96,13 @@ export function HowItWorks() {
         <Link href="/workspace/import">
           Import a repository <ArrowRight size={14} />
         </Link>
-        {" or "}
-        <Link href="/sandbox" prefetch={false}>
-          Try the two-file worker sandbox <ArrowRight size={14} />
-        </Link>
       </p>
     </section>
   );
 }
 export function Privacy() {
   return (
-    <section id="architecture" className="landing-section bound section-columns">
+    <section id="privacy" className="landing-section bound section-columns">
       <div>
         <div className="section-label">Browser-first architecture</div>
         <h2>Your code stays under your control.</h2>
@@ -115,8 +111,8 @@ export function Privacy() {
           review changes without an account or AI.
         </p>
         <p>
-          Optional AI uses reviewed excerpts from an approved public sample. You choose whether
-          to send them. Local and private projects stay on your device.
+          The local assistant searches your code on this device. Saving a browser copy is
+          optional.
         </p>
       </div>
       <div className="architecture-figure" aria-label="Repository analysis data flow">
@@ -140,17 +136,17 @@ export function Privacy() {
           </span>
         </div>
         <div className="mono-label">
-          <ArrowDownRight size={16} /> Optional · public samples only
+          <ArrowDownRight size={16} /> Local evidence search
         </div>
         <div className="pipeline">
           <span>
             <TextSelect />
-            Approved context
+            Source references
           </span>
           <ArrowRight />
           <span>
             <MessagesSquare />
-            AI assistant
+            Local assistant
           </span>
         </div>
       </div>
@@ -160,11 +156,11 @@ export function Privacy() {
 const faq = [
   [
     "What is TechGitEasy?",
-    "TechGitEasy maps dependencies in JavaScript and TypeScript projects. The interactive PaperTrade demo shows how a change can reach other files, routes and tests.",
+    "TechGitEasy maps dependencies in JavaScript and TypeScript projects. The homepage traces a selection of its own imports.",
   ],
   [
     "How does repository analysis work?",
-    "The engine parses source into syntax trees, resolves references and connects them in a directed graph. This page uses a hand-authored sample. The separate worker sandbox really parses two TypeScript files.",
+    "The engine parses source into syntax trees, resolves references and connects them in a directed graph. The home page uses precomputed imports verified against TechGitEasy source.",
   ],
   [
     "Does TechGitEasy execute my code?",
@@ -172,7 +168,7 @@ const faq = [
   ],
   [
     "Is my source code uploaded to a server?",
-    "ZIP analysis stays in your browser. With an account you can separately approve saving project metadata. Optional AI is limited to reviewed sample excerpts.",
+    "ZIP analysis stays in your browser. Signed-in users can separately approve public GitHub metadata.",
   ],
   [
     "Which programming languages are supported?",
@@ -180,11 +176,11 @@ const faq = [
   ],
   [
     "Does TechGitEasy require AI?",
-    "No. Graph traversal and the worker demo run locally. The sample assistant uses prewritten answers and makes no model requests.",
+    "No. The assistant ranks local source evidence. Gemini generation is unavailable for imported projects.",
   ],
   [
     "How does change impact analysis work?",
-    "Starting at a component, the demo follows incoming references to its consumers. One step means direct impact. Longer paths are indirect. These are reasons to review code, not predictions of failure.",
+    "Starting at a component, TechGitEasy follows incoming references to its consumers. One step means direct impact. Longer paths are indirect. These are reasons to review code, not predictions of failure.",
   ],
   [
     "Can I analyze private repositories?",
@@ -192,7 +188,7 @@ const faq = [
   ],
   [
     "Is TechGitEasy free to use?",
-    "The demo is free and needs no account or API key. The academic project targets free-tier operation, subject to service limits.",
+    "Guest analysis is free and needs no account or API key. Public GitHub imports are subject to GitHub rate limits.",
   ],
 ];
 export function FAQ() {
@@ -222,9 +218,9 @@ export function Closing() {
           Explore the connections behind your code and understand what your changes could
           affect.
         </p>
-        <a className="button" data-variant="primary" href="#demo">
-          Explore Interactive Demo <ArrowRight size={17} />
-        </a>
+        <Link className="button" data-variant="primary" href="/workspace/import">
+          Analyze Repository <ArrowRight size={17} />
+        </Link>
       </div>
     </section>
   );
@@ -243,7 +239,7 @@ export function MarketingFooter() {
         </div>
         <nav aria-label="Footer">
           <a href="#features">Features</a>
-          <a href="#demo">Interactive Demo</a>
+          <a href="#preview">Product preview</a>
           <a href="#how">How it works</a>
           <a href="#faq">FAQ</a>
         </nav>

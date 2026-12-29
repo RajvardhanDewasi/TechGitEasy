@@ -11,19 +11,19 @@ import {
   List,
   ChevronDown,
 } from "lucide-react";
-import { components, ids, edges, type Id } from "./sample";
-import { traceSample, neighbors } from "./traversal";
+import { components, ids, edges, type Id } from "./snapshot";
+import { traceSnapshot, neighbors } from "./traversal";
 import { wide, narrow, widePaths, narrowPaths } from "./map-layout";
 
 export function NodeIcon({ id }: { id: Id }) {
   const Icon =
-    id === "ui"
+    id === "inspect"
       ? Atom
-      : id === "model"
+      : id === "build"
         ? Database
-        : id === "value"
+        : id === "network"
           ? FunctionSquare
-          : id === "route"
+          : id === "publisher"
             ? Waypoints
             : components[id].kind === "Test file"
               ? FlaskConical
@@ -43,7 +43,7 @@ export function DependencyMap({ selected, onSelect, guided = false }: Props) {
   const [interacted, interrupt] = useState(false);
   const [list, showList] = useState(false);
   const [hover, highlight] = useState<Id | null>(null);
-  const impact = selected ? traceSample(selected) : null;
+  const impact = selected ? traceSnapshot(selected) : null;
   const adjacent = hover ? neighbors(hover) : null;
   function state(id: Id) {
     if (adjacent && !adjacent.has(id)) return "faded";
@@ -71,7 +71,7 @@ export function DependencyMap({ selected, onSelect, guided = false }: Props) {
       <div className="map-tools">
         <span>
           <Network size={15} />
-          Interactive sample <b>· PaperTrade</b>
+          TechGitEasy Architecture
         </span>
         <button onClick={() => showList(!list)}>
           {list ? <Network /> : <List />}
@@ -110,7 +110,7 @@ export function DependencyMap({ selected, onSelect, guided = false }: Props) {
           ))}
         </ul>
       ) : (
-        <div className="diagram" role="group" aria-label="PaperTrade dependency graph">
+        <div className="diagram" role="group" aria-label="TechGitEasy dependency graph">
           {([widePaths, narrowPaths] as const).map((paths, i) => (
             <svg
               key={i}
@@ -213,7 +213,7 @@ export function DependencyMap({ selected, onSelect, guided = false }: Props) {
         <span>Selected</span>
         <span>Direct</span>
         <span>Indirect</span>
-        <span>Inferred</span>
+        <span>Precomputed</span>
       </div>
       <div aria-live="polite" className="impact-strip">
         {selected && impact ? (
@@ -228,7 +228,6 @@ export function DependencyMap({ selected, onSelect, guided = false }: Props) {
                   [
                     ["Direct", impact.direct],
                     ["Indirect", impact.indirect],
-                    ["Inferred", impact.inferred],
                     ["Tests", impact.tests],
                   ] as const
                 ).map(([label, group]) => (
@@ -245,13 +244,12 @@ export function DependencyMap({ selected, onSelect, guided = false }: Props) {
                 [
                   ["Direct", impact.direct],
                   ["Indirect", impact.indirect],
-                  ["Inferred", impact.inferred],
                   ["Related tests", impact.tests],
                 ] as const
               ).map(([label, group]) => (
                 <p key={label}>
                   <b>{label}</b>{" "}
-                  {group.map((key) => components[key].name).join(", ") || "None in sample"}
+                  {group.map((key) => components[key].name).join(", ") || "None in this view"}
                 </p>
               ))}
             </div>
@@ -264,6 +262,6 @@ export function DependencyMap({ selected, onSelect, guided = false }: Props) {
   );
 }
 export function HeroDependencyGraph() {
-  const [selected, select] = useState<Id | null>("value");
+  const [selected, select] = useState<Id | null>("network");
   return <DependencyMap selected={selected} onSelect={select} guided />;
 }

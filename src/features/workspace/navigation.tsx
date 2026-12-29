@@ -15,16 +15,9 @@ import {
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
-import { BranchBadge } from "@/components/ui/developer";
+
 import { Tooltip } from "@/components/ui/interactive";
-import {
-  demoHref,
-  globalPages,
-  groups,
-  views,
-  type View,
-  type workspaceLocation,
-} from "./routes";
+import { globalPages, groups, views, type View, type workspaceLocation } from "./routes";
 import { RepositorySelector, GuestProfile, Modifier } from "./controls";
 
 import type { LocalTools } from "./session";
@@ -98,8 +91,8 @@ export function WorkspaceSidebar({
   local,
 }: SidebarProps) {
   const { name } = useAccount();
-  const { active, context } = location;
-  const selected = context.status === "demo";
+  const { active } = location;
+
   const globalItem = (item: (typeof globalPages)[keyof typeof globalPages]) => (
     <NavigationItem
       key={item.href}
@@ -131,7 +124,7 @@ export function WorkspaceSidebar({
           </Button>
         )}
       </div>
-      <RepositorySelector local={local} active={active} context={context} close={close} />
+      <RepositorySelector local={local} active={active} close={close} />
       <nav className="ws-nav" aria-label="Workspace navigation">
         <div role="group" aria-label="Workspace">
           <div className="ws-group-title">Workspace</div>
@@ -140,15 +133,10 @@ export function WorkspaceSidebar({
           )}
         </div>
         {groups.map((group) => (
-          <div
-            key={group}
-            role="group"
-            aria-label={group}
-            data-needs-repo={!selected && !local}
-          >
+          <div key={group} role="group" aria-label={group} data-needs-repo={!local}>
             <div className="ws-group-title">
               {group}
-              {!selected && !local && (
+              {!local && (
                 <LockKeyhole size={11} aria-label="Select a repository to use these tools" />
               )}
             </div>
@@ -161,9 +149,9 @@ export function WorkspaceSidebar({
                   key={view.id}
                   label={view.label}
                   icon={view.icon}
-                  href={selected ? demoHref(view.id) : undefined}
+
                   localAction={!!local}
-                  active={local ? local.active === view.id : active === demoHref(view.id)}
+                  active={local?.active === view.id}
                   collapsed={collapsed}
                   action={
                     local
@@ -171,9 +159,7 @@ export function WorkspaceSidebar({
                           close();
                           local.open(view.id);
                         }
-                      : selected
-                        ? close
-                        : () => choose(view)
+                      : () => choose(view)
                   }
                 />
               ))}
@@ -203,7 +189,6 @@ export function WorkspaceHeader({
   help,
   palette,
 }: { palette: () => void } & Controls) {
-  const { context } = location;
   const crumbs = local
     ? [
         { label: "Workspace", href: globalPages.dashboard.href },
@@ -272,7 +257,6 @@ export function WorkspaceHeader({
         <Modifier letter="K" />
       </button>
       <div className="ws-actions">
-        {context.status === "demo" && <BranchBadge name={context.repository.branch} />}
         <ThemeToggle />
         <Button
           variant="ghost"

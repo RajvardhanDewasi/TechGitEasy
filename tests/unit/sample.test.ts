@@ -1,6 +1,6 @@
 import { it, expect } from "vitest";
-import { A, B, entity, fileOf, imports, excerpt } from "@/analysis/sample/repository";
-import { cycles, trace } from "@/analysis/sample/paths";
+import { A, B, entity, fileOf, imports, excerpt } from "../fixtures/legacy/sample/repository";
+import { cycles, trace } from "../fixtures/legacy/sample/paths";
 it("matches both frozen inventories, edge sites and cycles", () => {
   for (const s of [A, B]) {
     const count = s === A ? 12 : 11;

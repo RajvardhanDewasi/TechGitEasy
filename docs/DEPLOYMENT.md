@@ -1,5 +1,7 @@
 # Deployment and free-tier operating plan
 
+> Phase 16E supersedes earlier fixture workflows. Use a real public import or local ZIP. Live Gemini generation has no eligible revision. Keep AI disabled. See the [current production audit](PRODUCTION_EXPERIENCE_AUDIT.md).
+
 Planning review · 2026-12-23. **No deployment, provider account setup, keys, quotas or live usage were tested.** Recheck this evidence at adoption and before release. ₹0 is a target conditional on eligibility, actual traffic and staying inside current allowances.
 
 ## Phase 1 local production check

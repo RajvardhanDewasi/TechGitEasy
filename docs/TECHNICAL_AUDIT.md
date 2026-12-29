@@ -1,5 +1,7 @@
 # Phase 15 · Technical audit
 
+> Phase 16E supersedes earlier fixture workflows. Use a real public import or local ZIP. Live Gemini generation has no eligible revision. Keep AI disabled. See the [current production audit](PRODUCTION_EXPERIENCE_AUDIT.md).
+
 The starting checkpoint was Phase 14 with a clean working tree. Baseline Prisma validation, generation, typecheck and 111 tests passed. See [advanced tools](ADVANCED_TOOLS.md) for the extension scope. The matrix in [readiness](PRODUCTION_READINESS.md) separates simulation and live evidence.
 
 ## Findings and remediation

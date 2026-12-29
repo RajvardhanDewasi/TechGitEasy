@@ -22,7 +22,7 @@ import { engine, type Result, type Identity } from "@/analysis/semantic/model";
 import Dexie from "dexie";
 import { z } from "zod";
 import { analysisVersion, label, counts } from "@/lib/metadata";
-import type { Repository, Snapshot } from "@/analysis/sample/repository";
+import type { Repository, Snapshot } from "@/lib/legacy";
 const dbName = "TechGitEasy";
 const parent = "scope, [scope+repo]";
 const children = parent + ", [scope+repo+revision]";
@@ -152,7 +152,7 @@ export function storageMessage(error: unknown) {
     return "A saved record is invalid. Remove affected local data and save again.";
   if (code === "ConstraintError")
     return "A local copy already exists or contains duplicate entries.";
-  return "Browser storage unavailable. Check site permissions or use the in-memory demo.";
+  return "Browser storage unavailable. Check site permissions or import without saving.";
 }
 // Each transaction is confined to one partition. Never create a database during discovery.
 export function localWorkspace(partition: string) {
@@ -168,7 +168,7 @@ export function localWorkspace(partition: string) {
     const db = connect();
     try {
       if (!globalThis.indexedDB)
-        throw new StorageIssue("IndexedDB unavailable. You can still use the demo.");
+        throw new StorageIssue("IndexedDB unavailable. You can still import without saving.");
       if (mode === "r" && !(await Dexie.exists(dbName))) {
         if (empty !== undefined) return empty;
         throw new StorageIssue("Local copy missing or evicted. Save it again.");

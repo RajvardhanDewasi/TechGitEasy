@@ -1,4 +1,5 @@
 "use client";
+import { useOptions } from "./options";
 import { getViewportForBounds } from "@xyflow/react";
 import { useCallback, useEffect, useState, useMemo, useRef } from "react";
 import { Maximize2, Minimize2, RotateCcw, LocateFixed } from "lucide-react";
@@ -38,12 +39,16 @@ export default function ImportedMap(p: Props) {
   const { scope } = useAccount();
   const [loaded, set] = useState<{ state: State; message: string }>();
   const { result, link, saved } = p;
+  const { layout } = useOptions();
   useEffect(() => {
     let live = true;
     async function read() {
       const row = saved ? await (await device(scope)).readMap(result) : null;
       const parsed = schema.safeParse(row?.state);
-      let state = row?.completed === result.completed && parsed.success ? parsed.data : initial;
+      let state =
+        row?.completed === result.completed && parsed.success
+          ? parsed.data
+          : { ...initial, options: { ...defaults, horizontal: layout === "Horizontal" } };
       let message = "";
       if (link) {
         if (link.completed === result.completed) {
@@ -62,7 +67,7 @@ export default function ImportedMap(p: Props) {
     return () => {
       live = false;
     };
-  }, [result, scope, saved, link]);
+  }, [result, scope, saved, link, layout]);
   return loaded ? (
     <Workspace {...p} scope={scope} loaded={loaded} />
   ) : (
@@ -83,11 +88,13 @@ function Workspace({
   loaded,
   link,
 }: Props & { scope: string; loaded: { state: State; message: string } }) {
+  const prefs = useOptions();
+  const animate = prefs.motion && !prefs.reduce;
   const [state, update] = useState(loaded.state),
     [message, tell] = useState(loaded.message),
     [list, showList] = useState(false),
     [filters, toggleFilters] = useState(false),
-    [labels, setLabels] = useState("Auto"),
+    [labels, setLabels] = useState(prefs.labels ? "Auto" : "Off"),
     [full, fullscreen] = useState(false),
     [term, search] = useState(""),
     [edge, inspect] = useState<number>(),
@@ -173,7 +180,11 @@ function Workspace({
     const frame = requestAnimationFrame(() => {
       const p = s.positions[center.current];
       if (p) {
-        void flow.setCenter(p.x + 118, p.y + 32, { zoom: 1.05 });
+        void flow.setCenter(p.x + 118, p.y + 32, {
+          zoom: 1.05,
+          duration:
+            animate && !matchMedia("(prefers-reduced-motion: reduce)").matches ? 180 : 0,
+        });
         center.current = "";
         refit.current = false;
       } else if (refit.current) {
@@ -182,7 +193,7 @@ function Workspace({
       }
     });
     return () => cancelAnimationFrame(frame);
-  }, [flow, s, active, pending, list, fit]);
+  }, [flow, s, active, pending, list, fit, animate]);
   function change(patch: Partial<Options>, layout = false) {
     tell("");
     inspect(undefined);
@@ -315,8 +326,11 @@ function Workspace({
               refit.current = true;
               inspect(undefined);
               search("");
-              setLabels("Auto");
-              update({ ...initial, options: { ...defaults } });
+              setLabels(prefs.labels ? "Auto" : "Off");
+              update({
+                ...initial,
+                options: { ...defaults, horizontal: prefs.layout === "Horizontal" },
+              });
             }}
           >
             <RotateCcw size={14} /> Reset map

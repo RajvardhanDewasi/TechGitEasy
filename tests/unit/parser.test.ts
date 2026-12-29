@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
-import { demoFiles } from "@/analysis/demo";
-import { parseDemo } from "@/analysis/parser/parse-demo";
+import { demoFiles } from "../fixtures/legacy/demo";
+import { parseDemo } from "../fixtures/legacy/parse-demo";
 
 it("links the exact exported declaration to its named import", () => {
   expect(parseDemo(demoFiles)).toEqual({

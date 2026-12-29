@@ -1,7 +1,7 @@
 import { it, expect } from "vitest";
-import { A, B } from "@/analysis/sample/repository";
-import { documents, reports, generate } from "@/analysis/sample/documents";
-import { quality } from "@/analysis/sample/quality";
+import { A, B } from "../fixtures/legacy/sample/repository";
+import { documents, reports, generate } from "../fixtures/legacy/sample/documents";
+import { quality } from "../fixtures/legacy/sample/quality";
 it("generates sample documents with revision and unresolved evidence", () => {
   for (const name of [...documents, ...reports])
     for (const s of [A, B]) {

@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { demoHref, views, globalPages } from "../../src/features/workspace/routes";
+import { views, globalPages } from "../../src/features/workspace/routes";
 test("public and workspace routes fit narrow screens and intermediate widths", async ({
   page,
 }) => {
@@ -12,9 +12,11 @@ test("public and workspace routes fit narrow screens and intermediate widths", a
     "/login",
     "/sandbox",
     ...Object.values(globalPages).map((p) => p.href),
-    ...views.map((v) => demoHref(v.id)),
+    ...views.map((v) => "/workspace/papertrade/" + v.id),
   ]) {
     await page.goto(route);
+    if (route === "/sandbox") await expect(page).toHaveURL("/workspace/import");
+    if (route.includes("/papertrade/")) await expect(page).toHaveURL("/workspace/repositories");
     await page.locator("main").first().waitFor();
     await page.evaluate(() => document.fonts.ready);
     if (route.includes("/papertrade/"))

@@ -67,12 +67,12 @@ test("responsive home, both themes and local links", async ({ page }) => {
   for (const width of [375, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     for (const [id, selector] of [
-      ["demo", ".demo-window"],
+      ["preview", ".demo-window"],
       ["features", ".feature-grid"],
       ["impact", ".impact-example"],
       ["assistant", ".conversation"],
       ["how", ".workflow"],
-      ["architecture", ".pipeline"],
+      ["privacy", ".pipeline"],
       ["faq", "details"],
     ] as const) {
       const section = page.locator("#" + id);
@@ -129,29 +129,29 @@ test("trace, inspect, reset and use the keyboard or list to change focus", async
   const map = page.locator(".graph-stage");
   await expect(map.locator(".map-node")).toHaveCount(10);
   const node = (id: string) => map.locator(`[data-id="${id}"]`);
-  await expect(node("value")).toHaveAttribute("aria-pressed", "true");
-  await expect(node("summary")).toHaveAttribute("data-visual", "direct");
-  await expect(node("route")).toHaveAttribute("data-visual", "indirect");
-  await expect(node("ui")).toHaveAttribute("data-visual", "inferred");
-  await expect(node("model")).toHaveAttribute("data-visual", "muted");
-  await expect(map.locator(".map-totals strong")).toHaveText(["2", "3", "1", "2"]);
-  await node("auth").hover();
-  await expect(node("loginTest")).toHaveAttribute("data-visual", "direct");
+  await expect(node("network")).toHaveAttribute("aria-pressed", "true");
+  await expect(node("trace")).toHaveAttribute("data-visual", "direct");
+  await expect(node("publisher")).toHaveAttribute("data-visual", "indirect");
+  await expect(node("inspect")).toHaveAttribute("data-visual", "indirect");
+  await expect(node("build")).toHaveAttribute("data-visual", "muted");
+  await expect(map.locator(".map-totals strong")).toHaveText(["2", "4", "2"]);
+  await node("quality").hover();
+  await expect(node("qualityTest")).toHaveAttribute("data-visual", "direct");
   await expect(map.locator(".dependency-map")).toHaveAttribute("data-guide", "false");
-  await node("auth").click();
+  await node("quality").click();
   await map.locator("summary").click();
-  await expect(map.locator(".impact-names")).toContainText("login.test.ts");
+  await expect(map.locator(".impact-names")).toContainText("quality.test.ts");
   await map.getByRole("button", { name: /Reset/ }).click();
   await expect(map.locator(".map-node[aria-pressed=true]")).toHaveCount(0);
-  await node("ui").press("ArrowRight");
-  await expect(node("route")).toBeFocused();
+  await node("inspect").press("ArrowRight");
+  await expect(node("publisher")).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(map.locator(".map-totals strong")).toHaveText(["0", "0", "1", "0"]);
+  await expect(map.locator(".map-totals strong")).toHaveText(["1", "0", "0"]);
   await map.getByRole("button", { name: "List" }).click();
   await expect(map.getByRole("listitem")).toHaveCount(10);
-  await map.getByRole("button", { name: "summary.ts", exact: true }).click();
-  await map.getByRole("button", { name: "Graph" }).click();
-  await expect(node("summary")).toHaveAttribute("aria-pressed", "true");
+  await map.getByRole("button", { name: "trace.ts", exact: true }).click();
+  await map.getByRole("button", { name: "Graph", exact: true }).click();
+  await expect(node("trace")).toHaveAttribute("aria-pressed", "true");
   expect(errors).toEqual([]);
 });
 
@@ -162,35 +162,39 @@ test("navigate the demo, switch files and views, and explore the capabilities", 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   const header = page.locator("header");
-  const demo = page.locator("#demo");
-  await page.locator(".landing-hero").getByRole("link", { name: "Explore Demo" }).click();
-  await expect(page).toHaveURL(/#demo$/);
+  const demo = page.locator("#preview");
+  await page
+    .locator(".landing-hero")
+    .getByRole("link", { name: "Explore Architecture" })
+    .click();
+  await expect(page).toHaveURL(/#architecture$/);
+  await page.locator("footer a[href='#preview']").click();
   await expect(demo.locator(".diagram")).toBeInViewport();
   await demo
     .getByRole("navigation")
-    .getByRole("button", { name: "login.ts", exact: true })
+    .getByRole("button", { name: "quality.ts", exact: true })
     .click();
   await demo.getByRole("tab", { name: "Impact Analysis" }).click();
-  await expect(demo.getByRole("tabpanel")).toContainText("login.test.ts");
-  await demo.getByRole("tab", { name: "Source Code" }).click();
-  await expect(demo.locator("pre")).toContainText("function requireUser");
+  await expect(demo.getByRole("tabpanel")).toContainText("quality.test.ts");
+  await demo.getByRole("tab", { name: "Module outline" }).click();
+  await expect(demo.locator("pre")).toContainText("function measure");
   await demo.getByRole("tab", { name: "Dependencies" }).click();
-  await demo.getByRole("button", { name: /summary.ts .*calculatePortfolioValue/ }).click();
-  await expect(demo.locator("pre")).toContainText("valueOf(position)");
+  await demo.getByRole("button", { name: /trace.ts .*network.ts/ }).click();
+  await expect(demo.locator("pre")).toContainText("export function trace");
   await demo.getByRole("tab", { name: "Architecture" }).click();
-  await expect(demo.locator(".map-node[aria-pressed=true]")).toHaveAccessibleName("summary.ts");
+  await expect(demo.locator(".map-node[aria-pressed=true]")).toHaveAccessibleName("trace.ts");
   const features = header.getByRole("link", { name: "Features" });
   await features.click();
   await expect(features).toHaveAttribute("aria-current", "location");
   const tabs = page.locator("#features");
   await tabs.getByRole("tab").first().focus();
   for (const content of [
-    "HANDLED_BY",
-    "valueOf",
+    "IMPORTS",
+    "network.ts",
     "Simulate a change",
-    "prewritten answers",
-    "summary.test.ts",
-    "Complexity",
+    "Explore evidence",
+    "impact.test.ts",
+    "complexity",
   ]) {
     await expect(tabs.getByRole("tabpanel")).toContainText(content);
     await page.keyboard.press("ArrowDown");
@@ -207,54 +211,31 @@ test("navigate the demo, switch files and views, and explore the capabilities", 
     await expect(page.locator("#faq details[open] p")).toBeVisible();
     await question.press("Enter");
   }
-  await page.getByRole("link", { name: "Explore Interactive Demo" }).click();
-  await expect(demo.locator("h2")).toBeInViewport();
+  await expect(page.locator(".closing a")).toHaveAttribute("href", "/workspace/import");
   expect(errors).toEqual([]);
 });
 
-test("simulate rounding, reset and read the five prewritten answers with local evidence", async ({
-  page,
-}) => {
+test("simulate a rename and inspect computed import evidence", async ({ page }) => {
   const errors = monitor(page);
-  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/#impact");
   const impact = page.locator("#impact");
   await impact.getByRole("button", { name: "Simulate Change" }).click();
-  await expect(impact.locator(".new-line").first()).toContainText("roundCents");
-  await expect(impact.locator(".evidence")).toContainText("GET /portfolio");
-  await expect(impact.locator(".evidence")).toContainText("Inferred");
-  await expect(impact.locator(".evidence")).toContainText("summary.test.ts");
-  await impact.screenshot({
-    style: ".marketing-bar,.landing-skip{visibility:hidden}",
-    path: "playwright-report/simulated.png",
-  });
+  await expect(impact.locator(".new-line")).toContainText("dependencyNetwork");
+  await expect(impact.locator(".evidence")).toContainText("publisher.tsx");
   await impact.getByRole("button", { name: "Reset" }).click();
-  await expect(impact.locator(".new-line,.evidence")).toHaveCount(0);
-  const conversation = page.locator("#assistant");
-  await conversation.scrollIntoViewIfNeeded();
-  const prompts = conversation.locator("button[aria-pressed]");
-  await expect(prompts).toHaveCount(5);
-  for (const [index, phrase] of [
-    "units by price",
-    "requireUser",
-    "alias",
-    "full suite",
-    "as JSON",
-  ].entries()) {
-    await prompts.nth(index).click();
-    await expect(conversation.locator(".answer")).toContainText(phrase);
-    for (const cite of await conversation.locator(".citations button").all()) {
-      const [name, line] = (await cite.innerText()).split(":");
+  await expect(impact.locator(".evidence")).toHaveCount(0);
+  const search = page.locator("#assistant");
+  await search.scrollIntoViewIfNeeded();
+  for (const name of ["trace.ts", "publisher.tsx", "inspect.tsx", "documents.ts"]) {
+    await search.getByRole("button", { name, exact: true }).click();
+    for (const cite of await search.locator(".citations button").all()) {
       await cite.click();
-      await expect(conversation.locator("pre .text-primary")).toHaveCount(1);
-      await expect(conversation.locator("figcaption")).toContainText(name!);
-      expect(
-        (await conversation.locator("pre").innerText()).split("\n")[Number(line) - 1]?.trim(),
-      ).toBeTruthy();
+      await expect(search.locator("pre")).toBeVisible();
       await cite.click();
-      await expect(conversation.locator("pre")).toHaveCount(0);
+      await expect(search.locator("pre")).toHaveCount(0);
     }
   }
+
   expect(errors).toEqual([]);
 });
 
@@ -265,18 +246,18 @@ test.describe("phone", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
     const map = page.locator(".graph-stage");
-    await map.locator('[data-id="model"]').tap();
-    await expect(map.locator(".selection")).toContainText("position.ts");
+    await map.locator('[data-id="build"]').tap();
+    await expect(map.locator(".selection")).toContainText("build.ts");
     await expect(map.locator(".map-node").first()).toHaveCSS("animation-name", "none");
     await page.getByRole("button", { name: "Open navigation" }).tap();
     const sheet = page.getByRole("dialog");
     await sheet.getByRole("button", { name: "Use light theme" }).tap();
-    await sheet.getByRole("link", { name: "Interactive Demo" }).tap();
+    await sheet.getByRole("link", { name: "Product preview" }).tap();
     await expect(sheet).toBeHidden();
-    await expect(page.locator("#demo h2")).toBeInViewport();
-    await page.getByLabel("Sample file").selectOption("ui");
-    await page.getByRole("tab", { name: "Source Code" }).tap();
-    await expect(page.locator("#demo pre")).toContainText("fetch(");
+    await expect(page.locator("#preview h2")).toBeInViewport();
+    await page.getByLabel("Module").selectOption("inspect");
+    await page.getByRole("tab", { name: "Module outline" }).tap();
+    await expect(page.locator("#preview pre")).toContainText("jobWorker(");
     await expect(page.evaluate(() => document.documentElement.scrollWidth)).resolves.toBe(375);
     expect(errors).toEqual([]);
   });
@@ -302,7 +283,7 @@ test("guided animation settles, navigation pauses offscreen motion and returns t
     )
     .toBe(0);
   await expect(hero.locator(".impact-strip")).toHaveCSS("opacity", "1");
-  await hero.getByRole("link", { name: "How it works" }).click();
+  await page.locator("header").getByRole("link", { name: "How it works" }).click();
   await expect(page.locator("#how h2")).toBeInViewport();
   await expect(hero).toHaveAttribute("data-paused", "");
   await expect(page.locator("header")).toBeInViewport();

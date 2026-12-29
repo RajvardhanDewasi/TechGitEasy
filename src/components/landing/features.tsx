@@ -2,7 +2,7 @@ import { Tabs } from "radix-ui";
 import { GraphNode, GraphEdge } from "@/components/graph";
 import { Logo } from "@/components/logo";
 import { ArrowUpRight } from "lucide-react";
-import { components, edges } from "./sample";
+import { components, edges } from "./snapshot";
 import { ImpactPath, ImpactEvidence } from "./evidence";
 
 const features = [
@@ -11,11 +11,11 @@ const features = [
     description: "Explore how files, functions and modules connect across your project.",
     example: (
       <div className="feature-network">
-        <GraphNode name="GET /portfolio" kind="route" />
-        <GraphEdge kind="request" label="HANDLED_BY" />
-        <GraphNode name="controller.ts" kind="file" />
-        <GraphEdge kind="call" label="CALLS" />
-        <GraphNode name="getSummary()" kind="function" />
+        <GraphNode name="publisher.tsx" kind="file" />
+        <GraphEdge kind="request" label="IMPORTS" />
+        <GraphNode name="documents.ts" kind="file" />
+        <GraphEdge kind="call" label="IMPORTS" />
+        <GraphNode name="trace.ts" kind="function" />
       </div>
     ),
   },
@@ -25,11 +25,11 @@ const features = [
     example: (
       <div className="mini-links">
         {edges
-          .filter((e) => e.from === "summary")
+          .filter((e) => e.from === "trace")
           .map((edge) => (
             <div key={edge.to}>
-              <b>summary.ts · L{edge.line}</b>
-              <GraphEdge kind="call" label="CALLS" />
+              <b>trace.ts · L{edge.line}</b>
+              <GraphEdge kind="call" label="IMPORTS" />
               <code>{components[edge.to].name}</code>
               <p>{edge.reason}</p>
             </div>
@@ -50,17 +50,17 @@ const features = [
     ),
   },
   {
-    name: "AI Code Assistant",
+    name: "Local Code Assistant",
     description:
-      "Ask questions about your repository and explore source-grounded explanations.",
+      "Search repository files, symbols and dependency paths without uploading code.",
     example: (
       <div className="feature-reply">
         <Logo variant="mark" />
-        <h3>How is value calculated?</h3>
-        <p>The function multiplies units by price.</p>
-        <code>portfolio.ts · L4</code>
+        <h3>Dependencies of trace.ts</h3>
+        <p>{components.trace.kind}</p>
+        <code>{components.trace.code.split("\n")[0]}</code>
         <a href="#assistant">
-          See prewritten answers <ArrowUpRight size={16} />
+          Explore evidence <ArrowUpRight size={16} />
         </a>
       </div>
     ),
@@ -68,18 +68,17 @@ const features = [
   {
     name: "Test Intelligence",
     description: "Identify tests related to your changes and understand why they matter.",
-    example: <ImpactEvidence id="value" testsOnly />,
+    example: <ImpactEvidence id="network" testsOnly />,
   },
   {
     name: "Code Quality",
     description: "Explore complexity, circular dependencies and maintenance issues.",
     example: (
       <div className="feature-reply">
-        <code>calculatePortfolioValue()</code>
-        <h3>Complexity · 2</h3>
-        <p>One starting path plus one branch in the sample.</p>
+        <h3>Quality analysis</h3>
+        <p>Review complexity, duplication and coupling in imported code.</p>
         <pre>
-          <code>{components.value.code.split("\n")[2]}</code>
+          <code>{components.quality.code}</code>
         </pre>
       </div>
     ),
@@ -100,7 +99,7 @@ export default function FeatureShowcase() {
         ))}
       </Tabs.List>
       <div className="feature-display">
-        <div className="mono-label">Interactive preview · PaperTrade example</div>
+        <div className="mono-label">TechGitEasy · precomputed modules</div>
         {features.map(({ name, example, description }) => (
           <Tabs.Content value={name} key={name}>
             <p className="feature-caption">{description}</p>

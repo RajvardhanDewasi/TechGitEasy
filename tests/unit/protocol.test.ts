@@ -1,6 +1,6 @@
 import { expect, it, vi } from "vitest";
-import { demoFiles } from "@/analysis/demo";
-import { handleRequest, isReply, isRequest } from "@/workers/protocol";
+import { demoFiles } from "../fixtures/legacy/demo";
+import { handleRequest, isReply, isRequest } from "../fixtures/legacy/protocol";
 const request = { type: "ANALYZE", jobId: 2, files: demoFiles };
 it("validates the command and prevents malformed sources reaching the parser", () => {
   const parse = vi.fn();

@@ -59,9 +59,9 @@ test("local semantic worker, navigation, persistence and cancellation", async ({
   await main.getByText("Open handler · GET").click();
   await expect(page.locator(".monaco-host")).toHaveAttribute("data-line", "1");
   await page.goto("/workspace/repositories");
-  async function restore() {
+  async function restore(resume = false) {
     await page.reload();
-    await page.getByRole("button", { name: /Open repository ·/ }).click();
+    if (!resume) await page.getByRole("button", { name: /Open repository ·/ }).click();
     await expect(main.getByText("Restored local analysis")).toBeVisible({ timeout: 15000 });
   }
   await restore();
@@ -80,7 +80,7 @@ test("local semantic worker, navigation, persistence and cancellation", async ({
     Math.round(latency),
   );
   await expect(main.getByText(/Analysis cancelled/)).toBeVisible();
-  await restore();
+  await restore(true);
   await expect(main.getByText(/Semantic analysis · partial/)).toBeVisible();
   expect(issues).toEqual([]);
 });

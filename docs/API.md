@@ -1,5 +1,7 @@
 # HTTP and worker contracts
 
+> Phase 16E supersedes earlier fixture workflows. Use a real public import or local ZIP. Live Gemini generation has no eligible revision. Keep AI disabled. See the [current production audit](PRODUCTION_EXPERIENCE_AUDIT.md).
+
 ## Phase 4 extension
 
 The same authenticated POST `/api/repositories` now accepts a second strict body. `{approved:true,name,url,commit,hash,fileCount,languages}` includes a neutral label, canonical public GitHub URL, 40-hex commit, 64-hex accepted manifest, integer count 1–500 and allowlisted language counts summing to that total. Public visibility is checked during browser preview. The server stores only user-reported metadata and does not treat it as proof of public access or eligibility for AI. No arbitrary fetching or ZIP endpoint. Duplicate owner, URL and commit return 409. Listings include PUBLIC_GITHUB records with nullable semantic metrics. Cloud deletion leaves device snapshots intact. Only SAMPLE records support the A/B child creation endpoint.

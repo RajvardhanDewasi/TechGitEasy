@@ -17,7 +17,7 @@ Run an authorized academic demo independently of the development machine.
 
 - [x] 16A · [Prepare the controlled guest preview locally](VERCEL_SETUP.md)
 - [x] Record the [guest release and verification evidence](PROGRESS.md)
-- [x] Verify the [guided PaperTrade tour](ARCHITECTURE.md#guided-papertrade-tour) locally on desktop and mobile
+- [x] 16E · [Production-first workspace and generated homepage architecture](PRODUCTION_EXPERIENCE_AUDIT.md) verified locally
 - [ ] Verify hosted account services and AI eligibility before enabling them
 - [ ] Verify rollback and cost monitoring
 

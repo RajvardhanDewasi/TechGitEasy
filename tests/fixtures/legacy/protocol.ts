@@ -1,4 +1,4 @@
-import type { AnalysisResult, DemoFile, DemoFiles } from "@/analysis/demo";
+import type { AnalysisResult, DemoFile, DemoFiles } from "./demo";
 
 export type AnalysisRequest = { type: "ANALYZE"; jobId: number; files: DemoFiles };
 export type AnalysisReply =

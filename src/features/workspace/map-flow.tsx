@@ -1,3 +1,4 @@
+import { useOptions } from "./options";
 import { GraphScale } from "./graph-scale";
 import { memo, useMemo } from "react";
 import {
@@ -142,6 +143,7 @@ export function MapFlow({
   fit: () => void;
   dim: boolean;
 }) {
+  const { map: showMap } = useOptions();
   const nodes = useMemo<Tile[]>(() => {
     const route = new Set(s.wires.filter((w) => w.path).flatMap((w) => [w.from, w.to]));
     const active = s.items.some((m) => m.id === o.selected);
@@ -234,15 +236,17 @@ export function MapFlow({
             <Scan size={15} />
           </button>
         </Controls>
-        <MiniMap
-          position="top-right"
-          zoomable
-          pannable
-          nodeColor={(n) => (n.id === o.selected ? "var(--primary)" : "var(--edge)")}
-          maskColor="rgba(100,105,110,.27)"
-          maskStrokeColor="var(--input)"
-          style={{ width: 102, height: 64 }}
-        />
+        {showMap && (
+          <MiniMap
+            position="top-right"
+            zoomable
+            pannable
+            nodeColor={(n) => (n.id === o.selected ? "var(--primary)" : "var(--edge)")}
+            maskColor="rgba(100,105,110,.27)"
+            maskStrokeColor="var(--input)"
+            style={{ width: 102, height: 64 }}
+          />
+        )}
       </ReactFlow>
     </div>
   );

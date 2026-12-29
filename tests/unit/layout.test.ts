@@ -1,5 +1,5 @@
 import { it, expect } from "vitest";
-import { A, B } from "@/analysis/sample/repository";
+import { A, B } from "../fixtures/legacy/sample/repository";
 import { arrange } from "@/features/workspace/layout";
 it("packs every island without colliding with another node in either orientation", () => {
   for (const s of [A, B])

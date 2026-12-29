@@ -125,7 +125,7 @@
     border-color var(--speed),
     transform var(--speed);
 }
-.map-node[data-id="value"] {
+.map-node[data-id="network"] {
   height: 7.43cqw;
 }
 .glyph,
@@ -146,18 +146,18 @@
   border-radius: 3px;
   letter-spacing: -0.06em;
 }
-.glyph-model {
+.glyph-build {
   color: var(--node-database);
 }
-.glyph-value {
+.glyph-network {
   color: var(--node-function);
 }
-.glyph-route {
+.glyph-publisher {
   color: var(--node-class);
 }
-.glyph-loginTest,
-.glyph-valueTest,
-.glyph-summaryTest {
+.glyph-qualityTest,
+.glyph-graphTest,
+.glyph-impactTest {
   color: var(--node-directory);
 }
 .map-node[data-visual="muted"] {
@@ -374,7 +374,7 @@
     border-radius: 2cqw;
     gap: 1.65cqw;
   }
-  .map-node[data-id="value"] {
+  .map-node[data-id="network"] {
     height: 12.2cqw;
   }
   .map-tools {
@@ -430,4 +430,13 @@
   .map-tools button span {
     display: none;
   }
+}
+
+.map-node[data-id="quality"],
+.map-node[data-id="documents"],
+.map-node[data-id="qualityTest"] {
+  font-size: min(11px, 2.55cqw);
+}
+.map-key span:last-child::before {
+  display: none;
 }

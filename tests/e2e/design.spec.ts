@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { demoFiles } from "../../src/analysis/demo";
+import { components } from "../../src/components/landing/snapshot";
 const production = process.env.E2E_PRODUCTION === "1";
 test("only exposes the design system during development", async ({ page }) => {
   await page.goto("/");
@@ -102,7 +102,7 @@ if (!production) {
     await button("Remove").click();
     await button("Restore example").click();
     await button("Popover").click();
-    await expect(page.getByRole("dialog")).toContainText("portfolio.ts");
+    await expect(page.getByRole("dialog")).toContainText("inspect.tsx");
     await page.keyboard.press("Escape");
     await button("Show toast").click();
     await expect(page.getByText("Demo notification", { exact: true }).first()).toBeVisible();
@@ -113,7 +113,7 @@ if (!production) {
           (await navigator.clipboard.readText()).replaceAll("\r\n", "\n"),
         ),
       )
-      .toBe(demoFiles[0].source);
+      .toBe(components.inspect.code);
     await page.setViewportSize({ width: 375, height: 844 });
     await button("Show sections").click();
     await page.getByRole("link", { name: "Form controls" }).click();

@@ -1,7 +1,7 @@
 import "fake-indexeddb/auto";
 import Dexie from "dexie";
 import { it, expect, afterEach } from "vitest";
-import { repository, A } from "@/analysis/sample/repository";
+import { repository, A } from "../fixtures/legacy/sample/repository";
 import { localWorkspace, storageMessage } from "@/storage/local";
 const guest = localWorkspace("guest"),
   alice = localWorkspace("user:alice"),

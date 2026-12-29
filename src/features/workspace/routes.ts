@@ -15,7 +15,6 @@ import {
   ChartNoAxesColumn,
   Settings,
 } from "lucide-react";
-import { paperTrade } from "@/config/sample";
 
 export const root = "/workspace";
 export const globalPages = {
@@ -51,7 +50,7 @@ export const views = [
     group: "Explore",
     label: "Overview",
     icon: PanelsTopLeft,
-    description: "Start with the bundled PaperTrade sample and choose a tool to explore.",
+    description: "Review the repository structure, technologies and analysis status.",
   },
   {
     id: "architecture",
@@ -79,10 +78,9 @@ export const views = [
   {
     id: "assistant",
     group: "Intelligence",
-    label: "AI Assistant",
+    label: "Repository assistant",
     icon: MessagesSquare,
-    description:
-      "Ask questions about a public sample and review the source behind each answer.",
+    description: "Find local source evidence and follow dependencies.",
   },
   {
     id: "impact",
@@ -129,20 +127,12 @@ export const views = [
 ] as const;
 export type View = (typeof views)[number];
 export type ViewId = View["id"];
-export function demoHref(id: ViewId = "overview") {
-  return root + "/" + paperTrade.id + "/" + id;
-}
 export function findView(id: string) {
   return views.find((view) => view.id === id);
 }
-export type RepositoryContext =
-  | { status: "none" | "loading" | "error" | "unavailable" }
-  | { status: "demo"; repository: typeof paperTrade };
+export type RepositoryContext = { status: "none" | "loading" | "error" | "unavailable" };
 export function resolveRepository(id?: string): RepositoryContext {
-  if (!id) return { status: "none" };
-  return id === paperTrade.id
-    ? { status: "demo", repository: paperTrade }
-    : { status: "unavailable" };
+  return { status: id ? "unavailable" : "none" };
 }
 export function workspaceLocation(pathname: string) {
   const path = pathname.replace(/\/$/, "");
@@ -151,16 +141,8 @@ export function workspaceLocation(pathname: string) {
   const view =
     path.startsWith(root + "/") && segments.length === 4 ? findView(segments[3]!) : undefined;
   const context = resolveRepository(view ? segments[2] : undefined);
-  const demo = context.status === "demo";
-  const title =
-    page?.label ??
-    (demo
-      ? view!.label
-      : context.status === "unavailable"
-        ? "Repository unavailable"
-        : "Page not found");
+  const title = page?.label ?? (view ? "Repository unavailable" : "Page not found");
   const crumbs = [{ label: "Workspace", href: root }];
-  if (demo) crumbs.push({ label: context.repository.name, href: demoHref() });
   crumbs.push({ label: title, href: path });
-  return { context, crumbs, active: page?.href ?? (demo ? path : null) };
+  return { context, crumbs, active: page?.href ?? null };
 }

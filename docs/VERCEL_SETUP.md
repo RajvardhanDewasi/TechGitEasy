@@ -1,5 +1,7 @@
 # TechGitEasy · Controlled Vercel preview
 
+> Phase 16E supersedes earlier fixture workflows. Use a real public import or local ZIP. Live Gemini generation has no eligible revision. Keep AI disabled. See the [current production audit](PRODUCTION_EXPERIENCE_AUDIT.md).
+
 **New installations.** Vercel treats the [first deployment](https://vercel.com/docs/deployments/environments#first-deployment) in a project with no deployment records as Production, even with an explicit Preview target. It uses Production variables. Deleting every deployment restores this behavior. Do not click Deploy in a new import for a preview-only authorization. Use an approved project with an existing deployment record, or obtain separate approval for a credential-free initial Production deployment first. An existing failed or cancelled record also counts.
 
 ## Import settings
@@ -69,13 +71,13 @@ Expected migrations are 20261223000000_foundation and 20261224000000_pending_met
 
 ## Optional assistant gate
 
-Follow [Gemini setup](GEMINI_SETUP.md) before enabling. Use approved sample excerpts, explicit consent and authenticated allowlisted users only. Server reservations use a transaction lock, duplicate request checks, 80% global caps and 8,800 reserved units per request. Missing or insufficient limits disable generation. The 800-token output ceiling, local search, citation checks and provider cooldown remain active safeguards. A configured limit cannot verify provider billing. Keep AI disabled without independent confirmation.
+Leave generation disabled. A new eligibility review and approved revision would be necessary before activating the [Gemini integration](GEMINI_SETUP.md).
 
 ## Initial preview checklist
 
 1. Confirm deployment history, scope, branch and authorization. Stop if the first deployment rule would select Production. Review [deployment limits](DEPLOYMENT.md) and confirm no service integrations inject secrets.
 2. Verify the settings above, test locally with credentials absent, then only under separate permission deploy a non-production branch. Confirm Preview in the dashboard before sharing anything. Check access protection, build logs, function traces and transfer.
-3. In a fresh browser verify /api/health returns ok, /api/session reports unavailable and login offers guest mode. Open the sample and import a small trusted ZIP. Check workers, Monaco, graph, cancellation, comparison and exports. Confirm no private paths or source leave the browser and no Gemini call occurs.
+3. In a fresh browser verify /api/health returns ok, /api/session reports unavailable and login offers guest mode. Import a small trusted ZIP. Check workers, Monaco, graph, cancellation, comparison and exports. Confirm no private paths or source leave the browser and no Gemini call occurs.
 4. Reload a saved snapshot on the same origin and erase it. Test small and wide screens, console errors and blocked assets on a second device. IndexedDB is origin-specific. A new preview URL can appear empty.
 5. Record the deployment identifier, environment and results privately. Do not promote or merge as part of preview testing.
 

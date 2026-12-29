@@ -2,39 +2,20 @@
 
 **Explore a JavaScript or TypeScript repository, trace the callers of a symbol, and choose regression tests before changing it.** TechGitEasy builds a dependency graph in your browser and links each supported relationship back to source.
 
-[Open workspace](https://techgiteasy.vercel.app/workspace) · [Try PaperTrade](https://techgiteasy.vercel.app/workspace/papertrade/overview) · [Import a repository](https://techgiteasy.vercel.app/workspace/import) · [Run locally](#run-locally)
+[Open workspace](https://techgiteasy.vercel.app/workspace) · [Analyze a repository](https://techgiteasy.vercel.app/workspace/import) · [Run locally](#run-locally)
 
-Choose **Take Interactive Tour** on the home page or **Help → Start Product Tour** in the workspace. Follow a PaperTrade valuation change from the graph to its tests, check a cited offline answer and export Markdown. Use Tab to reach highlighted actions, the arrow keys in the guide to move between steps, and Escape to return to your workspace.
+[![TechGitEasy architecture showing the graph engine and its consumers](docs/screenshots/architecture.png)](https://techgiteasy.vercel.app/#architecture)
 
-[![PaperTrade function graph with getSummary selected and its incoming and outgoing calls in the inspector](docs/screenshots/architecture.png)](https://techgiteasy.vercel.app/workspace/papertrade/architecture?v=A&id=summary)
+## Read the architecture
 
-*PaperTrade, snapshot A. Select a function to inspect callers, open its definition, or trace the potential impact of a change. All screenshots use this bundled, hand-authored example.*
+The homepage visualizes **10 real modules and 9 selected imports**. Two files in this view import [network.ts](src/analysis/graph/network.ts) directly. Four more reach it indirectly. Two of the six are tests. Select a module to recompute the paths or switch to the keyboard-accessible list.
 
-## First investigation
+One path runs from the inspector through the documentation workspace and impact analysis to graph traversal.
 
-Suppose you need to change how a portfolio is valued. Which endpoint consumes the result, and which tests should you review?
+`inspect.tsx → publisher.tsx → documents.ts → trace.ts → network.ts`
 
-1. Open [Dependencies](https://techgiteasy.vercel.app/workspace/papertrade/dependencies). Select **calculatePortfolioValue**, choose **Incoming**, and set the path endpoint to **GET /portfolio**.
-2. Follow the three edges below. The controller calls `getSummary`, which calls `calculatePortfolioValue` at [src/services/summary.ts, line 7](https://techgiteasy.vercel.app/workspace/papertrade/code?v=A&id=summary&line=7).
-3. Open [Impact Analysis](https://techgiteasy.vercel.app/workspace/papertrade/impact). Select **getSummary** to inspect the evidence path. Review the suggested tests and unresolved sites before deciding what to run.
+This curated graph includes public module outlines and import locations. It excludes function bodies and requires no GitHub or AI requests. Run `npm run architecture` to regenerate it and `npm run architecture -- --check` to verify it. [Generation rules](docs/ARCHITECTURE.md#production-workspace-and-homepage)
 
-```text
-GET /portfolio
-  └─ HANDLED_BY → portfolioController
-                    └─ CALLS → getSummary
-                                 └─ CALLS → calculatePortfolioValue
-```
-
-<details>
-<summary>View the dependency path and source locations</summary>
-
-![Dependency Explorer showing each step from GET /portfolio to calculatePortfolioValue](docs/screenshots/dependencies.png)
-
-</details>
-
-![Impact Analysis showing direct and indirect consumers, the inferred UI connection, and candidate tests](docs/screenshots/impact.png)
-
-The sample shows **2 direct**, **3 indirect** and **1 inferred** consumer. The inferred UI connection needs manual review. A path identifies a reason to investigate, not a guarantee of breakage.
 
 ## Analyze your own project
 
@@ -83,7 +64,7 @@ flowchart LR
 | [Analysis](src/analysis) | TypeScript Compiler API, symbol resolution, graph construction, reverse reachability and structural comparison |
 | [Execution](src/workers) | Web Workers for parsing, layout, traversal, search and report generation |
 | [Persistence](src/storage) | Dexie and IndexedDB, partitioned by workspace, repository and snapshot |
-| [Optional services](src/server) | Node.js route handlers, NextAuth GitHub OAuth, Prisma 7, PostgreSQL and Google Gen AI |
+| [Optional services](src/server) | Node.js route handlers, NextAuth GitHub OAuth, Prisma 7, PostgreSQL for optional accounts and metadata |
 
 The graph keeps source locations and separates runtime, type-only and inferred edges. Reverse breadth-first search retains shortest evidence paths. Tarjan’s algorithm identifies strongly connected components, and PageRank highlights central modules. Compatible snapshots reuse unchanged declaration metadata while rebuilding semantic links. See [architecture](docs/ARCHITECTURE.md) and [algorithms](docs/ALGORITHMS.md).
 
@@ -140,7 +121,7 @@ The [navigation release](https://github.com/RajvardhanDewasi/TechGitEasy/commit/
 - Imported code is parsed as data. TechGitEasy does not install project dependencies, execute scripts or run imported tests.
 - Saved snapshots live in the current browser profile and origin. Clearing site data can remove them. Review exports for identifying paths and symbols before sharing.
 - GitHub imports contact GitHub. Optional account sync stores approved metadata separately from local source. [Account setup](docs/ENVIRONMENT_SETUP.md)
-- AI is disabled by default. Imported projects use local retrieval. Live Gemini access is restricted to eligible authenticated users and reviewed public sample excerpts with explicit consent. [Gemini safeguards](docs/GEMINI_SETUP.md)
+- The local assistant ranks source and graph evidence on device. Gemini generation is unavailable. [Privacy and activation constraints](docs/GEMINI_SETUP.md)
 
 ## Technical references
 

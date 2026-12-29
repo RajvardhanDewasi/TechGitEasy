@@ -2,11 +2,11 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
-import { ArrowUp, FolderGit2, PanelLeft, House, SunMoon, Keyboard } from "lucide-react";
+import { ArrowUp, PanelLeft, House, SunMoon, Keyboard } from "lucide-react";
 import { CommandPalette, Sheet, type PaletteItem } from "@/components/ui/interactive";
 import { Shortcut } from "@/components/ui/display";
-import { paperTrade } from "@/config/sample";
-import { workspaceLocation, views, globalPages, demoHref, type View } from "./routes";
+
+import { workspaceLocation, views, globalPages, type View } from "./routes";
 import { phone, toggleCollapsed, useCollapsed, workspaceShortcut } from "./preferences";
 import { WorkspaceSidebar, WorkspaceHeader } from "./navigation";
 import { HelpDialog, Modifier, RepositoryPrompt } from "./controls";
@@ -19,7 +19,7 @@ export default function WorkspaceShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const path = usePathname();
   const location = workspaceLocation(path);
-  const selected = location.context.status === "demo";
+
   const { resolvedTheme, setTheme } = useTheme();
   const options = useOptions();
   const collapsed = useCollapsed();
@@ -100,14 +100,7 @@ export default function WorkspaceShell({ children }: { children: ReactNode }) {
       group: "Workspace",
       action: () => (local && href === path ? local.leave() : router.push(href)),
     })),
-    {
-      label: "Open Demo Repository",
-      keywords: [paperTrade.name],
-      icon: <FolderGit2 size={16} />,
-      group: "Workspace",
-      hint: <small>{paperTrade.name}</small>,
-      action: () => router.push(demoHref()),
-    },
+
     ...views
       .filter((v) => !local || local.available.includes(v.id))
       .map((view) => ({
@@ -115,8 +108,7 @@ export default function WorkspaceShell({ children }: { children: ReactNode }) {
         label: "command" in view ? view.command : "Open " + view.label,
         keywords: [view.label],
         icon: <view.icon size={16} />,
-        action: () =>
-          local ? local.open(view.id) : selected ? router.push(demoHref(view.id)) : open(view),
+        action: () => (local ? local.open(view.id) : open(view)),
       })),
     {
       label: "Toggle Sidebar",
@@ -183,7 +175,7 @@ export default function WorkspaceShell({ children }: { children: ReactNode }) {
         placeholder="Search commands…"
         empty="No commands found. Try “dashboard” or “theme”."
         description={
-          selected || local
+          local
             ? "Jump to a tool or change a preference."
             : "Repository tools will ask you to select a repository."
         }

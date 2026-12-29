@@ -38,7 +38,7 @@ export function parseAddress(value: string, branch = "") {
             p.endsWith(".lock"),
         ))
   )
-    return fail("Use a branch such as main or feature/demo, up to 128 characters.");
+    return fail("Use a branch such as main or feature/update, up to 128 characters.");
   return { owner, repo, ref, url: "https://github.com/" + owner + "/" + repo };
 }
 const sha = z.string().regex(/^[a-f0-9]{40}$/);

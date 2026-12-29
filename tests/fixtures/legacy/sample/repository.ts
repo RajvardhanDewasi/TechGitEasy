@@ -1,5 +1,5 @@
 import { components, edges as landing } from "./projection";
-import { paperTrade } from "@/config/sample";
+import { paperTrade } from "../config";
 
 // Public fixture keys are scoped by revision. Only these reviewed keys can appear in links.
 export type Revision = "A" | "B";

@@ -67,8 +67,8 @@ Reviewed all 14 worker entry points. ZIP import, semantic analysis and the layou
 
 Production build, lint, types, formatting, 118 unit tests and 51 Chrome scenarios passed locally. These included ZIP and public p-limit imports with worker requests held while the browser clock advanced 95 seconds per start. The optional TriageDesk check was excluded.
 
-## Interactive PaperTrade tour
+## Phase 16E · Production experience
 
-The home page and workspace Help launch a [ten-step walkthrough](ARCHITECTURE.md#guided-papertrade-tour). The tour uses the existing graph, source, snapshot diff, impact paths, test priorities, offline assistant citations and local Markdown export. No credentials are required.
+The former tour and bundled workspace have been retired. The landing page uses a reproducible, allowlisted [architecture snapshot](ARCHITECTURE.md#production-workspace-and-homepage). Workspace navigation, the catalog, import, inspection and local assistant now use personal repository data. Old IDs lead to selection. Storage and credentials are unchanged.
 
-Local production verification covered 52 Chrome scenarios in the full run. After focus and alignment adjustments the rebuilt app passed all four [tour checks](../tests/e2e/tour.spec.ts), including an added unsaved ZIP and missing-target recovery case. Desktop and mobile screenshots were inspected at 1366 and 390 CSS pixels. The tests checked the downloaded Markdown and observed no AI requests. Lint, typecheck, production build and 118 unit and integration tests passed. Hosting remains unchanged.
+See the [audit and verification results](PRODUCTION_EXPERIENCE_AUDIT.md). Next release check after authorization is a hosted guest and account smoke test. Live generation remains unavailable.

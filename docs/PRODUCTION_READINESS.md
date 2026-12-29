@@ -1,5 +1,7 @@
 # Production readiness · Phase 15
 
+> Phase 16E supersedes earlier fixture workflows. Use a real public import or local ZIP. Live Gemini generation has no eligible revision. Keep AI disabled. See the [current production audit](PRODUCTION_EXPERIENCE_AUDIT.md).
+
 **Guest workspace deployed.** See [release evidence](PROGRESS.md). The checks below describe the pre-release audit. Hosted OAuth, database operations and Gemini eligibility remain unverified.
 
 ## Feature matrix

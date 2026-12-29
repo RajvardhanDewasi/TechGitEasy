@@ -42,9 +42,13 @@ export default function Reading({
     <div className="stack">
       <p>
         Read entry points first, then central modules and their dependencies. Static evidence
-        only. For reviewed AI onboarding use PaperTrade A → Documentation → Developer onboarding
-        guide.
+        only. Follow each link to verify the source.
       </p>
+      {!items.length && (
+        <p>
+          No supported reading paths found. Check the accepted files and analysis diagnostics.
+        </p>
+      )}
       <progress
         className="w-full accent-emerald-600"
         value={done.length}

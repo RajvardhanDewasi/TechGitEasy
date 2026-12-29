@@ -3,7 +3,7 @@ import { useState, useEffect } from "react";
 import { Confirmation } from "@/components/ui/interactive";
 import { useAccount } from "@/features/account";
 import type { StorageUsage } from "@/storage/local";
-import { download } from "./tools";
+
 export async function device(scope: string) {
   const { localWorkspace } = await import("@/storage/local");
   return localWorkspace(scope);
@@ -35,14 +35,14 @@ export function Confirm({
   );
 }
 export const removeLocal =
-  "This removes all local snapshots, saved source, analysis, reports and history. The demo and cloud data stay available.";
+  "This removes all local snapshots, saved source, analysis, reports and history. Cloud records stay available.";
 function bytes(value?: number) {
   return value === undefined ? "unavailable" : value.toLocaleString() + " bytes";
 }
-type Reports = Awaited<ReturnType<Awaited<ReturnType<typeof device>>["getReports"]>>;
+
 export function DeviceSettings() {
   const { scope, name, account } = useAccount();
-  const [state, show] = useState<{ stats: StorageUsage; reports: Reports }>();
+  const [state, show] = useState<StorageUsage>();
   const [notice, tell] = useState("");
   const [version, reload] = useState(0);
   const ready = account.state !== "loading";
@@ -53,9 +53,8 @@ export function DeviceSettings() {
     if (ready)
       void device(scope)
         .then(async (db) => {
-          const stats = await db.getStorageUsage(),
-            reports = await db.getReports();
-          if (active) show({ stats, reports });
+          const stats = await db.getStorageUsage();
+          if (active) show(stats);
         })
         .catch(async (e) => {
           const message = await deviceError(e);
@@ -80,7 +79,7 @@ export function DeviceSettings() {
       tell(await deviceError(e));
     }
   }
-  const s = state?.stats;
+  const s = state;
   return (
     <section className="ws-setting">
       <h2>Local storage</h2>
@@ -92,16 +91,14 @@ export function DeviceSettings() {
         {s ? (
           <>
             <p>
-              {s.repositories.length + s.imports.length} local{" "}
-              {s.repositories.length + s.imports.length === 1 ? "repository" : "repositories"} ·{" "}
-              {s.snapshots} saved snapshots · {s.reports} saved{" "}
-              {s.reports === 1 ? "report" : "reports"}
+              {s.imports.length} local {s.imports.length === 1 ? "repository" : "repositories"}{" "}
+              · {s.imports.reduce((n, r) => n + r.history.length, 0)} saved snapshots
             </p>
             <p>
               Estimated site usage {bytes(s.usage)} · Quota {bytes(s.quota)}
             </p>
             <p>Cached categories · {s.categories.join(", ") || "None"}</p>
-            {[...s.repositories, ...s.imports].map((r) => (
+            {s.imports.map((r) => (
               <div className="bar" key={r.repo}>
                 {r.name}
                 <Confirm
@@ -111,15 +108,7 @@ export function DeviceSettings() {
                 />
               </div>
             ))}
-            {state.reports.map((r) => (
-              <button
-                key={r.id}
-                className="jump"
-                onClick={() => download("report-" + r.revision + ".md", r.markdown)}
-              >
-                Download {r.title} · {r.revision}
-              </button>
-            ))}
+
             <div className="bar">
               {s.categories.some((n) => !["files", "history"].includes(n)) && (
                 <Confirm
@@ -162,38 +151,5 @@ export function DeviceSettings() {
         <p role="status">{notice}</p>
       </div>
     </section>
-  );
-}
-export function SaveReport({
-  rev,
-  title,
-  markdown,
-}: {
-  rev: "A" | "B";
-  title: string;
-  markdown: string;
-}) {
-  const { scope, account } = useAccount();
-  const [notice, tell] = useState("");
-  async function save() {
-    try {
-      const db = await device(scope);
-      if (!(await db.listLocalRepositories()).some((r) => r.repo === "papertrade")) {
-        tell("Save a local copy of PaperTrade in Repositories first.");
-        return;
-      }
-      await db.saveReport("papertrade", rev, title, markdown);
-      tell("Saved in this browser. Download from Settings.");
-    } catch (e) {
-      tell(await deviceError(e));
-    }
-  }
-  return (
-    <div className="mt-3">
-      <button disabled={account.state === "loading"} className="pill" onClick={save}>
-        Save report to local copy
-      </button>
-      <p role="status">{notice}</p>
-    </div>
   );
 }

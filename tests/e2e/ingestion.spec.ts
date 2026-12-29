@@ -356,21 +356,9 @@ test("shared repository shortcuts keep real snapshots separate from PaperTrade",
     await expect(main.getByTestId("snapshot")).toHaveText(snapshot);
     await main.getByText("Back to repositories").click();
   }
-  const demo = cards.filter({ hasText: "Demo · Ready" });
-  await expect(demo.locator(".repo-shortcuts a")).toHaveCount(5);
-  await demo.getByRole("link", { name: "Code", exact: true }).click();
-  await expect(main.locator(".source-lines .line-focus")).toContainText(
-    "calculatePortfolioValue",
-  );
+  await expect(cards).toHaveCount(1);
   await page.setViewportSize({ width: 1280, height: 840 });
-  await expect(
-    main
-      .locator(".monaco-host .view-line")
-      .filter({ hasText: "calculatePortfolioValue" })
-      .first(),
-  ).toBeInViewport({ timeout: 20000 });
-  await expect(main).not.toContainText("localNeedle");
-  await page.getByRole("button", { name: "Change repository, PaperTrade" }).click();
+  await page.getByRole("button", { name: "Select repository" }).click();
   await page.getByRole("menuitem", { name: /ZIP · Local/ }).click();
   await expect(main.getByTestId("snapshot")).toHaveText(snapshot);
   await main.getByText("Back to repositories").click();

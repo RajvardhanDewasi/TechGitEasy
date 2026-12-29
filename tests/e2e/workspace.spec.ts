@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { globalPages, views, demoHref, root } from "../../src/features/workspace/routes";
+import { globalPages, views, root } from "../../src/features/workspace/routes";
 
 function watch(page: Page) {
   const errors: string[] = [];
@@ -60,14 +60,9 @@ test("workspace layouts, menus, theme and persistent sidebar", async ({ page }) 
       .toBe(0);
   }
   await button("Select repository").click();
-  await expect(page.getByRole("menu")).toContainText("PaperTrade");
+  await expect(page.getByRole("menu")).not.toContainText("PaperTrade");
   await snap(page, "selector");
-  await page.getByRole("menuitem", { name: /PaperTrade/ }).click();
-  await expect(page).toHaveURL(/papertrade\/overview$/);
-  await expect(page.locator("header")).toContainText("main");
-  await snap(page, "overview");
-  await button("Change repository, PaperTrade").click();
-  await page.getByRole("menuitem", { name: "Clear selection" }).click();
+  await page.keyboard.press("Escape");
   await expect(page.locator("h1")).toHaveText("Dashboard");
   await button("Collapse sidebar").press("Enter");
   await expect(button("Expand sidebar")).toBeFocused();
@@ -110,31 +105,25 @@ test("landing entry, guest navigation, all destinations and history", async ({ p
   await side.getByRole("button", { name: "Architecture", exact: true }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("Choose a repository to open Architecture");
-  await dialog.getByRole("link", { name: /PaperTrade/ }).click();
-  await expect(page.locator("h1")).toHaveText("Architecture");
+  await page.keyboard.press("Escape");
   for (const view of views) {
-    await side.getByRole("link", { name: view.label, exact: true }).click();
-    await expect(page.locator("h1")).toHaveText(view.label);
-    await expect(side.locator("[aria-current=page]")).toHaveAttribute(
-      "href",
-      demoHref(view.id),
-    );
-    await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText(
-      "PaperTrade" + view.label,
-    );
+    await side.getByRole("button", { name: view.label, exact: true }).click();
+    await expect(dialog).toContainText("Choose a repository to open " + view.label);
+    await expect(dialog.getByRole("link", { name: "Import Repository" })).toBeVisible();
+    await page.keyboard.press("Escape");
   }
+  await side.getByRole("link", { name: "Import Repository" }).click();
+  await expect(page.locator("h1")).toHaveText("Import Repository");
   expect(await shell?.evaluate((el) => el.isConnected)).toBe(true);
   await page.goBack();
-  await expect(page.locator("h1")).toHaveText("Documentation");
+  await expect(page.locator("h1")).toHaveText("Settings");
   await page.goForward();
   await page.reload();
-  await expect(page.locator("h1")).toHaveText("Reports");
+  await expect(page.locator("h1")).toHaveText("Import Repository");
   await page.getByRole("link", { name: "TechGitEasy home" }).click();
   await expect(page.locator(".landing-hero")).toBeVisible();
   await ready(page, "/workspace/unknown/code");
-  await expect(page.locator("h1")).toHaveText("Repository unavailable");
-  await expect(side.getByRole("link", { name: "Code Explorer" })).toHaveCount(0);
-  await page.getByRole("link", { name: "Open repositories" }).click();
+  await expect(page).toHaveURL("/workspace/repositories");
   await expect(page.locator("h1")).toHaveText("Repositories");
   expect(errors).toEqual([]);
 });
@@ -165,12 +154,13 @@ test("command filtering, execution, shortcuts and protected inputs", async ({ pa
   await search.fill("Open Code Explorer");
   await search.press("Enter");
   await expect(dialog).toContainText("Select a repository");
-  await dialog.getByRole("link", { name: /PaperTrade/ }).click();
-  await expect(page.locator("h1")).toHaveText("Code Explorer");
+  await dialog.getByRole("link", { name: "Import Repository" }).click();
+  await expect(page.locator("h1")).toHaveText("Import Repository");
   await page.keyboard.press("Control+k");
   await search.fill("Impact");
   await search.press("Enter");
-  await expect(page.locator("h1")).toHaveText("Impact Analysis");
+  await expect(dialog).toContainText("Select a repository");
+  await page.keyboard.press("Escape");
   await page.keyboard.press("Meta+k");
   await expect(search).toBeVisible();
   await search.press("ArrowDown");
@@ -186,7 +176,7 @@ test.describe("mobile workspace", () => {
   test.use({ hasTouch: true, viewport: { width: 375, height: 812 } });
   test("drawer navigation and focus return", async ({ page }) => {
     const errors = watch(page);
-    await ready(page, demoHref());
+    await ready(page, root);
     const menu = page.getByRole("button", { name: "Open navigation" });
     const dialog = page.getByRole("dialog");
     await menu.tap();
@@ -198,9 +188,9 @@ test.describe("mobile workspace", () => {
     await dialog.getByRole("button", { name: "Close", exact: true }).tap();
     await expect(menu).toBeFocused();
     await menu.tap();
-    await dialog.getByRole("link", { name: "Code Explorer", exact: true }).tap();
+    await dialog.getByRole("link", { name: "Import Repository", exact: true }).tap();
     await expect(dialog).toBeHidden();
-    await expect(page.locator("h1")).toHaveText("Code Explorer");
+    await expect(page.locator("h1")).toHaveText("Import Repository");
     expect(await page.locator("main").evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(
       0,
     );
@@ -210,15 +200,17 @@ test.describe("mobile workspace", () => {
     await dialog.getByRole("button", { name: "Close", exact: true }).tap();
     await expect(dialog).toBeHidden();
     await menu.tap();
-    await dialog.getByRole("button", { name: /Change repository/ }).tap();
-    await page.getByRole("menuitem", { name: "Clear selection" }).tap();
-    await expect(page.locator("h1")).toHaveText("Dashboard");
+    await dialog.getByRole("button", { name: "Select repository" }).tap();
+    await page.getByRole("menuitem", { name: "Manage repositories" }).tap();
+    await expect(page.locator("h1")).toHaveText("Repositories");
     await expect(menu).toBeFocused();
     expect(errors).toEqual([]);
   });
 });
 
-test("commands for guest preferences, demo and return to home", async ({ page }) => {
+test("commands for guest preferences, repository selection and return to home", async ({
+  page,
+}) => {
   const errors = watch(page);
   await ready(page);
   async function run(label: string) {
@@ -232,10 +224,9 @@ test("commands for guest preferences, demo and return to home", async ({ page })
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await run("Toggle Sidebar");
   await expect(page.getByRole("button", { name: "Expand sidebar" })).toBeVisible();
-  await run("Open Demo Repository");
-  await expect(page.locator("h1")).toHaveText("Overview");
   await run("Open Dependency Explorer");
-  await expect(page.locator("h1")).toHaveText("Dependencies");
+  await expect(page.getByRole("dialog")).toContainText("Select a repository");
+  await page.keyboard.press("Escape");
   await run("Return to Landing Page");
   await expect(page.locator(".landing-hero")).toBeVisible();
   expect(errors).toEqual([]);
@@ -244,11 +235,11 @@ test("commands for guest preferences, demo and return to home", async ({ page })
 test("long nested breadcrumb stays on one line at intermediate widths", async ({ page }) => {
   const errors = watch(page);
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await ready(page, demoHref("documentation"));
+  await ready(page, globalPages.import.href);
   for (const width of [1280, 1141, 1024, 960, 768, 701, 390, 375]) {
     await page.setViewportSize({ width, height: 844 });
     const nav = page.locator(".ws-bar");
-    await expect(nav.getByText("Documentation")).toBeInViewport();
+    await expect(nav.getByText("Import Repository")).toBeInViewport();
     expect
       .soft(await nav.evaluate((el) => el.scrollWidth - el.clientWidth), String(width))
       .toBe(0);
@@ -263,7 +254,7 @@ test("long nested breadcrumb stays on one line at intermediate widths", async ({
 test("theme and overflow across phone tablet and desktop", async ({ page }) => {
   const errors = watch(page);
   await page.setViewportSize({ width: 1440, height: 900 });
-  await ready(page, demoHref());
+  await ready(page, root);
   for (const theme of ["dark", "light"]) {
     if (theme === "light")
       await page.getByRole("button", { name: "Use light theme", exact: true }).click();
@@ -279,17 +270,13 @@ test("theme and overflow across phone tablet and desktop", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test("workspace back links preserve the demo snapshot and support deep links", async ({
-  page,
-}) => {
+test("legacy deep links lead to selection with working back links", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 650 });
-  await ready(page, demoHref("quality") + "?v=B");
+  await ready(page, root + "/papertrade/quality?v=B");
   const main = page.locator("main");
   const back = (to: string) =>
     main.getByRole("link", { name: "Back to " + to, exact: true }).click();
-  await back("overview");
-  await expect(page).toHaveURL(demoHref() + "?v=B");
-  await back("repositories");
+  await expect(page).toHaveURL(globalPages.repositories.href);
   await main.getByLabel("Search repositories").fill("Paper");
   await main.getByRole("button", { name: "Clear filters" }).click();
   await expect(main.getByLabel("Search repositories")).toHaveValue("");

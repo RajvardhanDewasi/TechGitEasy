@@ -1,90 +1,46 @@
 "use client";
-import { useState, useContext } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import {
-  FolderGit2,
-  Ellipsis,
-  Network,
-  CodeXml,
-  GitCompare,
-  BookOpen,
-  Terminal,
-  Clock3,
-  LayoutGrid,
-  List,
-} from "lucide-react";
-import { RepositoryCard } from "./repository-card";
+import { FolderGit2, LayoutGrid, List, Upload, GitBranch } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Dropdown } from "@/components/ui/interactive";
-import { SearchInput, Select } from "@/components/ui/fields";
-import { BranchBadge } from "@/components/ui/developer";
 
-import { A, repository } from "@/analysis/sample/repository";
-import { demoHref, globalPages } from "./routes";
+import { SearchInput, Select } from "@/components/ui/fields";
+import { globalPages } from "./routes";
 import { Inspect } from "./inspect";
-import { Recent, useCatalog, SavedCard, SaveActions } from "./catalog";
-import { useOptions } from "./options";
-import { Session } from "./session";
-import { PageHeader, ResourceRow, DemoLink, ImportLink, SampleArt } from "./common";
+import { Recent, useCatalog, SavedCard } from "./catalog";
+import { PageHeader, ImportLink } from "./common";
 export { ImportPage } from "./importer";
 
-const languages = Array.from(new Set(A.files.map((f) => f.language))).join(" · ");
-const stats = [
-  "1 demo repository",
-  Object.keys(repository.snapshots).length + " snapshots",
-  A.files.length + " files in A",
-  languages,
-];
-function Actions() {
-  const router = useRouter();
+function Start() {
   return (
-    <Dropdown
-      trigger={
-        <Button aria-label="PaperTrade actions" iconOnly variant="outline">
-          <Ellipsis size={16} />
-        </Button>
-      }
-      items={[
-        { label: "Open overview", action: () => router.push(demoHref()) },
-        { label: "Explore architecture", action: () => router.push(demoHref("architecture")) },
-        {
-          label: "Compare snapshots",
-          action: () => router.push(demoHref("impact") + "?compare=1"),
-        },
-      ]}
-    />
-  );
-}
-function DemoCard({ catalog }: { catalog: ReturnType<typeof useCatalog> }) {
-  const { visits } = useContext(Session);
-  return (
-    <RepositoryCard
-      name={repository.name}
-      status="Demo · Ready"
-      description={repository.description}
-      files={A.files.length}
-      branch={repository.branch}
-      tags={[...languages.split(" · "), "React", "Express"]}
-      snapshots={Object.keys(repository.snapshots).length}
-      menu={<Actions />}
-    >
-      <SaveActions catalog={catalog} />
-      <details>
-        <summary>Repository details</summary>
-        <p>
-          Snapshots {Object.keys(repository.snapshots).join(", ")} ·{" "}
-          {visits.length ? "Last opened " + visits[0]?.time : "Unopened this session"} ·
-          Hand-authored relationships
-        </p>
-      </details>
-    </RepositoryCard>
+    <section className="box stack items-center text-center py-12">
+      <FolderGit2 className="text-primary" size={38} />
+      <h2>Your workspace is ready.</h2>
+      <p className="max-w-md">
+        Import your first repository to explore its architecture, understand dependencies and
+        analyze code changes.
+      </p>
+      <div className="bar justify-center">
+        <Link className="button" data-variant="primary" href={globalPages.import.href}>
+          <GitBranch size={16} />
+          Import GitHub Repository
+        </Link>
+        <Link
+          className="button"
+          data-variant="outline"
+          href={globalPages.import.href + "?source=zip"}
+        >
+          <Upload size={16} />
+          Upload ZIP
+        </Link>
+      </div>
+      <p className="text-sm">No account required. ZIP files stay in this browser.</p>
+    </section>
   );
 }
 export function Dashboard() {
-  const prefs = useOptions();
   const catalog = useCatalog();
-  const { visits } = useContext(Session);
+
   if (catalog.opened)
     return (
       <Inspect
@@ -117,90 +73,49 @@ export function Dashboard() {
         back={{ href: "/", label: "home" }}
         description="Resume a repository, explore its architecture or trace a change."
       >
-        <div className="bar">
-          <ImportLink />
-          <DemoLink />
-        </div>
+        {catalog.entries.length > 0 && <ImportLink />}
       </PageHeader>
-      <div className="bar spread mb-3">
-        <h2>Recent repositories</h2>
-        <Link className="jump" href={globalPages.repositories.href}>
-          Manage repositories →
-        </Link>
-      </div>
-      <Recent catalog={catalog} />
-      {catalog.imports.length ? (
-        <DemoCard catalog={catalog} />
-      ) : (
+      {!catalog.loaded ? (
+        <p role="status">Loading repositories…</p>
+      ) : catalog.entries.length ? (
         <>
-          {" "}
-          <section className="ws-sample">
-            <div>
-              <div className="ws-eyebrow">
-                <FolderGit2 size={15} />
-                Bundled demo · Ready
-              </div>
-              <h2>
-                <Link href={demoHref()}>PaperTrade</Link>
-                <BranchBadge name={repository.branch} />
-                <Actions />
-              </h2>
-              <p>{repository.description}</p>
-              {visits[0] && <p>Last opened at {visits[0].time}</p>}
-              <Link className="button" data-variant="outline" href={demoHref("architecture")}>
-                <Network size={16} />
-                Explore architecture
+          <div className="metrics">
+            {[
+              ["Local repositories", catalog.imports.length],
+              [
+                "Saved snapshots",
+                catalog.imports.reduce((sum, row) => sum + row.history.length, 0),
+              ],
+              ["Cloud records", catalog.external.length],
+            ].map(([name, value]) => (
+              <Link href={globalPages.repositories.href} key={name}>
+                <strong>{value}</strong>
+                {name}
               </Link>
-            </div>
-            <SampleArt />
-          </section>
-          <div className="bar facts">
-            {stats.map((x) => (
-              <span key={x}>{x}</span>
             ))}
           </div>
-        </>
-      )}
-      <div className="ws-columns">
-        <section>
-          <h2>{catalog.imports.length ? "Demo and learning tools" : "Quick actions"}</h2>
-          <ResourceRow
-            label={catalog.imports.length ? "Open PaperTrade code" : "Open Code Explorer"}
-            icon={CodeXml}
-            href={demoHref("code")}
-          />
-          <ResourceRow
-            label="Compare sample snapshots"
-            icon={GitCompare}
-            href={demoHref("impact") + "?compare=1"}
-          />
-          <ResourceRow label="Interactive demo" icon={BookOpen} href="/#demo" />
-          <ResourceRow label="Worker sandbox" icon={Terminal} href="/sandbox" />
-        </section>
-        <section>
-          <h2>Recent activity · this session</h2>
-          {visits.length ? (
-            visits.map((v, i) => (
-              <ResourceRow
-                key={i}
-                icon={Clock3}
-                label={v.title + " · " + v.time}
-                href={v.href}
-              />
-            ))
-          ) : (
-            <p className="py-4">Open a sample tool to see your recent visits here.</p>
+          <div className="bar spread">
+            <h2>Recently opened</h2>
+            <Link href={globalPages.repositories.href} className="jump">
+              Manage repositories →
+            </Link>
+          </div>
+          <Recent catalog={catalog} />
+          {!catalog.entries.some((e) => e.last > 0) && (
+            <p>Open a saved repository to see recent activity here.</p>
           )}
-          <p className="ws-note">
-            {prefs.dense ? "Compact" : "Standard"} spacing · {prefs.layout} graph · {prefs.size}
-            px editor.{" "}
-            <Link className="jump" href={globalPages.import.href}>
-              Review import options
-            </Link>{" "}
-            or explore the sample.
-          </p>
-        </section>
-      </div>
+        </>
+      ) : catalog.error ? (
+        <p role="alert">
+          {catalog.error}{" "}
+          <button className="pill" onClick={catalog.refresh}>
+            Retry
+          </button>{" "}
+          <ImportLink />
+        </p>
+      ) : (
+        <Start />
+      )}
     </div>
   );
 }
@@ -213,19 +128,13 @@ export function Repositories() {
   const results = catalog.entries
     .filter(
       (r) =>
-        (type === "All types" ||
-          (type === "Personal"
-            ? r.kind !== "Demo"
-            : type ===
-              (r.kind === "Imported" ? "Local" : r.kind === "Public" ? "Cloud" : r.kind))) &&
+        (type === "All types" || type === (r.kind === "Imported" ? "Local" : "Cloud")) &&
         [
           r.name,
           r.kind,
           ...(r.kind === "Imported"
             ? [r.record.history[0]?.primary, ...r.record.history[0]!.stack]
-            : r.kind === "Public"
-              ? [r.record.githubUrl]
-              : [repository.description, languages]),
+            : [r.record.githubUrl]),
         ]
           .join(" ")
           .toLowerCase()
@@ -266,7 +175,7 @@ export function Repositories() {
     <div className="ws-page lab">
       <PageHeader
         page={globalPages.repositories}
-        description="Manage saved copies and explore the bundled example."
+        description="Manage local snapshots and approved cloud metadata."
       >
         <ImportLink />
       </PageHeader>
@@ -282,7 +191,7 @@ export function Repositories() {
           value={type}
           onChange={(e) => filter(e.target.value)}
         >
-          {["All types", "Demo", "Personal", "Local", "Cloud"].map((x) => (
+          {["All types", "Local", "Cloud"].map((x) => (
             <option key={x}>{x}</option>
           ))}
         </Select>
@@ -309,7 +218,7 @@ export function Repositories() {
           {results.length} of {catalog.entries.length}{" "}
           {catalog.entries.length === 1 ? "repository" : "repositories"}
         </p>
-        {results.length > 0 && (q || type !== "All types") && (
+        {(results.length > 0 || !catalog.entries.length) && (q || type !== "All types") && (
           <button
             className="jump"
             onClick={() => {
@@ -323,27 +232,35 @@ export function Repositories() {
       </div>
       {catalog.error && <p role="alert">{catalog.error}</p>}
       <div className={grid ? "repo-grid" : ""}>
-        {results.map((r) =>
-          r.kind !== "Demo" ? (
-            <SavedCard key={r.kind + r.id} item={r} catalog={catalog} />
-          ) : (
-            <DemoCard key={r.id} catalog={catalog} />
-          ),
-        )}
+        {results.map((r) => (
+          <SavedCard key={r.kind + r.id} item={r} catalog={catalog} />
+        ))}
       </div>
-      {!results.length && (
-        <div className="box stack">
-          <h2>{type === "Personal" ? "No personal imports" : "No matching repositories"}</h2>
-          <p>Clear filters to explore the bundled example.</p>
-          <Button
-            onClick={() => {
-              filter("All types");
-              search("");
-            }}
-          >
-            Clear filters
-          </Button>
-        </div>
+      {!catalog.loaded ? (
+        <p role="status">Loading repositories…</p>
+      ) : !catalog.entries.length ? (
+        catalog.error ? (
+          <button className="pill" onClick={catalog.refresh}>
+            Retry
+          </button>
+        ) : (
+          <Start />
+        )
+      ) : (
+        !results.length && (
+          <div className="box stack">
+            <h2>No matching repositories</h2>
+            <p>Try a different name or repository type.</p>
+            <Button
+              onClick={() => {
+                filter("All types");
+                search("");
+              }}
+            >
+              Clear filters
+            </Button>
+          </div>
+        )
       )}
     </div>
   );

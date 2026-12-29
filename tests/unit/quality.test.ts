@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { analyze } from "@/analysis/semantic/engine";
 import { buildGraph } from "@/analysis/graph/build";
 import { measure, defaults, findings } from "@/analysis/quality";
-import { A, B } from "@/analysis/sample/repository";
+import { A, B } from "../fixtures/legacy/sample/repository";
 function run(files: { id: string; path: string; code: string }[]) {
   const r = analyze({ repo: "q", snapshot: "s", manifest: "m", partial: false, files });
   r.graph = buildGraph(r);

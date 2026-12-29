@@ -12,6 +12,7 @@ export function settings(user: string, e: Record<string, string | undefined> = p
   const model = e.GEMINI_MODEL,
     key = e.GEMINI_API_KEY?.trim();
   if (
+    !topics.length ||
     e.AI_ENABLED !== "true" ||
     e.AI_FREE_PROJECT_VERIFIED !== "true" ||
     e.AI_ELIGIBILITY_VERIFIED !== "true" ||

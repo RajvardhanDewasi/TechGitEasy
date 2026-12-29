@@ -7,19 +7,19 @@ import { useRef, useState } from "react";
 import { FolderGit2, Upload, FileArchive, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/fields";
-import { PageHeader, DemoLink } from "./common";
+import { PageHeader } from "./common";
 import { globalPages } from "./routes";
-import { repository, A } from "@/analysis/sample/repository";
+
 import { Inspect } from "./inspect";
 import type { Project } from "@/ingestion/analyze";
 import { Intake } from "./intake";
 import { githubError, zipError } from "./validation";
-export function ImportPage() {
+export function ImportPage({ zip = false }: { zip?: boolean }) {
   const [pair, showPair] = useState<Pair>(),
     [pr, enter] = useState("");
   const job = useRevisionJob();
   const checking = useAccount().account.state === "loading";
-  const [tab, choose] = useState(0),
+  const [tab, choose] = useState(zip ? 1 : 0),
     [url, setUrl] = useState(""),
     [branch, setBranch] = useState(""),
     [file, setFile] = useState<File>(),
@@ -58,13 +58,13 @@ export function ImportPage() {
     <div className="ws-page lab">
       <PageHeader
         page={globalPages.import}
-        description="Check a repository address or archive, or open the bundled demo."
+        description="Analyze a public GitHub repository, a local archive or a pull request."
       />
       {checking && <p>Checking workspace identity…</p>}
       <div className="split">
         <section className="box stack">
           <div className="seg">
-            {["GitHub repository", "Upload ZIP", "Explore demo", "Pull request"].map((t, i) => (
+            {["GitHub repository", "Upload ZIP", "Pull request"].map((t, i) => (
               <button
                 key={t}
                 aria-pressed={tab === i}
@@ -75,7 +75,7 @@ export function ImportPage() {
               </button>
             ))}
           </div>
-          {tab === 3 ? (
+          {tab === 2 ? (
             <>
               <h2>Public pull request</h2>
               <Input
@@ -137,7 +137,7 @@ export function ImportPage() {
                 </datalist>
               </Field>
             </>
-          ) : tab === 1 ? (
+          ) : (
             <>
               <div
                 className="drop"
@@ -186,13 +186,6 @@ export function ImportPage() {
                 </div>
               )}
             </>
-          ) : (
-            <>
-              <h2>PaperTrade · Demo</h2>
-              <p>{repository.description}</p>
-              <p>{A.files.length} files · TypeScript and TSX · Vitest examples</p>
-              <DemoLink />
-            </>
           )}
           {tab < 2 && (
             <>
@@ -239,7 +232,6 @@ export function ImportPage() {
               file.
             </p>
           </section>
-          {tab !== 2 && <DemoLink />}
         </aside>
       </div>
     </div>
