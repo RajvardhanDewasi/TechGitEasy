@@ -1,5 +1,8 @@
 "use client";
-import { useSyncExternalStore } from "react";
+import { Session } from "./session";
+import { device } from "./device";
+import type { Imported } from "@/storage/local";
+import { useContext, useEffect, useState, useSyncExternalStore } from "react";
 import { DropdownMenu as Menu } from "radix-ui";
 import {
   Check,
@@ -79,7 +82,7 @@ export function HelpDialog({
         {[
           [
             "Getting started",
-            "Select PaperTrade to explore the bundled TypeScript snapshots. Return to Dashboard to clear selection.",
+            "Open a saved project or the bundled PaperTrade demo from the repository selector. Manage snapshots under Repositories.",
           ],
           [
             "Imports and privacy",
@@ -113,6 +116,67 @@ export function HelpDialog({
       </p>
     </Dialog>
   );
+}
+function SavedChoices({
+  view,
+  close,
+  menu = false,
+}: {
+  view?: View;
+  close: () => void;
+  menu?: boolean;
+}) {
+  const { scope } = useAccount();
+  const { pick } = useContext(Session);
+  const [rows, setRows] = useState<Imported[]>([]);
+  useEffect(() => {
+    let active = true;
+    void device(scope)
+      .then((db) => db.listImports())
+      .then((list) => {
+        if (active) setRows(list.sort((a, b) => b.lastOpenedAt - a.lastOpenedAt).slice(0, 6));
+      })
+      .catch(() => {
+        /* The full catalog shows storage errors. */
+      });
+    return () => {
+      active = false;
+    };
+  }, [scope]);
+  return rows.map((row) => {
+    const head = row.history[0];
+    if (!head) return null;
+    const link = (
+      <Link
+        className={menu ? undefined : "ws-pick"}
+        key={row.repo}
+        href={globalPages.repositories.href}
+        onNavigate={() => {
+          pick({
+            scope,
+            name: row.name,
+            repo: row.repo,
+            snapshot: head.snapshot,
+            tool: view?.id,
+          });
+          close();
+        }}
+      >
+        <FolderGit2 size={17} />
+        <span className="truncate">
+          {row.name}
+          <small> · {head.origin.source} · Local</small>
+        </span>
+      </Link>
+    );
+    return menu ? (
+      <Menu.Item key={row.repo} asChild>
+        {link}
+      </Menu.Item>
+    ) : (
+      link
+    );
+  });
 }
 type SelectorProps = {
   local?: import("./session").LocalTools;
@@ -156,6 +220,7 @@ export function RepositorySelector({ context, close, local, active }: SelectorPr
           collisionPadding={12}
         >
           <Menu.Label>Repository context</Menu.Label>
+          <SavedChoices menu close={close} />
           <Menu.Item asChild onSelect={close}>
             <Link href={demoHref()}>
               <FolderGit2 size={17} />
@@ -222,6 +287,7 @@ export function RepositoryPrompt({
       description={`Choose a repository to open ${view?.label ?? "this tool"}.`}
       className="ws-dialog"
     >
+      {view && <SavedChoices view={view} close={close} />}
       <Link href={demoHref(view?.id)} onClick={close} className="ws-pick">
         <FolderGit2 size={18} />
         {paperTrade.name}

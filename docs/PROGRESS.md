@@ -34,3 +34,9 @@ The [public workspace](https://techgiteasy.vercel.app/workspace) supports guest 
 ## Code Explorer rendering fix
 
 The public PaperTrade editor had a 5 px Monaco host inside a 540 px grid item at 1440 × 900. The host now fills the panel and the wrapper can shrink on resize. Imported views keep their independent sizing. Regression checks verify that actual source lines intersect the viewport, including after switching modes and reopening the mobile editor. Local production build, lint, types, formatting, 113 Vitest tests and five focused Chrome scenarios passed.
+
+## Repository navigation and overview
+
+Dashboard and Repositories share cards for PaperTrade and imports. Snapshot counts, branch, technologies and cached status come from scoped browser data for imports. The selector and tool prompt list up to six recent imports. Manage repositories opens the full list. Choosing a local project passes the snapshot through memory without adding its identity to a URL. The overview links measured totals to the corresponding tools. Large or partial imports can still require manual analysis.
+
+Production build, lint, type checking, formatting, 113 unit tests and 48 Chrome scenarios passed. A separate read-only public p-limit import exercised impact, graph, API and source navigation, reopening and local cleanup. Its tested snapshot had 11 accepted files, 533 graph nodes and 626 relationships. These counts vary by revision.

@@ -69,6 +69,11 @@ test("real ZIP to explorer and persisted snapshot cleanup", async ({ page }) => 
   await page.getByRole("button", { name: /Open repository ·/ }).click();
   await expect(page.getByTestId("snapshot")).toHaveText(snapshot);
   await page.getByText("Back to repositories").click();
+  await page
+    .locator(".repo-card")
+    .filter({ has: page.getByRole("button", { name: /Open repository ·/ }) })
+    .getByText("Repository details")
+    .click();
   await page.getByText("Remove local copy").click();
   await page.getByRole("alertdialog").getByText("Remove local copy", { exact: true }).click();
   await expect(page.getByRole("button", { name: /Open repository ·/ })).toHaveCount(0);
@@ -167,6 +172,11 @@ if (process.env.LIVE_GITHUB === "1")
       await main.getByText("Cancel analysis", { exact: true }).click();
       await expect(main.getByText(/Analysis cancelled/)).toBeVisible();
       await page.getByText("Back to repositories").click();
+      await page
+        .locator(".repo-card")
+        .filter({ has: page.getByRole("button", { name: /Open repository ·/ }) })
+        .getByText("Repository details")
+        .click();
       await page.getByText("Remove local copy").click();
       await page
         .getByRole("alertdialog")
@@ -260,6 +270,9 @@ test("mocked GitHub cancellation and optional account outage leave local imports
   await expect(page.getByLabel("Repository URL")).toBeVisible();
   await page.goto("/workspace/repositories");
   await expect(page.getByRole("button", { name: /Open repository ·/ })).toBeVisible();
+  const imported = page.locator(".repo-card").filter({ hasText: "GitHub · Analysis cached" });
+  await expect(imported).toContainText("main");
+  await expect(imported).not.toContainText("PaperTrade");
 });
 
 test("unsaved imports stay open when leaving is cancelled", async ({ page }) => {
@@ -280,4 +293,88 @@ test("unsaved imports stay open when leaving is cancelled", async ({ page }) => 
   await back.click();
   await expect(page.getByRole("button", { name: "Import ZIP" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Select repository" }).first()).toBeVisible();
+});
+
+test("shared repository shortcuts keep real snapshots separate from PaperTrade", async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  await page.goto("/workspace/import");
+  const main = page.locator("main");
+  await main.getByRole("button", { name: "Upload ZIP", exact: true }).click();
+  await page.getByLabel("Select archive").setInputFiles({
+    name: "lab.zip",
+    mimeType: "application/zip",
+    buffer: await archive(fixture),
+  });
+  await main.getByRole("button", { name: "Import ZIP" }).click();
+  await main.getByText("Save local repository").click();
+  await main.getByText("Open existing repository").click();
+  await expect(main.getByText("Analysis complete · Saved locally")).toBeVisible({
+    timeout: 30000,
+  });
+  const snapshot = await main.getByTestId("snapshot").innerText();
+  await page.goto("/workspace");
+  const cards = main.locator(".repo-card");
+  const local = cards.filter({ hasText: "Analysis cached" });
+  await expect(cards.first()).toContainText("Analysis cached");
+  await expect(local).toContainText("2 files");
+  await expect(local).toContainText("React");
+  await expect(local).not.toContainText("PaperTrade");
+  await local.getByRole("button", { name: "Architecture", exact: true }).click();
+  await expect(main.locator(".import-map")).toBeVisible({ timeout: 20000 });
+  await main.getByText("Back to dashboard").click();
+  await main.getByText("Manage repositories").click();
+  await page.getByLabel("Grid view").click();
+  await page.setViewportSize({ width: 375, height: 810 });
+  await expect(local).toBeVisible();
+  expect(await local.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+  await local.getByRole("button", { name: / actions$/ }).click();
+  await page.getByRole("menuitem", { name: "Manage snapshots and storage" }).click();
+  await expect(local.getByText(/Open latest snapshot/)).toContainText(snapshot.slice(0, 10));
+  for (const [shortcut, title] of [
+    ["Impact", "Impact Analyzer"],
+    ["Quality", "Code Quality"],
+    ["Code", "Code Explorer"],
+  ] as const) {
+    await local.getByRole("button", { name: shortcut, exact: true }).click();
+    await expect(main.getByRole("button", { name: title, exact: true })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+      { timeout: 15000 },
+    );
+    await expect(main).not.toContainText("PaperTrade");
+    if (shortcut === "Code")
+      await expect(main.locator(".monaco-host")).toBeVisible({ timeout: 20000 });
+    await main.getByText("Back to overview").click();
+    await expect(main.getByTestId("snapshot")).toHaveText(snapshot);
+    await main.getByText("Back to repositories").click();
+  }
+  const demo = cards.filter({ hasText: "Demo · Ready" });
+  await expect(demo.locator(".repo-shortcuts a")).toHaveCount(5);
+  await demo.getByRole("link", { name: "Code", exact: true }).click();
+  await expect(main.locator(".source-lines .line-focus")).toContainText(
+    "calculatePortfolioValue",
+  );
+  await page.setViewportSize({ width: 1280, height: 840 });
+  await expect(
+    main
+      .locator(".monaco-host .view-line")
+      .filter({ hasText: "calculatePortfolioValue" })
+      .first(),
+  ).toBeInViewport({ timeout: 20000 });
+  await expect(main).not.toContainText("localNeedle");
+  await page.getByRole("button", { name: "Change repository, PaperTrade" }).click();
+  await page.getByRole("menuitem", { name: /ZIP · Local/ }).click();
+  await expect(main.getByTestId("snapshot")).toHaveText(snapshot);
+  await main.getByText("Back to repositories").click();
+  await page
+    .getByRole("navigation", { name: "Workspace navigation" })
+    .getByText("Code Explorer", { exact: true })
+    .click();
+  await page
+    .getByRole("dialog", { name: "Select a repository" })
+    .getByText(/ZIP · Local/)
+    .click();
+  await expect(main.locator(".monaco-host")).toBeVisible({ timeout: 20000 });
 });

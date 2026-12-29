@@ -1,18 +1,21 @@
 "use client";
-import { useState, useEffect } from "react";
+import { usePathname } from "next/navigation";
+import { Session } from "./session";
+import { useContext, useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import { Database, Cloud } from "lucide-react";
+import { Database, Cloud, Ellipsis } from "lucide-react";
 import { useAccount } from "@/features/account";
 import { repository, A, type Revision, type SourceFile } from "@/analysis/sample/repository";
 import { label, counts, analysisVersion, type CloudRow } from "@/lib/metadata";
 import type { LocalRepository } from "@/storage/local";
 import { cloud, cloudMessage, listCloud } from "./cloud";
 import { Confirm, device, deviceError, removeLocal } from "./device";
-import { Dialog } from "@/components/ui/interactive";
+import { RepositoryCard, type Shortcut } from "./repository-card";
+import { Dialog, Dropdown } from "@/components/ui/interactive";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/display";
 import { Input, Select } from "@/components/ui/fields";
-import { demoHref } from "./routes";
+import { globalPages, type ViewId, demoHref } from "./routes";
 import type { Imported } from "@/storage/local";
 import type { External } from "./cloud";
 import type { Project } from "@/ingestion/analyze";
@@ -38,6 +41,9 @@ export function useCatalog() {
     [opened, open] = useState<
       Project & {
         analyzeOnOpen?: boolean;
+        tool?: ViewId;
+        selection?: string;
+        displayName?: string;
         sourceLink?: number[];
         mapLink?: { node: string; completed: number };
       }
@@ -49,6 +55,38 @@ export function useCatalog() {
   const [version, bump] = useState(0);
   const ready = account.state !== "loading";
   const [linkError, linkFail] = useState("");
+  const path = usePathname();
+  const { picked, pick } = useContext(Session);
+  useEffect(() => {
+    if (!ready || !picked || path !== globalPages.repositories.href) return;
+    let active = true;
+    async function load(entry: NonNullable<typeof picked>) {
+      try {
+        if (scope !== entry.scope) return;
+        const project = await (await device(scope)).openImport(entry.repo, entry.snapshot);
+        if (!active) return;
+        if (/^#(map|code)=/.test(location.hash))
+          history.replaceState(history.state, "", location.pathname);
+        linkFail("");
+        open({
+          ...project,
+          selection: crypto.randomUUID(),
+          displayName: entry.name,
+          tool: entry.tool,
+          analyzeOnOpen: !!entry.tool && entry.tool !== "overview" && entry.tool !== "code",
+        });
+      } catch (error) {
+        const message = await deviceError(error);
+        if (active) linkFail(message);
+      } finally {
+        if (active) pick();
+      }
+    }
+    void load(picked);
+    return () => {
+      active = false;
+    };
+  }, [path, pick, picked, ready, scope]);
   useEffect(() => {
     if (!ready) return;
     let id = 0;
@@ -501,11 +539,13 @@ export function SavedCard({
   compact?: boolean;
 }) {
   const [problem, tell] = useState("");
+  const [busy, setBusy] = useState(false);
+  const details = useRef<HTMLDetailsElement>(null);
   if (item.kind === "Local" || item.kind === "Cloud")
     return <SampleCard item={item} catalog={catalog} compact={compact} />;
   const local = item.kind === "Imported" ? item.record : undefined;
   const remote = item.kind === "Public" ? item.record : undefined;
-  const head = local?.history[0];
+
   const match = remote
     ? catalog.imports.find((r) =>
         r.history.some(
@@ -526,7 +566,21 @@ export function SavedCard({
         remote.snapshots[0]!.analysisVersion === "reported-" + h.origin.commit,
     ) ??
     [];
-  async function act(action: "open" | "delete" | "rename" | "analyze", snapshot?: string) {
+  const head = history[0];
+  function manage() {
+    if (details.current) {
+      details.current.open = true;
+      details.current.querySelector("summary")?.focus();
+    }
+  }
+  async function act(
+    action: "open" | "delete" | "rename" | "analyze",
+    snapshot?: string,
+    tool?: Shortcut,
+  ) {
+    if (busy) return;
+    setBusy(true);
+    tell("");
     try {
       const name =
         action === "rename" ? window.prompt("New repository label", item.name) : null;
@@ -544,7 +598,9 @@ export function SavedCard({
         if (snapshot)
           catalog.open({
             ...(await db.openImport((local ?? match)!.repo, snapshot)),
+            displayName: item.name,
             analyzeOnOpen: action === "analyze",
+            tool,
           });
         else if (local && name) await db.renameImport(item.id, name);
         else if (local && action === "delete") await db.deleteLocalRepository(item.id);
@@ -552,69 +608,116 @@ export function SavedCard({
       catalog.refresh();
     } catch (e) {
       tell(remote ? cloudMessage(e) : await deviceError(e));
+    } finally {
+      setBusy(false);
     }
   }
+  const synced =
+    head?.origin.source === "GitHub" &&
+    catalog.external.some(
+      (x) =>
+        x.snapshots[0]?.hash === head.manifest &&
+        head.origin.source === "GitHub" &&
+        x.githubUrl === head.origin.url &&
+        x.snapshots[0]!.analysisVersion === "reported-" + head.origin.commit,
+    );
+  const description = remote
+    ? remote.githubUrl +
+      " · User-reported · " +
+      (match ? "Source available locally" : "Reimport required")
+    : head
+      ? head.stack.length
+        ? "Detected " +
+          new Intl.ListFormat("en").format(head.stack.slice(0, 3)) +
+          " in this snapshot."
+        : "Local snapshot from " + head.origin.source + "."
+      : "Source unavailable";
   return (
-    <article className="box stack my-3">
-      <h2 className="bar">
-        <Database size={16} />
-        {item.name}
-        <Badge>{remote ? "GitHub metadata" : head?.origin.source + " · Local"}</Badge>
-      </h2>
-      {head && (
-        <>
-          <p>
-            {head.primary} · {head.accepted} files · {head.bytes} bytes · Imported{" "}
-            {new Date(head.time).toLocaleString()}
-          </p>
-          <p>
-            {head.stack.join(" · ")} {head.partial ? "Partial import" : ""}
-          </p>
-          <p>
-            {head.origin.source === "GitHub" &&
-            catalog.external.some(
-              (x) =>
-                x.snapshots[0]?.hash === head.manifest &&
-                head.origin.source === "GitHub" &&
-                x.githubUrl === head.origin.url &&
-                x.snapshots[0]!.analysisVersion === "reported-" + head.origin.commit,
-            )
-              ? "Metadata saved"
-              : "Local copy"}
-          </p>
-        </>
-      )}
-      {remote && (
-        <p>
-          {remote.githubUrl} · {item.files} files ·{" "}
-          {match ? "Source available locally" : "Reimport required"} · User-reported
-        </p>
-      )}
-      {item.last > 0 && <p>Last opened {new Date(item.last).toLocaleString()}</p>}
-      {local && head && !compact && (
-        <button className="pill" onClick={() => act("analyze", head.snapshot)}>
-          Open analysis
-        </button>
-      )}
-      {history.map((h, i) => (
-        <button className="pill" key={h.snapshot} onClick={() => act("open", h.snapshot)}>
-          {i ? "Open older snapshot" : "Open repository"} · {h.snapshot.slice(0, 10)} ·{" "}
-          {new Date(h.time).toLocaleString()}
-        </button>
-      ))}
-      {!compact && (
-        <div className="bar">
-          <button className="pill" onClick={() => act("rename")}>
-            Rename
-          </button>
-          <Confirm
-            label={remote ? "Delete cloud metadata" : "Remove local copy"}
-            description={remote ? "Delete this public summary only." : removeLocal}
-            action={() => act("delete")}
-          />
+    <RepositoryCard
+      name={item.name}
+      description={description}
+      busy={busy}
+      status={
+        remote
+          ? "GitHub metadata"
+          : head?.origin.source +
+            " · " +
+            (head?.partial
+              ? "Partial import"
+              : local?.analysisCached
+                ? "Analysis cached"
+                : "Saved locally")
+      }
+      metadataOnly={!head}
+      partial={head?.partial}
+      tags={head ? [head.primary, ...head.stack].filter((t) => t !== "Unknown") : []}
+      files={item.files}
+      branch={head?.origin.source === "GitHub" ? head.origin.branch : undefined}
+      bytes={head?.bytes}
+      snapshots={local?.history.length ?? remote?.snapshots.length ?? 0}
+      last={item.last}
+      time={head?.time}
+      menu={
+        <Dropdown
+          trigger={
+            <Button
+              aria-label={item.name + " actions"}
+              disabled={busy}
+              iconOnly
+              variant="outline"
+            >
+              <Ellipsis size={16} />
+            </Button>
+          }
+          items={[
+            ...(head
+              ? [{ label: "Open analysis", action: () => void act("analyze", head.snapshot) }]
+              : []),
+            { label: "Rename", action: () => void act("rename") },
+            {
+              label: "Manage snapshots and storage",
+              action: () => requestAnimationFrame(manage),
+            },
+          ]}
+        />
+      }
+      open={
+        head
+          ? (tool) =>
+              void act(tool && tool !== "code" ? "analyze" : "open", head.snapshot, tool)
+          : undefined
+      }
+    >
+      <details ref={details}>
+        <summary>Repository details</summary>
+        <div className="stack pt-2">
+          {head && (
+            <p>
+              {synced ? "Metadata saved" : "Local copy"} · {head.bytes.toLocaleString()} bytes ·
+              Imported {new Date(head.time).toLocaleString()}
+            </p>
+          )}
+          {history.map((h, i) => (
+            <button
+              className="pill"
+              disabled={busy}
+              key={h.snapshot}
+              onClick={() => act("open", h.snapshot)}
+            >
+              {i ? "Open older snapshot" : "Open latest snapshot"} · {h.snapshot.slice(0, 10)} ·{" "}
+              {new Date(h.time).toLocaleString()}
+            </button>
+          ))}
+          <div className="bar">
+            <Confirm
+              label={remote ? "Delete cloud metadata" : "Remove local copy"}
+              description={remote ? "Delete this public summary only." : removeLocal}
+              action={() => act("delete")}
+            />
+          </div>
         </div>
-      )}
+      </details>
       {problem && <p role="alert">{problem}</p>}
-    </article>
+    </RepositoryCard>
   );
 }

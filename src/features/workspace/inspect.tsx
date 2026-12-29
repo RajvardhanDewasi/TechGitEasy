@@ -1,5 +1,5 @@
 "use client";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, FolderGit2, LoaderCircle, ArrowUpRight } from "lucide-react";
 import { tools } from "./extensions";
 
 import dynamic from "next/dynamic";
@@ -8,8 +8,10 @@ import { useAnalysis } from "./use-analysis";
 import { Summary, Routes, type Navigate } from "./semantic";
 import type { Declaration, Span } from "@/analysis/semantic/model";
 import { RegisterTools } from "./session";
-import type { ViewId } from "./routes";
-import { useState, useRef, useContext, useLayoutEffect } from "react";
+import { Technologies } from "./repository-card";
+import { Badge } from "@/components/ui/display";
+import { views, type ViewId } from "./routes";
+import { useState, useMemo, useEffect, useRef, useContext, useLayoutEffect } from "react";
 import { Input } from "@/components/ui/fields";
 import { Button } from "@/components/ui/button";
 import { useAccount } from "@/features/account";
@@ -84,6 +86,8 @@ export function Inspect({
   returnToPage = close,
   saved = true,
   auto = false,
+  initialTool,
+  displayName,
   mapLink,
   sourceLink,
 }: {
@@ -95,13 +99,16 @@ export function Inspect({
   close: () => void;
   saved?: boolean;
   auto?: boolean;
+  initialTool?: ViewId;
+  displayName?: string;
   sourceLink?: number[];
   mapLink?: { node: string; completed: number };
 }) {
   const { scope } = useAccount();
   const { meta: m, files } = project;
-  const [code, view] = useState(!!sourceLink),
-    [visited, visit] = useState(!!sourceLink),
+  const projectLabel = displayName ?? m.origin.name;
+  const [code, view] = useState(!!sourceLink || initialTool === "code"),
+    [visited, visit] = useState(!!sourceLink || initialTool === "code"),
     [destination, point] = useState(mapLink),
     [jumpId, jump] = useState(0),
     [api, showApi] = useState(false),
@@ -170,7 +177,11 @@ export function Inspect({
     view(true);
   };
   const inTool = quality || impact || code || api || graph || map;
+  const [pending, queue] = useState(
+    initialTool === "code" || initialTool === "overview" ? undefined : initialTool,
+  );
   function overview() {
+    queue(undefined);
     showQuality(false);
     showImpact(false);
     view(false);
@@ -199,6 +210,7 @@ export function Inspect({
               ? "code"
               : "overview";
   function openView(id: ViewId) {
+    queue(undefined);
     if (id === "assistant") return ask();
     if (id === "reports" || id === "documentation") return publish({});
     if (id === "impact" || id === "tests") return review(undefined, id === "tests");
@@ -214,12 +226,14 @@ export function Inspect({
     if (id === "architecture") mount(true);
   }
   const register = useContext(RegisterTools);
+  useLayoutEffect(() => {
+    document.getElementById("workspace-content")?.scrollTo(0, 0);
+  }, [m.snapshot]);
   const actions = useRef({ openView, returnToPage });
   useLayoutEffect(() => {
     actions.current = { openView, returnToPage };
   });
-  useLayoutEffect(() => {
-    if (alternate) return;
+  const enabledViews = useMemo(() => {
     const available: ViewId[] = ["overview", "code"];
     if (r) available.push("api");
     if (r?.graph) {
@@ -234,10 +248,19 @@ export function Inspect({
       );
       if (r.quality) available.push("quality");
     }
+    return available;
+  }, [r]);
+  useEffect(() => {
+    if (!pending || busy || !enabledViews.includes(pending)) return;
+    const timer = setTimeout(() => actions.current.openView(pending), 0);
+    return () => clearTimeout(timer);
+  }, [pending, busy, enabledViews]);
+  useLayoutEffect(() => {
+    if (alternate) return;
     register({
-      name: m.origin.name,
+      name: projectLabel,
       active: current,
-      available,
+      available: enabledViews,
       leave: () => actions.current.returnToPage(),
       open: (id) => {
         document.getElementById("workspace-content")?.scrollTo(0, 0);
@@ -245,7 +268,7 @@ export function Inspect({
       },
     });
     return () => register();
-  }, [alternate, current, m.origin.name, r, register]);
+  }, [alternate, current, projectLabel, enabledViews, register]);
   if (alternate)
     return (
       <Inspect
@@ -275,7 +298,18 @@ export function Inspect({
         />
       )}
       <div className="bar spread">
-        <h1 className="text-xl font-semibold">{m.origin.name}</h1>
+        <div className="bar">
+          <h1 className="bar text-xl font-semibold">
+            <FolderGit2 size={22} className="text-primary" />
+            {projectLabel}
+          </h1>
+          <Badge>
+            {m.origin.source} · {saved ? "Local" : "Memory"}
+          </Badge>
+          {m.origin.source === "GitHub" && (
+            <span className="repo-branch">{m.origin.branch}</span>
+          )}
+        </div>
         <div className="bar">
           {inTool && (
             <button className="ws-return" onClick={overview}>
@@ -349,65 +383,27 @@ export function Inspect({
           close={() => publish(undefined)}
         />
       )}
-      <div className="bar">
-        {r?.graph && (
-          <Button variant="outline" onClick={() => publish({})}>
-            Documentation & reports
-          </Button>
-        )}
-        {r?.graph && (
-          <Button variant="outline" onClick={() => ask()}>
-            Repository assistant
-          </Button>
-        )}
-        <Button variant={inTool ? "outline" : "primary"} onClick={overview}>
-          Overview
-        </Button>
-        <Button variant={code ? "primary" : "outline"} onClick={() => openView("code")}>
-          Code Explorer
-        </Button>
-        {r && (
-          <Button variant={api ? "primary" : "outline"} onClick={() => openView("api")}>
-            API Explorer
-          </Button>
-        )}
-        {r?.graph && (
-          <>
-            <Button
-              variant={map ? "primary" : "outline"}
-              onClick={() => openView("architecture")}
+      <div className="bar repo-tools" role="group" aria-label="Repository tools">
+        {views.map(({ id, icon: Icon, label }) => {
+          if (id === "reports" || !enabledViews.includes(id)) return null;
+          const titles: Partial<Record<ViewId, string>> = {
+            documentation: "Documentation & reports",
+            assistant: "Repository assistant",
+            impact: "Impact Analyzer",
+            dependencies: "Dependency Explorer",
+          };
+          return (
+            <button
+              key={id}
+              className="pill"
+              aria-pressed={current === id}
+              onClick={() => openView(id)}
             >
-              Architecture
-            </Button>
-            <Button
-              variant={graph ? "primary" : "outline"}
-              onClick={() => openView("dependencies")}
-            >
-              Dependency Explorer
-            </Button>
-            {r.quality && (
-              <Button
-                variant={quality ? "primary" : "outline"}
-                onClick={() => openView("quality")}
-              >
-                Code Quality
-              </Button>
-            )}
-          </>
-        )}
-        {r?.graph && (
-          <Button variant={impact && !tests ? "primary" : "outline"} onClick={() => review()}>
-            Impact Analyzer
-          </Button>
-        )}
-        {r?.graph && (
-          <Button
-            variant={impact && tests ? "primary" : "outline"}
-            onClick={() => review(undefined, true)}
-          >
-            Test Intelligence
-          </Button>
-        )}
+              <Icon size={15} aria-hidden />
+              {titles[id] ?? label}
+            </button>
+          );
+        })}
       </div>
       {r?.graph && !busy && !tracing && (
         <div className="bar">
@@ -419,7 +415,16 @@ export function Inspect({
         </div>
       )}
       <div className="bar">
-        <span role="status">{status}</span>
+        <span role="status" className="bar">
+          {busy && <LoaderCircle size={15} className="motion-safe:animate-spin text-primary" />}
+          {status}
+        </span>
+        {pending && !busy && (
+          <span>
+            {available ? "Run full analysis to open " : "Unavailable for this snapshot · "}
+            {views.find((v) => v.id === pending)?.label}
+          </span>
+        )}
         {r?.incremental && (
           <small>
             {r.incremental.reason} · {r.incremental.retained} unchanged /{" "}
@@ -508,7 +513,35 @@ export function Inspect({
         <Routes r={r} index={index} go={go} />
       ) : code ? null : (
         <>
+          <div className="repo-metrics">
+            {(
+              [
+                ["code", "Accepted files", files.length],
+                ["architecture", "Graph nodes", r?.graph?.nodes.length],
+                ["dependencies", "Relationships", r?.graph?.edges.length],
+                [
+                  "quality",
+                  "Peak complexity",
+                  r?.graph
+                    ? r.quality?.functions.reduce((max, fn) => Math.max(max, fn.complexity), 0)
+                    : undefined,
+                ],
+              ] as const
+            ).map(
+              ([id, label, count]) =>
+                count !== undefined && (
+                  <button className="box" key={id} onClick={() => openView(id)}>
+                    <span className="bar spread">
+                      {label}
+                      <ArrowUpRight size={16} />
+                    </span>
+                    <strong>{count.toLocaleString()}</strong>
+                  </button>
+                ),
+            )}
+          </div>
           <section className="box stack">
+            <Technologies names={m.technologies.map((t) => t.name)} />
             <h2>
               {m.origin.source} · {m.partial ? "Partial import" : "Import complete"}
             </h2>
@@ -571,10 +604,18 @@ export function Inspect({
             <section className="box stack">
               <h2>Languages by accepted bytes</h2>
               {m.languages.map((l) => (
-                <p key={l.language}>
-                  {l.language} · {l.percent.toFixed(1)}% · {l.count} files · {l.bytes} bytes ·{" "}
-                  {l.lines} lines
-                </p>
+                <div key={l.language}>
+                  <p>
+                    {l.language} · {l.percent.toFixed(1)}% · {l.count} files · {l.bytes} bytes ·{" "}
+                    {l.lines} lines
+                  </p>
+                  <progress
+                    aria-label={l.language + " share"}
+                    max={100}
+                    value={l.percent}
+                    className="repo-language"
+                  />
+                </div>
               ))}
               <h2>Largest source files</h2>
               {m.largest.map((f) => (

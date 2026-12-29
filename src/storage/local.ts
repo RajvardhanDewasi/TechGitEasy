@@ -1,6 +1,7 @@
 import { validGraph } from "@/analysis/graph/build";
 import { version as importVersion, type Project, type Meta } from "@/ingestion/analyze";
 export type Imported = {
+  analysisCached?: boolean;
   repo: string;
   name: string;
   lastOpenedAt: number;
@@ -498,7 +499,26 @@ export function localWorkspace(partition: string) {
         },
         null,
       ),
-    listImports: () => run<Imported[]>("r", async (db) => scoped(db, "imports").toArray(), []),
+    listImports: () =>
+      run<Imported[]>(
+        "r",
+        async (db) => {
+          const rows: Imported[] = await scoped(db, "imports").toArray();
+          if (!rows.length) return rows;
+          // Only read index keys. Graph and source payloads stay on disk until opened.
+          const keys = await db
+            .table("semantic")
+            .where("[scope+version]")
+            .equals([scope, engine])
+            .primaryKeys();
+          const cached = new Set(keys.map((key) => JSON.stringify(key)));
+          for (const row of rows)
+            if (cached.has(JSON.stringify([scope, row.repo, row.history[0]?.snapshot])))
+              row.analysisCached = true;
+          return rows;
+        },
+        [],
+      ),
     saveImport: (project: Project, signal: AbortSignal) =>
       run("rw", async (db) => {
         signal.throwIfAborted();

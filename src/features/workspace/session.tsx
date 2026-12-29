@@ -2,8 +2,11 @@
 import { createContext, useEffect, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { type ViewId, views, demoHref } from "./routes";
+type Picked = { name: string; scope: string; repo: string; snapshot: string; tool?: ViewId };
 type Visit = { title: string; href: string; time: string };
 export const Session = createContext({
+  picked: undefined as Picked | undefined,
+  pick: (() => {}) as (entry?: Picked) => void,
   visits: [] as Visit[],
   reports: [] as string[],
   record: (() => {}) as (name: string) => void,
@@ -11,6 +14,7 @@ export const Session = createContext({
 });
 export function SessionProvider({ children }: { children: ReactNode }) {
   const path = usePathname();
+  const [picked, pick] = useState<Picked>();
   const [visits, save] = useState<Visit[]>([]);
   const [reports, generate] = useState<string[]>([]);
   useEffect(() => {
@@ -25,6 +29,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   return (
     <Session.Provider
       value={{
+        picked,
+        pick,
         visits,
         reports,
         record: (name) => generate([name, ...reports].slice(0, 8)),

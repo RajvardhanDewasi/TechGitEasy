@@ -14,7 +14,7 @@ import {
   LayoutGrid,
   List,
 } from "lucide-react";
-import { Badge } from "@/components/ui/display";
+import { RepositoryCard } from "./repository-card";
 import { Button } from "@/components/ui/button";
 import { Dropdown } from "@/components/ui/interactive";
 import { SearchInput, Select } from "@/components/ui/fields";
@@ -56,6 +56,31 @@ function Actions() {
     />
   );
 }
+function DemoCard({ catalog }: { catalog: ReturnType<typeof useCatalog> }) {
+  const { visits } = useContext(Session);
+  return (
+    <RepositoryCard
+      name={repository.name}
+      status="Demo · Ready"
+      description={repository.description}
+      files={A.files.length}
+      branch={repository.branch}
+      tags={[...languages.split(" · "), "React", "Express"]}
+      snapshots={Object.keys(repository.snapshots).length}
+      menu={<Actions />}
+    >
+      <SaveActions catalog={catalog} />
+      <details>
+        <summary>Repository details</summary>
+        <p>
+          Snapshots {Object.keys(repository.snapshots).join(", ")} ·{" "}
+          {visits.length ? "Last opened " + visits[0]?.time : "Unopened this session"} ·
+          Hand-authored relationships
+        </p>
+      </details>
+    </RepositoryCard>
+  );
+}
 export function Dashboard() {
   const prefs = useOptions();
   const catalog = useCatalog();
@@ -66,6 +91,7 @@ export function Dashboard() {
         key={JSON.stringify([
           catalog.opened.meta.repo,
           catalog.opened.meta.snapshot,
+          catalog.opened.selection,
           catalog.opened.mapLink,
           catalog.opened.sourceLink,
         ])}
@@ -73,6 +99,8 @@ export function Dashboard() {
         mapLink={catalog.opened.mapLink}
         sourceLink={catalog.opened.sourceLink}
         auto={catalog.opened.analyzeOnOpen}
+        displayName={catalog.opened.displayName}
+        initialTool={catalog.opened.tool}
         project={catalog.opened}
         close={() => {
           if (/^#(map|code)=/.test(location.hash))
@@ -87,7 +115,7 @@ export function Dashboard() {
       <PageHeader
         page={globalPages.dashboard}
         back={{ href: "/", label: "home" }}
-        description="Browse your workspace and trace a change through PaperTrade."
+        description="Resume a repository, explore its architecture or trace a change."
       >
         <div className="bar">
           <ImportLink />
@@ -100,36 +128,47 @@ export function Dashboard() {
           Manage repositories →
         </Link>
       </div>
-      <section className="ws-sample">
-        <div>
-          <div className="ws-eyebrow">
-            <FolderGit2 size={15} />
-            Bundled demo · Ready
-          </div>
-          <h2>
-            <Link href={demoHref()}>PaperTrade</Link>
-            <BranchBadge name={repository.branch} />
-            <Actions />
-          </h2>
-          <p>{repository.description}</p>
-          {visits[0] && <p>Last opened at {visits[0].time}</p>}
-          <Link className="button" data-variant="outline" href={demoHref("architecture")}>
-            <Network size={16} />
-            Explore architecture
-          </Link>
-        </div>
-        <SampleArt />
-      </section>
-      <div className="bar facts">
-        {stats.map((x) => (
-          <span key={x}>{x}</span>
-        ))}
-      </div>
       <Recent catalog={catalog} />
+      {catalog.imports.length ? (
+        <DemoCard catalog={catalog} />
+      ) : (
+        <>
+          {" "}
+          <section className="ws-sample">
+            <div>
+              <div className="ws-eyebrow">
+                <FolderGit2 size={15} />
+                Bundled demo · Ready
+              </div>
+              <h2>
+                <Link href={demoHref()}>PaperTrade</Link>
+                <BranchBadge name={repository.branch} />
+                <Actions />
+              </h2>
+              <p>{repository.description}</p>
+              {visits[0] && <p>Last opened at {visits[0].time}</p>}
+              <Link className="button" data-variant="outline" href={demoHref("architecture")}>
+                <Network size={16} />
+                Explore architecture
+              </Link>
+            </div>
+            <SampleArt />
+          </section>
+          <div className="bar facts">
+            {stats.map((x) => (
+              <span key={x}>{x}</span>
+            ))}
+          </div>
+        </>
+      )}
       <div className="ws-columns">
         <section>
-          <h2>Quick actions</h2>
-          <ResourceRow label="Open Code Explorer" icon={CodeXml} href={demoHref("code")} />
+          <h2>{catalog.imports.length ? "Demo and learning tools" : "Quick actions"}</h2>
+          <ResourceRow
+            label={catalog.imports.length ? "Open PaperTrade code" : "Open Code Explorer"}
+            icon={CodeXml}
+            href={demoHref("code")}
+          />
           <ResourceRow
             label="Compare sample snapshots"
             icon={GitCompare}
@@ -170,7 +209,6 @@ export function Repositories() {
     [type, filter] = useState("All types"),
     [sort, order] = useState("Name A–Z"),
     [grid, layout] = useState(false);
-  const { visits } = useContext(Session);
   const catalog = useCatalog();
   const results = catalog.entries
     .filter(
@@ -206,12 +244,15 @@ export function Repositories() {
         key={JSON.stringify([
           catalog.opened.meta.repo,
           catalog.opened.meta.snapshot,
+          catalog.opened.selection,
           catalog.opened.mapLink,
           catalog.opened.sourceLink,
         ])}
         mapLink={catalog.opened.mapLink}
         sourceLink={catalog.opened.sourceLink}
         auto={catalog.opened.analyzeOnOpen}
+        displayName={catalog.opened.displayName}
+        initialTool={catalog.opened.tool}
         project={catalog.opened}
         close={() => {
           if (/^#(map|code)=/.test(location.hash))
@@ -286,35 +327,7 @@ export function Repositories() {
           r.kind !== "Demo" ? (
             <SavedCard key={r.kind + r.id} item={r} catalog={catalog} />
           ) : (
-            <article className="box" key={r.id}>
-              <div className="bar spread">
-                <h2 className="bar">
-                  <FolderGit2 className="text-primary" size={19} />
-                  <Link href={demoHref()}>{r.name}</Link>
-                  <Badge tone="success">Demo · Ready</Badge>
-                </h2>
-                <Actions />
-              </div>
-              <p className="py-3">{repository.description}</p>
-              <div className="bar spread">
-                <div className="bar">
-                  <BranchBadge name={repository.branch} />
-                  {languages} · {A.files.length} files
-                </div>
-                <Link className="jump" href={demoHref()}>
-                  Open repository →
-                </Link>
-              </div>
-              <SaveActions catalog={catalog} />
-              <details>
-                <summary>Repository details</summary>
-                <p>
-                  Snapshots {Object.keys(repository.snapshots).join(", ")} ·{" "}
-                  {visits.length ? "Last opened " + visits[0]?.time : "Unopened this session"} ·
-                  Hand-authored relationships
-                </p>
-              </details>
-            </article>
+            <DemoCard key={r.id} catalog={catalog} />
           ),
         )}
       </div>
