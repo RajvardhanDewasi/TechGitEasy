@@ -31,7 +31,7 @@ The [unauthenticated REST budget](https://docs.github.com/en/rest/using-the-rest
 | Entries including directories | 5,000 |
 | Directory depth | 50 |
 | Path length | 512 UTF-16 units |
-| ZIP worker deadline | 30 seconds through scan and statistics |
+| ZIP worker deadline | 30 seconds from ZIP reader readiness through scan and statistics |
 | Active import | One per mounted workspace import controller |
 
 See [configuration](../src/config/app.ts). Paths use forward slashes and NFC Unicode. Reject empty segments, absolute paths, drive prefixes, parent traversal, control characters, reserved names and case-insensitive duplicates or file/directory conflicts. Strip a common ZIP wrapper when safe, retaining common meaningful roots such as src, packages and tests. Multiple manifests retain their paths. These are initial safeguards, not a benchmarked guarantee for lower-memory devices.
@@ -42,7 +42,7 @@ See [configuration](../src/config/app.ts). Paths use forward slashes and NFC Uni
 
 Support JS, MJS, CJS, JSX, TS, MTS, CTS and TSX. Also recognize JSON, HTML, CSS, SCSS, Markdown, SQL, Prisma, YAML, text, Dockerfile, Python, Java, C, C++, Dart, Go, Rust, PHP, Vue and Svelte. Display is read-only with lightweight Monaco tokenization. No language services, config evaluation, HTML rendering, script execution or dependency installation. Raw text preserves line endings. CRLF, CR and LF split lines. Empty files have zero lines. A final newline adds no extra line. Whitespace-only lines count as blank.
 
-[Statistics](../src/ingestion/analyze.ts) use accepted bytes for primary language and percentages. Every accepted file has one category. Source line totals include source and test candidates. Largest files are the five largest in those categories. Directory counts exclude the virtual root. Discovered totals include file candidates and skipped paths. Processing duration covers worker retrieval or extraction through statistics, excluding preview, user review and persistence.
+[Statistics](../src/ingestion/analyze.ts) use accepted bytes for primary language and percentages. Every accepted file has one category. Source line totals include source and test candidates. Largest files are the five largest in those categories. Directory counts exclude the virtual root. Discovered totals include file candidates and skipped paths. Processing duration covers worker retrieval or extraction through statistics, excluding preview, worker and ZIP module downloads, user review and persistence.
 
 Detection reads package.json as data across all accepted packages, separating dependencies and devDependencies. Versions and evidence paths accompany matches. Node.js uses engines.node. Config filenames and schema.prisma add hints. The mapping covers React, Next.js, Vue, Angular, Svelte, Vite, Express, NestJS, Fastify, Prisma, Mongoose, PostgreSQL and MongoDB clients, Drizzle, Tailwind, Sass, Styled Components, Redux, Zustand, Jest, Vitest, Playwright, Cypress, TypeScript, ESLint, Prettier and Docker. A client declaration provides no evidence of a running database. Invalid manifests generate warnings. At most 10,000 declarations are retained. No internal dependency or semantic numbers are inferred.
 

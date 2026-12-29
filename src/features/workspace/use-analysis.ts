@@ -11,6 +11,7 @@ import {
 import { validGraph } from "@/analysis/graph/build";
 import { valid, createIndex } from "@/analysis/semantic";
 import type { Project } from "@/ingestion/analyze";
+import { executionBudget } from "./execution-budget";
 import { device } from "./device";
 import { useAccount } from "@/features/account";
 export function useAnalysis(project: Project, saved: boolean, auto: boolean, initial?: Result) {
@@ -39,16 +40,14 @@ export function useAnalysis(project: Project, saved: boolean, auto: boolean, ini
         setBusy(false);
         tell(message);
       };
-      const timer = setTimeout(
-        () =>
-          finish("Analysis exceeded 90 seconds. Retry with syntax mode or a smaller project."),
-        90000,
+      const budget = executionBudget(90000, () =>
+        finish("Analysis exceeded 90 seconds. Retry with syntax mode or a smaller project."),
       );
       c.signal.addEventListener(
         "abort",
         () => {
           worker?.terminate();
-          clearTimeout(timer);
+          budget.stop();
         },
         { once: true },
       );
@@ -56,7 +55,8 @@ export function useAnalysis(project: Project, saved: boolean, auto: boolean, ini
         worker = new Worker(new URL("../../workers/semantic.worker.ts", import.meta.url), {
           type: "module",
         });
-        worker.onerror = () => finish("Worker failed. Retry with syntax mode.");
+        worker.onmessageerror = worker.onerror = () =>
+          finish("Worker failed. Retry with syntax mode.");
         worker.onmessage = async ({ data: r }: MessageEvent<Reply>) => {
           if (
             c.signal.aborted ||
@@ -66,6 +66,11 @@ export function useAnalysis(project: Project, saved: boolean, auto: boolean, ini
             r.version !== engine
           )
             return;
+          if (r.type === "ANALYSIS_STARTED") {
+            budget.start();
+            tell("Analyzing repository…");
+            return;
+          }
           if (r.type === "ANALYSIS_PROGRESS") {
             tell(
               r.stage +
@@ -80,6 +85,7 @@ export function useAnalysis(project: Project, saved: boolean, auto: boolean, ini
             finish(r.message);
             return;
           }
+          budget.stop();
           worker?.terminate();
           try {
             if (!valid(r.result, data) || !validGraph(r.result.graph, r.result)) {

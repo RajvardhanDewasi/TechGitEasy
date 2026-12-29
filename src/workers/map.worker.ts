@@ -1,5 +1,15 @@
 import { arrange } from "@/features/workspace/layout";
-import { projector, type Options, type Source, type Point } from "@/analysis/graph/scene";
+import {
+  type Scene,
+  projector,
+  type Options,
+  type Source,
+  type Point,
+} from "@/analysis/graph/scene";
+export type LayoutReply = { type: "READY" } | { type: "RESULT"; id: number; scene?: Scene };
+function send(reply: LayoutReply) {
+  self.postMessage(reply);
+}
 let project: ReturnType<typeof projector> | undefined,
   routes: Record<string, Point[]> = {},
   previous = "",
@@ -10,6 +20,7 @@ self.onmessage = ({
   if ("graph" in data) {
     project = projector(data.graph);
     previous = "";
+    send({ type: "READY" });
     return;
   }
   if (!project) return;
@@ -27,8 +38,8 @@ self.onmessage = ({
       positions = arrange(ids, scene.wires, options.horizontal, true, routes);
       previous = key;
     }
-    self.postMessage({ id, scene: { ...scene, positions, routes } });
+    send({ type: "RESULT", id, scene: { ...scene, positions, routes } });
   } catch {
-    self.postMessage({ id });
+    send({ type: "RESULT", id });
   }
 };

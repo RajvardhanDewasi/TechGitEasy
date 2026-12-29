@@ -161,3 +161,5 @@ Run npm run test -- tests/unit/impact.test.ts tests/unit/ingestion.test.ts --rep
 ## Phase 15 · Verification
 
 Run npm run prisma:validate, npm run prisma:generate, npm run test:migration, npm run lint, npm run typecheck, npm run format:check, npm run test and npm run build. The migration harness uses disposable PGlite. For Chrome set PLAYWRIGHT_CHANNEL=chrome and E2E_PRODUCTION=1 in an isolated process with AI disabled and account settings empty. Run npm run test:e2e with an ignored output directory. LIVE_GITHUB=1 opts into two public read-only imports. Never enable live Gemini for this suite. See [actual results](PRODUCTION_READINESS.md).
+
+The [worker startup test](../tests/e2e/worker-startup.spec.ts) pauses real worker bootstrap requests and advances the page clock by 95 seconds per job. It verifies ZIP import, compiler analysis and graph layout, including changing filters while waiting. Set LIVE_GITHUB=1 to also exercise a public p-limit snapshot. These delays simulate elapsed time and do not measure network throughput.

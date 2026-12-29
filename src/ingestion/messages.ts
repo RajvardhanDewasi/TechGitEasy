@@ -8,6 +8,7 @@ export type Start = { id: string } & (
 );
 export type Hit = { path: string; line: number; text: string };
 export type Reply = { id: string } & (
+  | { type: "extraction-started" }
   | {
       type: "progress";
       stage: string;

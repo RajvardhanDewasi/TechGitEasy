@@ -160,6 +160,7 @@ export type Start = Job & {
 };
 export type Reply = Job &
   (
+    | { type: "ANALYSIS_STARTED" }
     | { type: "ANALYSIS_PROGRESS"; stage: string; done: number; total: number; elapsed: number }
     | { type: "ANALYSIS_COMPLETE"; result: Result }
     | { type: "ANALYSIS_ERROR"; message: string }

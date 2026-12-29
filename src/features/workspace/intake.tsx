@@ -8,6 +8,7 @@ import type { Start, Reply } from "@/ingestion/messages";
 import { useAccount } from "@/features/account";
 import { Button } from "@/components/ui/button";
 import { device, deviceError } from "./device";
+import { executionBudget } from "./execution-budget";
 import { jobWorker } from "./inspect";
 export function Intake({
   url,
@@ -70,13 +71,12 @@ export function Intake({
   async function start(signal: AbortSignal) {
     const id = crypto.randomUUID(),
       worker = jobWorker();
-    const timer = file
-      ? setTimeout(() => {
-          cancel();
-          tell("Extraction exceeded 30 seconds. Try a smaller ZIP.");
-        }, limits.extractionTimeoutMs)
-      : undefined;
-    tell("Validating repository");
+    const budget = executionBudget(limits.extractionTimeoutMs, () => {
+      if (signal.aborted) return;
+      cancel();
+      tell("Extraction exceeded 30 seconds. Try a smaller ZIP.");
+    });
+    tell("Loading import worker…");
     try {
       const project = await new Promise<Project>((resolve, reject) => {
         signal.addEventListener(
@@ -87,10 +87,11 @@ export function Intake({
           },
           { once: true },
         );
-        worker.onerror = () =>
+        worker.onmessageerror = worker.onerror = () =>
           reject(new Problem("Cannot start import worker. Refresh and retry."));
         worker.onmessage = ({ data: r }: MessageEvent<Reply>) => {
           if (r.id !== id || signal.aborted) return;
+          if (file && r.type === "extraction-started") budget.start();
           if (r.type === "error") reject(new Problem(r.message));
           if (r.type === "ready") resolve(r.project);
           if (r.type === "progress")
@@ -114,7 +115,7 @@ export function Intake({
             : ({ id, type: "github", info: info! } satisfies Start),
         );
       });
-      clearTimeout(timer);
+      budget.stop();
       try {
         const rows = await (await device(scope)).listImports();
         signal.throwIfAborted();
@@ -150,7 +151,7 @@ export function Intake({
       );
     } finally {
       worker.terminate();
-      clearTimeout(timer);
+      budget.stop();
     }
   }
 

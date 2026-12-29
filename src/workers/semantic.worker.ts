@@ -20,9 +20,19 @@ self.onmessage = async ({ data }: MessageEvent<Start>) => {
   const { repo, snapshot, version, id } = data;
   const job = { repo, snapshot, version, id };
   const send = (r: Reply) => self.postMessage(r);
-  const start = performance.now();
   try {
-    const { analyze } = await import("@/analysis/semantic/engine");
+    // Load the compiler and optional incremental support before starting the CPU budget.
+    const [{ analyze }, baseline] = await Promise.all([
+      import("@/analysis/semantic/engine"),
+      data.baseline && data.mode === "semantic"
+        ? Promise.all([
+            import("@/storage/local"),
+            import("@/analysis/semantic/incremental"),
+          ]).catch(() => undefined)
+        : undefined,
+    ]);
+    const start = performance.now();
+    send({ ...job, type: "ANALYSIS_STARTED" });
     const progress = (stage: string, done = 0, total = 0) =>
       send({
         ...job,
@@ -33,17 +43,17 @@ self.onmessage = async ({ data }: MessageEvent<Start>) => {
         elapsed: Math.round(performance.now() - start),
       });
     let cached: ReturnType<typeof import("@/analysis/semantic/incremental").plan> | undefined;
-    if (data.baseline && data.mode === "semantic") {
+    if (data.baseline && baseline) {
       try {
         progress("Checking previous snapshot");
-        const db = (await import("@/storage/local")).localWorkspace(data.baseline.scope);
+        const [{ localWorkspace }, { hashes, plan }] = baseline;
+        const db = localWorkspace(data.baseline.scope);
         const prior = (await db.listImports())
           .find((x) => x.repo === repo)
           ?.history.find((h) => h.snapshot !== snapshot);
         if (prior) {
           const p = await db.openImport(repo, prior.snapshot);
           const old = await db.readSemantic(p.meta);
-          const { hashes, plan } = await import("@/analysis/semantic/incremental");
           if (old && old.repo === repo && valid(old, input(p.meta, p.files)))
             cached = plan(old, hashes(p), data.baseline.hashes);
         }

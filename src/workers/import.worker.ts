@@ -24,7 +24,7 @@ self.onmessage = async ({ data }: MessageEvent<Start>) => {
     send({ id, type: "matches", hits });
     return;
   }
-  const start = performance.now();
+  let start = performance.now();
   let done = 0,
     total = 0,
     bytes = 0,
@@ -55,10 +55,13 @@ self.onmessage = async ({ data }: MessageEvent<Start>) => {
         source: "ZIP",
         name: data.file.name.replace(/\.zip$/i, "").slice(0, 150) || "Archive",
       };
+      stage("Loading ZIP reader");
+      const { unzip } = await import("@/ingestion/zip");
+      controller.signal.throwIfAborted();
+      start = performance.now();
+      send({ id, type: "extraction-started" });
       stage("Extracting files");
-      items = await (
-        await import("@/ingestion/zip")
-      ).unzip(data.file, controller.signal, report);
+      items = await unzip(data.file, controller.signal, report);
     } else {
       const { owner, repo: name, url, commit, ref: branch } = data.info;
       origin = { source: "GitHub", owner, name, url, commit, branch };

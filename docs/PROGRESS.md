@@ -60,3 +60,9 @@ Local production build, lint, types, formatting, 114 unit tests and six focused 
 A fresh Vercel session could exceed even the separate startup deadline while fetching worker scripts. Code Explorer now carries the search code and starts a local Blob worker for each debounced query. The 20-second startup guard now covers a stalled browser. The 1.8-second expression limit remains separate. Browser policy must permit Blob workers.
 
 The production build, lint, types, formatting, 114 unit tests and four focused Chrome scenarios passed. The first searches against a synthetic ZIP and a public p-limit import both succeeded with Chrome offline after loading the editor. The ZIP check also exercised invalid and replaced queries.
+
+## Worker execution budgets on slow connections
+
+Reviewed all 14 worker entry points. ZIP import, semantic analysis and the layout worker shared by architecture and impact previously counted asset downloads against execution limits. Their timers now follow worker readiness. The other workers have no equivalent network startup deadline. See [architecture](ARCHITECTURE.md#worker-startup-and-execution-budgets).
+
+Production build, lint, types, formatting, 118 unit tests and 51 Chrome scenarios passed locally. These included ZIP and public p-limit imports with worker requests held while the browser clock advanced 95 seconds per start. The optional TriageDesk check was excluded.

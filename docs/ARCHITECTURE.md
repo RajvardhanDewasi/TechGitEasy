@@ -255,3 +255,9 @@ The importer delegates public PR reads to revisions.worker. The imported workspa
 ## Phase 15 · Verification
 
 A semantic baseline must match its own stored manifest and contain each supported path exactly once before incremental reuse. Graph restore checks node key uniqueness, site membership and integral offsets. Revision worker lifecycle follows the active job identity. Time Machine keeps at most four additional fetched commits per open tool and stops after 100 commit pages. Cross-version cycle comparison indexes membership with sets.
+
+## Worker startup and execution budgets
+
+Downloads can outlast a computation budget on slow connections. The [execution timer](../src/features/workspace/execution-budget.ts) starts once, after a worker signals readiness, and stops on completion, cancellation, failure or cleanup. ZIP extraction gets 30 seconds after loading the reader. Semantic analysis gets 90 seconds after loading the compiler and optional baseline modules. Architecture and impact layouts get 20 seconds per layout after graph initialization. The map retains the latest settings while waiting and runs one layout at a time.
+
+The sandbox, dependency queries, local assistant retrieval, quality, impact, exports, regression selection, revisions and documentation have no application timer that charges worker startup. Monaco's diff computation limit applies inside the editor and its cleanup timer runs on navigation. Repository search uses a local Blob worker. GitHub fetch deadlines remain separate. Web worker bundles still require connectivity on a cold cache. Network failure or browser cancellation can interrupt loading.

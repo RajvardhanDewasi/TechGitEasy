@@ -1,3 +1,5 @@
+import type { LayoutReply } from "@/workers/map.worker";
+import { executionBudget } from "./execution-budget";
 import { z } from "zod";
 import { defaults, views, type Options, type Scene } from "@/analysis/graph/scene";
 import { useEffect, useRef, useState } from "react";
@@ -29,43 +31,73 @@ export const initial: State = { options: defaults, moved: {}, dim: true };
 export function useLayout(g: Graph, options: Options, active: boolean) {
   const [reply, set] = useState<{ options: Options; scene?: Scene }>(),
     [retry, bump] = useState(0);
-  const worker = useRef<Worker | null>(null),
-    seq = useRef(0);
+  const request = useRef<((options: Options) => void) | null>(null);
   useEffect(() => {
     if (!active) return;
-    const w = new Worker(new URL("../../workers/map.worker.ts", import.meta.url), {
-      type: "module",
-    });
-    worker.current = w;
-    w.postMessage({ graph: source(g) });
+    let worker: Worker | undefined,
+      ready = false,
+      failed = false,
+      disposed = false,
+      seq = 0;
+    let latest: Options | undefined,
+      running: Options | undefined,
+      budget: ReturnType<typeof executionBudget> | undefined;
+    const fail = () => {
+      if (disposed || failed) return;
+      failed = true;
+      budget?.stop();
+      worker?.terminate();
+      if (latest) set({ options: latest });
+    };
+    // Coalesce filter changes while the bundle loads or an earlier layout runs.
+    function dispatch() {
+      if (!ready || running || !latest || !worker || failed || disposed) return;
+      running = latest;
+      budget = executionBudget(20000, fail);
+      budget.start();
+      try {
+        worker.postMessage({ id: ++seq, options: running });
+      } catch {
+        fail();
+      }
+    }
+    request.current = (next) => {
+      latest = next;
+      if (failed) set({ options: next });
+      else dispatch();
+    };
+    try {
+      worker = new Worker(new URL("../../workers/map.worker.ts", import.meta.url), {
+        type: "module",
+      });
+      worker.onerror = worker.onmessageerror = fail;
+      worker.onmessage = ({ data }: MessageEvent<LayoutReply>) => {
+        if (disposed || failed) return;
+        if (data.type === "READY") {
+          ready = true;
+          dispatch();
+          return;
+        }
+        if (!running || data.id !== seq) return;
+        budget?.stop();
+        const completed = running;
+        running = undefined;
+        if (completed === latest) set({ options: completed, scene: data.scene });
+        else dispatch();
+      };
+      worker.postMessage({ graph: source(g) });
+    } catch {
+      fail();
+    }
     return () => {
-      worker.current = null;
-      w.terminate();
+      disposed = true;
+      request.current = null;
+      budget?.stop();
+      worker?.terminate();
     };
   }, [g, retry, active]);
   useEffect(() => {
-    if (!active) return;
-    const w = worker.current!,
-      id = ++seq.current;
-    const timer = setTimeout(() => {
-      w.terminate();
-      set({ options });
-    }, 20000);
-    w.onerror = () => {
-      clearTimeout(timer);
-      set({ options });
-    };
-    w.onmessage = ({ data }: MessageEvent<{ id: number; scene: Scene }>) => {
-      if (data.id !== id) return;
-      clearTimeout(timer);
-      set({ options, scene: data.scene });
-    };
-    w.postMessage({ id, options });
-    return () => {
-      clearTimeout(timer);
-      w.onmessage = null;
-      w.onerror = null;
-    };
+    if (active) request.current?.(options);
   }, [options, g, retry, active]);
   return {
     scene: reply?.scene,
