@@ -23,6 +23,7 @@ export type Options = {
   direction: "in" | "out" | "both";
   focus: boolean;
   cycles: boolean;
+  connected?: boolean;
 };
 export const defaults: Options = {
   view: "Architecture",
@@ -75,9 +76,11 @@ export type Scene = {
   links: number;
   path: number[] | null;
   positions: Record<string, Point>;
+  routes?: Record<string, Point[]>;
+  isolated?: number;
 };
 export const vertex = (i: number) => "n" + i;
-export function project(data: Source, o: Options) {
+function prepare(data: Source, o: Options) {
   const { nodes, edges } = data,
     files = new Map<string, number>(),
     dirs = new Map<string, string>();
@@ -177,6 +180,37 @@ export function project(data: Source, o: Options) {
     all.length,
     rows.map((w) => ({ from: idx.get(w.from)!, to: idx.get(w.to)! })),
   );
+  const connected = new Set(rows.flatMap((w) => [w.from, w.to]));
+  return { all, idx, rows, g, connected };
+}
+
+// Only structural filters change the projected topology. Keep highlighting transient.
+export function projector(data: Source) {
+  let previous: string | undefined, cache: ReturnType<typeof prepare> | undefined;
+  return (options: Options) => {
+    const key = JSON.stringify([
+      options.view,
+      options.expanded,
+      options.kind,
+      options.relation,
+      options.cycles,
+    ]);
+    if (!cache || previous !== key) {
+      cache = prepare(data, options);
+      previous = key;
+    }
+    return highlight(cache, options);
+  };
+}
+export function project(data: Source, o: Options) {
+  return highlight(prepare(data, o), o);
+}
+function highlight(
+  { all: base, idx, rows: linksBase, g, connected }: ReturnType<typeof prepare>,
+  o: Options,
+) {
+  const all = base.map((m) => ({ ...m })),
+    rows = linksBase.map((w) => ({ ...w }));
   const start = idx.get(o.selected),
     end = idx.get(o.target);
   const path = start !== undefined && end !== undefined ? g.shortest(start, end) : null;
@@ -201,7 +235,11 @@ export function project(data: Source, o: Options) {
         }
       }
   }
-  const filtered = all.filter((m) => !o.focus || start === undefined || priority.has(m.id));
+  const filtered = all.filter(
+    (m) =>
+      (!o.focus || start === undefined || priority.has(m.id)) &&
+      (!o.connected || connected.has(m.id) || priority.has(m.id)),
+  );
   const visible =
     filtered.length > 300
       ? new Set([...priority, ...filtered.map((x) => x.id)].slice(0, 300))
@@ -222,6 +260,7 @@ export function project(data: Source, o: Options) {
     items,
     wires: shown,
     total: filtered.length,
+    isolated: all.length - connected.size,
     links: rows.length,
     path: path?.map((i) => rows[i]!.ids[0]!) ?? null,
   };

@@ -57,6 +57,7 @@ export default function ImpactMap({
   const selected = new Set(rows[0]!.path);
   const s = {
     ...scene,
+    routes: Object.keys(moved).length ? undefined : scene.routes,
     positions: { ...scene.positions, ...moved },
     wires: scene.wires.map((w) => ({
       ...w,

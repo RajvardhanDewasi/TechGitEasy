@@ -36,10 +36,30 @@ export function overlaps(a: Rect, b: Rect) {
     a.x < b.x + b.w + 5 && a.x + a.w + 5 > b.x && a.y < b.y + b.h + 5 && a.y + a.h + 5 > b.y
   );
 }
-export function lines(g: Graph, s: Scene, horizontal: boolean) {
+// Connect rank waypoints with tangent-continuous curves. Intermediate ranks
+// use Dagre's free lanes instead of drawing through intervening cards.
+export function routedPath(points: Point[], horizontal: boolean) {
+  let path = "M" + points[0]!.x + " " + points[0]!.y;
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1]!,
+      b = points[i]!,
+      x = (a.x + b.x) / 2,
+      y = (a.y + b.y) / 2;
+    path += horizontal
+      ? ` C${x} ${a.y} ${x} ${b.y} ${b.x} ${b.y}`
+      : ` C${a.x} ${y} ${b.x} ${y} ${b.x} ${b.y}`;
+  }
+  return path;
+}
+export function lines(
+  g: Graph,
+  s: Scene,
+  horizontal: boolean,
+  labelVisible: (index: number) => boolean = () => true,
+) {
   const boxes: Rect[] = Object.values(s.positions).map((p) => ({ ...p, w: 236, h: 64 }));
   const counts = new Map<string, number>();
-  return s.wires.map((w) => {
+  return s.wires.map((w, i) => {
     const a = s.positions[w.from]!,
       b = s.positions[w.to]!,
       edge = g.edges[w.ids[0]!]!;
@@ -55,7 +75,13 @@ export function lines(g: Graph, s: Scene, horizontal: boolean) {
     let cx = (x + u) / 2,
       cy = (y + v) / 2;
     let path: string;
-    if (back) {
+    const bends = s.routes?.[k];
+    if (bends?.length && !back && !offset) {
+      path = routedPath([{ x, y }, ...bends, { x: u, y: v }], horizontal);
+      const middle = bends[Math.floor(bends.length / 2)]!;
+      cx = middle.x;
+      cy = middle.y;
+    } else if (back) {
       if (horizontal) {
         cy = Math.min(y, v) - 67 - offset;
         path = `M${x} ${y} C${x + 62} ${y} ${x + 62} ${cy} ${x} ${cy} L${u} ${cy} C${u - 62} ${cy} ${u - 62} ${v} ${u} ${v}`;
@@ -71,7 +97,8 @@ export function lines(g: Graph, s: Scene, horizontal: boolean) {
         : `M${x} ${y} C${x} ${cy} ${cx} ${cy} ${cx} ${cy} S${u} ${cy} ${u} ${v}`;
     }
     const rect = { x: cx - 61, y: cy - 10, w: 122, h: 20 };
-    const show = !boxes.some((box) => overlaps(box, rect));
+    const show =
+      labelVisible(i) && label.length <= 17 && !boxes.some((box) => overlaps(box, rect));
     if (show) boxes.push(rect);
     const color = w.path
       ? "primary"
@@ -97,6 +124,7 @@ export function lines(g: Graph, s: Scene, horizontal: boolean) {
       : `${u},${v} ${u - 5},${v - 9} ${u + 5},${v - 9}`;
     return {
       path,
+      back,
       arrow,
       show,
       label,
@@ -107,6 +135,22 @@ export function lines(g: Graph, s: Scene, horizontal: boolean) {
       width: w.path ? 4 : w.distance === 1 ? 3 : 1.7,
     };
   });
+}
+// React Flow's default fit only includes nodes. Include return arcs and labels.
+export function drawingBounds(s: Scene, art: Line[]) {
+  const points = Object.values(s.positions);
+  const left = Math.min(...points.map((p) => p.x), ...art.map((l) => l.cx - 62)) - 12;
+  const top = Math.min(...points.map((p) => p.y), ...art.map((l) => l.cy - 11)) - 12;
+  const right = Math.max(...points.map((p) => p.x + 236), ...art.map((l) => l.cx + 62)) + 12;
+  const bottom = Math.max(...points.map((p) => p.y + 64), ...art.map((l) => l.cy + 11)) + 12;
+  const returnArc = art.some((l) => l.back);
+  const pad = returnArc ? 48 : 0;
+  return {
+    x: left - pad,
+    y: top - pad,
+    width: right - left + 2 * pad,
+    height: bottom - top + 2 * pad,
+  };
 }
 export type Line = ReturnType<typeof lines>[number];
 function escapeXml(text: string) {
@@ -155,11 +199,7 @@ export async function exportMap(
   }
   const style = getComputedStyle(root);
   const color = (name: string) => style.getPropertyValue("--" + name).trim();
-  const positions = Object.values(s.positions);
-  const x = Math.min(...positions.map((p) => p.x)) - 120,
-    y = Math.min(...positions.map((p) => p.y)) - 120;
-  const w = Math.ceil(Math.max(...positions.map((p) => p.x)) + 420 - x),
-    h = Math.ceil(Math.max(...positions.map((p) => p.y)) + 185 - y);
+  const { x, y, width: w, height: h } = drawingBounds(s, art);
   const scale = Math.min(2, 8192 / w, 8192 / h, Math.sqrt(16000000 / (w * h)));
   const width = Math.max(1, Math.round(w * scale)),
     height = Math.max(1, Math.round(h * scale));

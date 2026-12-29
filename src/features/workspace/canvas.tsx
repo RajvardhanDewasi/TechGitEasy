@@ -1,4 +1,6 @@
+import { GraphScale } from "./graph-scale";
 import { useMemo, useState, useEffect, useRef, type CSSProperties } from "react";
+import { tone } from "./map-art";
 import { arrange } from "./layout";
 import {
   ReactFlow,
@@ -41,13 +43,25 @@ function GraphCard({ data: d }: NodeProps<Card>) {
             : d.kind === "Component"
               ? PanelsTopLeft
               : Braces;
+  const color =
+    "var(--node-" +
+    (d.kind === "Route"
+      ? "route"
+      : d.kind === "Model"
+        ? "database"
+        : d.kind === "Component"
+          ? "class"
+          : tone(d.kind)) +
+    ")";
   return (
-    <div className="graph-card" data-active={d.active} style={{ opacity: d.dim ? 0.82 : 1 }}>
+    <div className="graph-card" data-active={d.active} style={{ opacity: d.dim ? 0.48 : 1 }}>
       <Handle type="target" position={d.horizontal ? Position.Left : Position.Top} />
-      <Icon size={20} />
+      <Icon size={20} style={{ color }} />
       <div>
-        <small>{d.kind}</small>
-        <b>{d.name}</b>
+        <small style={{ color }}>{d.kind}</small>
+        <b title={d.name} data-long={d.name.length > 19}>
+          {d.name}
+        </b>
       </div>
       <Handle type="source" position={d.horizontal ? Position.Right : Position.Bottom} />
     </div>
@@ -97,6 +111,8 @@ export default function Canvas({
     highlight === "None" ||
     (highlight !== "Outgoing" && e.to === selected) ||
     (highlight !== "Incoming" && e.from === selected);
+  const linked = new Set(edges.filter(lit).flatMap((e) => [e.from, e.to]));
+  const pairs = new Set(edges.map((e) => e.from + "→" + e.to));
   const nodes = ids.map<Card>((id) => {
     const n = entity(s, id);
     return {
@@ -111,20 +127,18 @@ export default function Canvas({
         kind: n.kind,
         horizontal,
         active: selected === id,
-        dim:
-          highlight !== "None" &&
-          id !== selected &&
-          !edges.some((e) => lit(e) && (e.from === id || e.to === id)),
+        dim: highlight !== "None" && id !== selected && !linked.has(id),
       },
     };
   });
   // Opposing cycle edges share a label. Draw the reverse arrow on the same path.
   const links = edges.flatMap((e) => {
-    const both = edges.some((other) => other.from === e.to && other.to === e.from);
+    const both = pairs.has(e.to + "→" + e.from);
+    const active = lit(e) || (both && lit({ ...e, from: e.to, to: e.from }));
     if (both && e.from > e.to) return [];
     const color = e.inferred
       ? "var(--warning)"
-      : lit(e) && highlight !== "None"
+      : active && highlight !== "None"
         ? "var(--primary)"
         : "var(--edge)";
     return [
@@ -135,14 +149,18 @@ export default function Canvas({
         target: e.to,
         type: "default",
         label: labels ? (both ? "↔ " : "") + e.type : undefined,
-        labelStyle: { fill: color, fontSize: 11, fontWeight: 600 },
+        labelStyle: {
+          fill: e.inferred ? color : "var(--foreground)",
+          fontSize: 12,
+          fontWeight: 600,
+        },
         labelBgStyle: { fill: "var(--canvas)" },
         markerEnd: { type: MarkerType.ArrowClosed, color },
         style: {
           stroke: color,
           strokeWidth: 2,
           strokeDasharray: e.inferred ? "6 4" : undefined,
-          opacity: lit(e) ? 1 : 0.82,
+          opacity: active ? 1 : 0.28,
         } as CSSProperties,
       },
     ];
@@ -176,6 +194,7 @@ export default function Canvas({
         minZoom={0.09}
         maxZoom={2}
         onNodeClick={(_, n) => select(n.id)}
+        zoomOnDoubleClick={false}
         onNodeDoubleClick={(_, n) =>
           flow?.setCenter(n.position.x + 118, n.position.y + 32, {
             zoom: 1.1,
@@ -187,11 +206,21 @@ export default function Canvas({
           for (const c of changes)
             if (c.type === "position" && c.position) {
               const pos = c.position;
-              move((prev) => ({ ...prev, [c.id]: pos }));
+              move((prev) =>
+                ids.some((id) => {
+                  const p = prev[id] ?? coords[id]!;
+                  return (
+                    id !== c.id && Math.abs(p.x - pos.x) < 242 && Math.abs(p.y - pos.y) < 70
+                  );
+                })
+                  ? prev
+                  : { ...prev, [c.id]: pos },
+              );
             }
         }}
         attributionPosition="bottom-right"
       >
+        <GraphScale />
         <Background gap={18} size={1.2} color="var(--border)" />
         <Controls showInteractive={false} showFitView={false} />
         {map && (

@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useState, useMemo, useRef } from "react";
+import { getViewportForBounds } from "@xyflow/react";
+import { useCallback, useEffect, useState, useMemo, useRef } from "react";
 import { Maximize2, Minimize2, RotateCcw, LocateFixed } from "lucide-react";
 import type { Graph } from "@/analysis/graph/build";
 import type { Result } from "@/analysis/semantic/model";
@@ -18,7 +19,7 @@ import type { Navigate } from "./semantic";
 import { device } from "./device";
 import { List } from "./graph-explorer";
 import { MapFlow, type Flow } from "./map-flow";
-import { card, lines, overlaps, exportMap } from "./map-art";
+import { card, lines, overlaps, exportMap, drawingBounds } from "./map-art";
 import { schema, initial, useLayout, type State } from "./map-state";
 import "./imported-map.css";
 type Props = {
@@ -85,6 +86,8 @@ function Workspace({
   const [state, update] = useState(loaded.state),
     [message, tell] = useState(loaded.message),
     [list, showList] = useState(false),
+    [filters, toggleFilters] = useState(false),
+    [labels, setLabels] = useState("Auto"),
     [full, fullscreen] = useState(false),
     [term, search] = useState(""),
     [edge, inspect] = useState<number>(),
@@ -92,28 +95,54 @@ function Workspace({
   const root = useRef<HTMLDivElement>(null),
     center = useRef(link?.node ?? ""),
     refit = useRef(!state.viewport);
+  useEffect(() => {
+    if (active) root.current?.scrollIntoView({ block: "start" });
+  }, [active]);
   const o = state.options;
   const { scene, pending, retry } = useLayout(g, o, active);
-  const s = useMemo(
-    () => scene && { ...scene, positions: { ...scene.positions, ...state.moved } },
-    [scene, state.moved],
-  );
-  const art = useMemo(() => (s ? lines(g, s, o.horizontal) : []), [s, g, o.horizontal]);
+  const s = useMemo(() => {
+    if (!scene) return;
+    if (!Object.keys(state.moved).length) return scene;
+    const positions = { ...scene.positions },
+      routes = { ...scene.routes };
+    for (const [id, p] of Object.entries(state.moved)) if (positions[id]) positions[id] = p;
+    for (const w of scene.wires)
+      if (state.moved[w.from] || state.moved[w.to]) delete routes[w.from + "-" + w.to];
+    return { ...scene, positions, routes };
+  }, [scene, state.moved]);
+  const art = useMemo(() => {
+    if (!s) return [];
+    const dense = s.wires.length > 16;
+    return lines(g, s, o.horizontal, (i) => {
+      const wire = s.wires[i]!;
+      return (
+        labels !== "Off" &&
+        (labels === "On" || !dense || wire.path || wire.distance === 1 || i === edge)
+      );
+    });
+  }, [s, g, o.horizontal, labels, edge]);
+  const bounds = useMemo(() => (s?.items.length ? drawingBounds(s, art) : undefined), [s, art]);
+  const fit = useCallback(() => {
+    const el = root.current?.querySelector(".flow-wrap");
+    if (bounds && flow && el?.clientWidth && el.clientHeight)
+      void flow.setViewport(
+        getViewportForBounds(bounds, el.clientWidth, el.clientHeight, 0.025, 1.18, 0.08),
+      );
+  }, [bounds, flow]);
   const selected = s?.items.find((m) => m.id === o.selected);
   const node = selected && !selected.dir ? g.nodes[selected.members[0]!] : undefined;
   const symbol = node && index.getSymbolById(node.key);
   const kinds = useMemo(() => [...new Set(g.nodes.map((n) => n.kind))].sort(), [g]);
   const types = useMemo(() => [...new Set(g.edges.map((e) => e.type))].sort(), [g]);
+  const query = term.trim().toLowerCase();
   const results = useMemo(
     () =>
-      term.trim()
-        ? g.nodes
-            .map((n, i) => ({ n, i }))
-            .filter(({ n }) =>
-              (n.label + " " + n.at.path).toLowerCase().includes(term.toLowerCase().trim()),
-            )
+      query
+        ? g.nodes.flatMap((n, i) =>
+            (n.label + " " + n.at.path).toLowerCase().includes(query) ? [{ n, i }] : [],
+          )
         : [],
-    [g, term],
+    [g, query],
   );
   const related = useMemo(() => {
     const members = new Set(selected?.members);
@@ -149,11 +178,11 @@ function Workspace({
         refit.current = false;
       } else if (refit.current) {
         refit.current = false;
-        void flow.fitView({ padding: 0.08, maxZoom: 1.18 });
+        fit();
       }
     });
     return () => cancelAnimationFrame(frame);
-  }, [flow, s, active, pending, list]);
+  }, [flow, s, active, pending, list, fit]);
   function change(patch: Partial<Options>, layout = false) {
     tell("");
     inspect(undefined);
@@ -165,7 +194,7 @@ function Workspace({
     }));
   }
   function select(id: string) {
-    change({ selected: id, target: "" });
+    change({ selected: id, target: "" }, o.focus);
   }
   function reveal(i: number) {
     const id = vertex(i);
@@ -247,17 +276,28 @@ function Workspace({
       const p = flow.getNode(o.selected)?.position;
       if (p)
         void flow.setCenter(p.x + 118, p.y + 32, { zoom: Math.min(1.1, el.clientWidth / 268) });
-      else void flow.fitView({ padding: 0.08, maxZoom: 1.18 });
+      else fit();
     });
     resize.observe(el);
     return () => resize.disconnect();
-  }, [flow, active, o.selected, list]);
+  }, [flow, active, o.selected, list, fit]);
   if (!active) return null;
-  const fit = () => void flow?.fitView({ padding: 0.08, maxZoom: 1.18 });
+
   return (
-    <div ref={root} className={"import-map stack" + (full ? " map-full" : "")}>
+    <div
+      ref={root}
+      data-filters={filters}
+      className={"import-map stack" + (full ? " map-full" : "")}
+    >
       <div className="bar spread">
         <h2>Architecture map</h2>
+        <button
+          className="pill mobile-map-toggle"
+          aria-expanded={filters}
+          onClick={() => toggleFilters(!filters)}
+        >
+          {filters ? "Hide filters" : "Filters"}
+        </button>
         <div className="bar">
           <button
             className="pill"
@@ -275,6 +315,7 @@ function Workspace({
               refit.current = true;
               inspect(undefined);
               search("");
+              setLabels("Auto");
               update({ ...initial, options: { ...defaults } });
             }}
           >
@@ -289,7 +330,26 @@ function Workspace({
           </button>
         </div>
       </div>
-      <div className="bar">
+      <div className="bar map-toolbar">
+        <select
+          className="pill mobile-map-toggle"
+          aria-label="Graph view"
+          value={o.view}
+          onChange={(event) =>
+            change(
+              {
+                ...defaults,
+                view: views.find((v) => v === event.target.value) ?? defaults.view,
+                horizontal: o.horizontal,
+              },
+              true,
+            )
+          }
+        >
+          {views.map((view) => (
+            <option key={view}>{view}</option>
+          ))}
+        </select>
         <div className="seg">
           {views.map((view) => (
             <button
@@ -310,93 +370,132 @@ function Workspace({
           <option>Horizontal</option>
           <option>Vertical</option>
         </select>
-        <select
-          aria-label="Map node type"
-          className="pill"
-          value={o.kind}
-          onChange={(e) => change({ kind: e.target.value, selected: "", target: "" }, true)}
-        >
-          <option value="">All node types</option>
-          {kinds.map((k) => (
-            <option key={k}>{k}</option>
-          ))}
-        </select>
-        <select
-          aria-label="Map relationship"
-          className="pill"
-          value={o.relation}
-          onChange={(e) => change({ relation: e.target.value }, true)}
-        >
-          <option value="">All relationships</option>
-          {types.map((t) => (
-            <option key={t}>{t}</option>
-          ))}
-        </select>
+        <div className="map-advanced">
+          <select
+            aria-label="Map node type"
+            className="pill"
+            value={o.kind}
+            onChange={(e) => change({ kind: e.target.value, selected: "", target: "" }, true)}
+          >
+            <option value="">All node types</option>
+            {kinds.map((k) => (
+              <option key={k}>{k}</option>
+            ))}
+          </select>
+          <select
+            aria-label="Map relationship"
+            className="pill"
+            value={o.relation}
+            onChange={(e) => change({ relation: e.target.value }, true)}
+          >
+            <option value="">All relationships</option>
+            {types.map((t) => (
+              <option key={t}>{t}</option>
+            ))}
+          </select>
+        </div>
       </div>
-      <div className="bar">
+      <div className="bar map-toolbar">
         <Input
           aria-label="Search map"
           placeholder="Find a file, function or API…"
           value={term}
           onChange={(e) => search(e.target.value)}
         />
-        <select
-          className="pill"
-          aria-label="Highlight direction"
-          value={o.direction}
-          onChange={(e) => change({ direction: e.target.value as Options["direction"] })}
-        >
-          <option value="both">Both directions</option>
-          <option value="out">Outgoing</option>
-          <option value="in">Incoming</option>
-        </select>
-        <select
-          className="pill"
-          aria-label="Map depth"
-          value={o.depth}
-          onChange={(e) => change({ depth: Number(e.target.value) })}
-        >
-          {[1, 2, 3, 4, 5, 8, 12].map((n) => (
-            <option key={n} value={n}>
-              {n} hop{n === 1 ? "" : "s"}
-            </option>
-          ))}
-        </select>
-        <button
-          className="pill"
-          aria-pressed={o.cycles}
-          onClick={() =>
-            change(
-              {
-                cycles: !o.cycles,
-                view: o.cycles ? "Architecture" : "All",
-                selected: "",
-                target: "",
-                relation: "",
-                kind: "",
-              },
-              true,
-            )
-          }
-        >
-          Cycles
-        </button>
-        <button
-          className="pill"
-          aria-pressed={o.focus}
-          disabled={!selected && !o.focus}
-          onClick={() => change({ focus: !o.focus }, true)}
-        >
-          Focus mode
-        </button>
-        <label>
-          <input
-            type="checkbox"
-            checked={state.dim}
-            onChange={() => update({ ...state, dim: !state.dim })}
-          />{" "}
-          Dim unrelated
-        </label>
+        <div className="map-advanced">
+          <select
+            className="pill"
+            aria-label="Highlight direction"
+            value={o.direction}
+            onChange={(e) => change({ direction: e.target.value as Options["direction"] })}
+          >
+            <option value="both">Both directions</option>
+            <option value="out">Outgoing</option>
+            <option value="in">Incoming</option>
+          </select>
+          <select
+            className="pill"
+            aria-label="Map depth"
+            value={o.depth}
+            onChange={(e) => change({ depth: Number(e.target.value) })}
+          >
+            {[1, 2, 3, 4, 5, 8, 12].map((n) => (
+              <option key={n} value={n}>
+                {n} hop{n === 1 ? "" : "s"}
+              </option>
+            ))}
+          </select>
+          <button
+            className="pill"
+            aria-pressed={o.cycles}
+            onClick={() =>
+              change(
+                {
+                  cycles: !o.cycles,
+                  view: o.cycles ? "Architecture" : "All",
+                  selected: "",
+                  target: "",
+                  relation: "",
+                  kind: "",
+                },
+                true,
+              )
+            }
+          >
+            Cycles
+          </button>
+          <button
+            className="pill"
+            aria-pressed={o.focus}
+            disabled={!selected && !o.focus}
+            onClick={() => change({ focus: !o.focus }, true)}
+          >
+            Focus mode
+          </button>
+          <label>
+            <input
+              type="checkbox"
+              checked={state.dim}
+              onChange={() => update({ ...state, dim: !state.dim })}
+            />{" "}
+            Dim unrelated
+          </label>
+          <label className="bar">
+            Labels
+            <select
+              aria-label="Edge labels"
+              className="pill"
+              value={labels}
+              onChange={(e) => setLabels(e.target.value)}
+            >
+              <option>Auto</option>
+              <option>On</option>
+              <option>Off</option>
+            </select>
+          </label>
+          {(!!s?.isolated || o.connected) && (
+            <button
+              className="pill"
+              aria-pressed={!!o.connected}
+              onClick={() =>
+                change(
+                  { connected: !o.connected, selected: "", target: "", focus: false },
+                  true,
+                )
+              }
+            >
+              {o.connected ? "Show isolated" : "Hide isolated"} ({s?.isolated ?? 0})
+            </button>
+          )}
+        </div>
+        {o.selected && (
+          <button
+            className="pill"
+            onClick={() => change({ selected: "", target: "", focus: false }, o.focus)}
+          >
+            Clear selection
+          </button>
+        )}
       </div>
       {term && (
         <div className="box">
@@ -469,7 +568,7 @@ function Workspace({
           {message}
         </p>
         {s && s.items.length > 0 && (
-          <div className="bar">
+          <div className="bar map-exports">
             {["PNG", "SVG", "JSON"].map((f) => (
               <button
                 key={f}
@@ -528,10 +627,15 @@ function Workspace({
                 view={state.viewport}
                 fit={fit}
                 dim={state.dim}
+                zoomNode={(id) => {
+                  center.current = id;
+                  select(id);
+                }}
                 showEdge={inspect}
               />
             )}
             <div className="bar map-key">
+              <span>Source → target</span>
               <span>━ Runtime</span>
               <span>┄ Inferred</span>
               <span>··· Type</span>
@@ -542,10 +646,26 @@ function Workspace({
             </div>
           </section>
           <aside className="box stack map-inspector">
-            <h3>Node inspector</h3>
-            {!selected ? (
+            <h3>{edge !== undefined ? "Selected relationship" : "Node inspector"}</h3>
+            {edge !== undefined ? (
+              <button className="pill" onClick={() => inspect(undefined)}>
+                Back to nodes
+              </button>
+            ) : !selected ? (
               <>
-                <p>Select a node or search the snapshot to inspect its relationships.</p>
+                <p>
+                  Follow arrows from a source to its target. Select a node for evidence or
+                  double-click to zoom in.
+                </p>
+                {o.view === "Architecture" && s.items.some((m) => m.dir) && (
+                  <p>Directories group files. Expand one to inspect individual modules.</p>
+                )}
+                {labels === "Auto" && s.wires.length > 16 && (
+                  <p>
+                    Labels appear on direct connections and traced paths. Choose On for all
+                    labels that fit.
+                  </p>
+                )}
                 <List items={s.items} render={itemRow} />
               </>
             ) : (
@@ -679,9 +799,11 @@ function Workspace({
                 )}
               </>
             )}
-            <h3>
-              {edge !== undefined ? "Link evidence" : "Relationships"} · {related.length}
-            </h3>
+            {(selected || edge !== undefined) && (
+              <h3>
+                {edge !== undefined ? "Link evidence" : "Relationships"} · {related.length}
+              </h3>
+            )}
             <List
               items={related}
               render={(i) => {

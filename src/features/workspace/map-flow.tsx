@@ -1,3 +1,4 @@
+import { GraphScale } from "./graph-scale";
 import { memo, useMemo } from "react";
 import {
   ReactFlow,
@@ -16,6 +17,7 @@ import {
 import "@xyflow/react/dist/style.css";
 import {
   Box,
+  Scan,
   Braces,
   Database,
   FileCode2,
@@ -38,6 +40,7 @@ const icons = {
 type Tile = Node<
   {
     kind: string;
+    context?: string;
     name: string;
     horizontal: boolean;
     cycle: boolean;
@@ -60,12 +63,17 @@ const TileCard = memo(function TileCard({ data: d }: NodeProps<Tile>) {
       <Handle type="target" position={d.horizontal ? Position.Left : Position.Top} />
       <Icon size={21} style={{ color: "var(--node-" + color + ")" }} />
       <div className="min-w-0">
-        <small style={{ color: "var(--node-" + color + ")" }}>
+        <small
+          className="block truncate"
+          title={d.context}
+          style={{ color: "var(--node-" + color + ")" }}
+        >
           {d.kind}
+          {d.context && " · " + d.context}
           {d.count > 1 ? " · " + d.count + " files" : ""}
           {d.cycle ? " · Cycle" : ""}
         </small>
-        <b className="truncate" title={d.name}>
+        <b className="truncate" data-long={d.name.length > 19} title={d.name}>
           {d.name}
         </b>
       </div>
@@ -77,7 +85,7 @@ function Wire({ data }: EdgeProps<Link>) {
   const l = data!.line,
     color = "var(--" + l.color + ")";
   return (
-    <g>
+    <g className="map-wire">
       <title>{l.label}</title>
       <path
         className="react-flow__edge-path"
@@ -92,9 +100,9 @@ function Wire({ data }: EdgeProps<Link>) {
           <text
             textAnchor="middle"
             y="4"
-            fontSize="11"
+            fontSize="12"
             fontFamily="var(--font-mono)"
-            fill={color}
+            fill="var(--foreground)"
           >
             {l.label}
           </text>
@@ -116,6 +124,7 @@ export function MapFlow({
   view,
   save,
   showEdge,
+  zoomNode,
   fit,
   dim,
 }: {
@@ -129,21 +138,32 @@ export function MapFlow({
   view?: Viewport;
   save: (v: Viewport) => void;
   showEdge: (i: number) => void;
+  zoomNode?: (id: string) => void;
   fit: () => void;
   dim: boolean;
 }) {
   const nodes = useMemo<Tile[]>(() => {
     const route = new Set(s.wires.filter((w) => w.path).flatMap((w) => [w.from, w.to]));
     const active = s.items.some((m) => m.id === o.selected);
+    const counts = new Map<string, number>();
+    for (const m of s.items) {
+      const { name } = card(g, m);
+      counts.set(name, (counts.get(name) ?? 0) + 1);
+    }
     return s.items.map((m) => ({
       id: m.id,
       type: "tile",
       width: 236,
       height: 64,
       position: s.positions[m.id]!,
-      ariaLabel: m.dir ?? g.nodes[m.members[0]!]!.label,
+      ariaLabel:
+        m.dir ?? g.nodes[m.members[0]!]!.label + " · " + g.nodes[m.members[0]!]!.at.path,
       data: {
         ...card(g, m),
+        context:
+          !m.dir && counts.get(card(g, m).name)! > 1
+            ? g.nodes[m.members[0]!]!.at.path.split("/").slice(-2).join("/")
+            : undefined,
         horizontal: o.horizontal,
         cycle: m.cycle,
         count: m.members.length,
@@ -199,10 +219,21 @@ export function MapFlow({
           for (const c of changes)
             if (c.type === "position" && c.position) move(c.id, c.position);
         }}
-        onNodeDoubleClick={(_, n) => select(n.id)}
+        zoomOnDoubleClick={!zoomNode}
+        onNodeDoubleClick={(_, n) => zoomNode?.(n.id)}
       >
+        <GraphScale />
         <Background gap={20} size={1.2} color="var(--border)" />
-        <Controls showInteractive={false} onFitView={fit} />
+        <Controls showInteractive={false} showFitView={false}>
+          <button
+            className="react-flow__controls-button react-flow__controls-fitview"
+            title="Fit view"
+            aria-label="Fit view"
+            onClick={fit}
+          >
+            <Scan size={15} />
+          </button>
+        </Controls>
         <MiniMap
           position="top-right"
           zoomable
@@ -210,7 +241,7 @@ export function MapFlow({
           nodeColor={(n) => (n.id === o.selected ? "var(--primary)" : "var(--edge)")}
           maskColor="rgba(100,105,110,.27)"
           maskStrokeColor="var(--input)"
-          style={{ width: 126, height: 82 }}
+          style={{ width: 102, height: 64 }}
         />
       </ReactFlow>
     </div>

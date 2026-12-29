@@ -18,6 +18,7 @@ export const schema = z.object({
     direction: z.enum(["both", "in", "out"]),
     focus: z.boolean(),
     cycles: z.boolean(),
+    connected: z.boolean().optional(),
   }),
   viewport: z.object({ ...position, zoom: z.number().min(0.025).max(2.5) }).optional(),
   moved: z.record(id, z.object(position)),

@@ -42,6 +42,14 @@ test("imported architecture, layout, source navigation, local deep links and exp
   await expect(canvas.locator(".react-flow__minimap-node").first()).toBeVisible();
   await map.scrollIntoViewIfNeeded();
   await map.screenshot({ path: info.outputPath("map.png") });
+  await map.getByLabel("Edge labels").selectOption("Off");
+  await expect(canvas.locator(".map-wire text")).toHaveCount(0);
+  await map.getByLabel("Edge labels").selectOption("On");
+  await expect(canvas.locator(".map-wire text").first()).toBeVisible();
+  await canvas.getByText("leaf.ts", { exact: true }).dblclick();
+  await expect(map.locator("aside strong")).toContainText("leaf.ts");
+  await button("Clear selection").click();
+  await canvas.locator(".react-flow__controls-fitview").click();
   const box = canvas.locator(".react-flow__node").filter({ hasText: "middle.ts" }).first();
   const before = await box.getAttribute("style");
   const point = await box.boundingBox();
@@ -58,6 +66,10 @@ test("imported architecture, layout, source navigation, local deep links and exp
   await canvas.locator(".react-flow__controls-fitview").click();
   await map.getByLabel("Map relationship").selectOption("IMPORTS");
   await expect(canvas.locator(".react-flow__edge")).toHaveCount(5);
+  await map.getByRole("button", { name: /Hide isolated/ }).click();
+  await expect(canvas.locator(".graph-card")).toHaveCount(5);
+  await map.getByRole("button", { name: /Show isolated/ }).click();
+  await expect(canvas.locator(".graph-card")).toHaveCount(6);
   await map.getByLabel("Map node type").selectOption("File");
   await expect(canvas.locator(".graph-card")).toHaveCount(4);
   await button("API").click();
@@ -125,6 +137,11 @@ test("imported architecture, layout, source navigation, local deep links and exp
     .click();
   await expect(map.locator("aside strong")).toHaveText("privateMapLeaf");
   await page.setViewportSize({ width: 390, height: 820 });
+  await expect(map.getByLabel("Graph view")).toBeVisible();
+  await expect(map.getByLabel("Map relationship")).toBeHidden();
+  await button("Filters").click();
+  await expect(map.getByLabel("Map relationship")).toBeVisible();
+  await button("Hide filters").click();
   await canvas.scrollIntoViewIfNeeded();
   await canvas.screenshot({ path: info.outputPath("phone.png") });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(

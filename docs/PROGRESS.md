@@ -40,3 +40,11 @@ The public PaperTrade editor had a 5 px Monaco host inside a 540 px grid item at
 Dashboard and Repositories share cards for PaperTrade and imports. Snapshot counts, branch, technologies and cached status come from scoped browser data for imports. The selector and tool prompt list up to six recent imports. Manage repositories opens the full list. Choosing a local project passes the snapshot through memory without adding its identity to a URL. The overview links measured totals to the corresponding tools. Large or partial imports can still require manual analysis.
 
 Production build, lint, type checking, formatting, 113 unit tests and 48 Chrome scenarios passed. A separate read-only public p-limit import exercised impact, graph, API and source navigation, reopening and local cleanup. Its tested snapshot had 11 accepted files, 533 graph nodes and 626 relationships. These counts vary by revision.
+
+## Architecture graph readability
+
+Imported graphs reuse filtered topology, route long forward links through layout waypoints and include return arcs when fitting. The canvas and PaperTrade adjust detail at low zoom. Mobile filters, evidence inspection, duplicate name context and a reversible isolated-node filter improve navigation. Crowded labels can be suppressed and crossings remain possible.
+
+A local Node microbenchmark used 5,000 synthetic files in 50 directories (file index modulo 50) with an import from each file to its successor. After six warmups, 30 alternating comparisons of changing selections had median projection times of 3.71 ms rebuilding and 0.031 ms reusing the projection. Outputs matched. This excludes rendering, worker transport and layout.
+
+Lint, type checking, formatting, production build, 114 unit tests and 48 Chrome scenarios passed. A separate public p-limit import passed. Inspected PaperTrade and a 60-file synthetic ZIP. Rebuilt and reran three graph scenarios after adjusting mobile zoom controls.

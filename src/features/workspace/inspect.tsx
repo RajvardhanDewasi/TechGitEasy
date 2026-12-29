@@ -406,7 +406,7 @@ export function Inspect({
         })}
       </div>
       {r?.graph && !busy && !tracing && (
-        <div className="bar">
+        <div className={map ? "bar order-last" : "bar"}>
           {tools.map((name) => (
             <button className="pill" key={name} onClick={() => chooseTool(name)}>
               {name}
@@ -414,7 +414,7 @@ export function Inspect({
           ))}
         </div>
       )}
-      <div className="bar">
+      <div className={map && r?.graph && !busy && !pending ? "bar order-last" : "bar"}>
         <span role="status" className="bar">
           {busy && <LoaderCircle size={15} className="motion-safe:animate-spin text-primary" />}
           {status}

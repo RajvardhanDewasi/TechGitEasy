@@ -1,9 +1,16 @@
 import { expect, it } from "vitest";
-import { defaults, project, source, vertex, type Source } from "@/analysis/graph/scene";
+import {
+  defaults,
+  projector,
+  project,
+  source,
+  vertex,
+  type Source,
+} from "@/analysis/graph/scene";
 import { analyze } from "@/analysis/semantic/engine";
 import { buildGraph } from "@/analysis/graph/build";
 import { arrange } from "@/features/workspace/layout";
-import { lines, overlaps } from "@/features/workspace/map-art";
+import { drawingBounds, lines, overlaps } from "@/features/workspace/map-art";
 it("caps large views after finding paths and preserves the full topology", () => {
   const g: Source = {
     size: 410,
@@ -19,6 +26,11 @@ it("caps large views after finding paths and preserves the full topology", () =>
     cycles: { modules: [], calls: [] },
   };
   expect(project(g, defaults).items).toHaveLength(10);
+  const run = projector(g);
+  const grouped = run({ ...defaults, connected: true });
+  expect(grouped.items).toHaveLength(3);
+  expect(grouped.isolated).toBe(7);
+  expect(run(defaults)).toEqual(project(g, defaults));
   expect(project(g, { ...defaults, expanded: ["d0"] }).items).toHaveLength(50);
   const opts = {
     ...defaults,
@@ -28,6 +40,14 @@ it("caps large views after finding paths and preserves the full topology", () =>
   };
   const p = project(g, opts);
   expect(p.items).toHaveLength(300);
+  expect(run(opts)).toEqual(p);
+  expect(
+    run({ ...opts, selected: "", target: "" }).wires.every(
+      (w) => !w.path && w.distance === undefined,
+    ),
+  ).toBe(true);
+  expect(run({ ...opts, relation: "CALLS" }).wires).toHaveLength(0);
+  expect(run(opts)).toEqual(p);
   expect(p.path).toEqual([0, 1]);
   expect(p.wires.every((w) => w.path)).toBe(true);
   expect(project(g, { ...opts, focus: true }).items).toHaveLength(3);
@@ -76,8 +96,15 @@ it("preserves evidence, cycle filters, direct and indirect highlights, and non-o
       true,
     );
     const boxes = Object.values(positions).map((pt) => ({ ...pt, w: 236, h: 64 }));
-    for (const l of lines(g, { ...p, positions }, horizontal))
-      if (l.show) boxes.push({ x: l.cx - 61, y: l.cy - 10, w: 122, h: 20 });
+    const scene = { ...p, positions };
+    const art = lines(g, scene, horizontal);
+    expect(lines(g, scene, horizontal, () => false).every((l) => !l.show)).toBe(true);
+    const bounds = drawingBounds(scene, art);
+    for (const l of art) {
+      expect(l.cx - 61).toBeGreaterThanOrEqual(bounds.x);
+      expect(l.cy + 10).toBeLessThanOrEqual(bounds.y + bounds.height);
+    }
+    for (const l of art) if (l.show) boxes.push({ x: l.cx - 61, y: l.cy - 10, w: 122, h: 20 });
     expect(boxes.some((a, i) => boxes.slice(i + 1).some((b) => overlaps(a, b)))).toBe(false);
   }
 });
