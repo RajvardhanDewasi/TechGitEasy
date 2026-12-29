@@ -40,24 +40,28 @@ test("source aliases, search, tabs, map, local position and mobile", async ({
   const search = main.getByLabel("Search repository text");
   await expect(search).toBeFocused();
   await main.getByLabel("Regex").check();
-  // Reproduce a cold worker download longer than the expression execution budget.
-  let delayed = false;
-  await page.route(
-    /worker[^/]*\.js(?:[?#].*)?$/i,
-    async (route) => {
-      delayed = true;
-      await new Promise((resolve) => setTimeout(resolve, 2200));
-      await route.continue();
-    },
-    { times: 1 },
-  );
-  await search.fill("calc[(]");
-  await main
+  // Even an uncached first query must not need a worker script download.
+  await context.setOffline(true);
+  const result = main
     .locator(".real-code section")
     .first()
-    .getByText(/a.ts:3 ·/)
-    .click();
-  expect(delayed).toBe(true);
+    .getByText(/a.ts:3 ·/);
+  try {
+    const localWorker = page.waitForEvent("worker", {
+      predicate: (worker) => worker.url().startsWith("blob:"),
+      timeout: 10000,
+    });
+    await search.fill("calc[(]");
+    await Promise.all([localWorker, expect(result).toBeVisible({ timeout: 10000 })]);
+    await search.fill("[");
+    await expect(main.getByText("Invalid regular expression.")).toBeVisible();
+    await search.fill("privateSubject");
+    await search.fill("calc[(]");
+    await expect(result).toBeVisible();
+  } finally {
+    await context.setOffline(false);
+  }
+  await result.click();
   await expect(editor).toHaveAttribute("data-line", "3");
   await expect(main.locator(".source-occurrence").first()).toBeVisible();
   const call = editor

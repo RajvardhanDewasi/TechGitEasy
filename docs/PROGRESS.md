@@ -54,3 +54,9 @@ Lint, type checking, formatting, production build, 114 unit tests and 48 Chrome 
 Live graph verification reproduced a search worker termination during script loading at 1,806 ms. Both ZIP and public GitHub searches succeeded when the browser cached the scripts first. The search worker now signals readiness before receiving the local query and files. Startup has a separate 20-second deadline. The 1.8-second execution limit and cancellation on query changes remain in place.
 
 Local production build, lint, types, formatting, 114 unit tests and six focused Chrome scenarios passed. The source navigation test delays a worker download by 2.2 seconds before checking the matching line.
+
+## Network-independent search startup
+
+A fresh Vercel session could exceed even the separate startup deadline while fetching worker scripts. Code Explorer now carries the search code and starts a local Blob worker for each debounced query. The 20-second startup guard now covers a stalled browser. The 1.8-second expression limit remains separate. Browser policy must permit Blob workers.
+
+The production build, lint, types, formatting, 114 unit tests and four focused Chrome scenarios passed. The first searches against a synthetic ZIP and a public p-limit import both succeeded with Chrome offline after loading the editor. The ZIP check also exercised invalid and replaced queries.

@@ -1,3 +1,4 @@
+import { createSearchWorker } from "@/workers/search.worker";
 import { useEffect, useState, useRef } from "react";
 import type { Project } from "@/ingestion/analyze";
 import type { Folder } from "@/ingestion/scan";
@@ -58,16 +59,14 @@ export function Files({
   const path = single ? current : "";
   useEffect(() => {
     if (!query) return;
-    let worker: Worker | undefined, limit: ReturnType<typeof setTimeout> | undefined;
+    let job: ReturnType<typeof createSearchWorker> | undefined,
+      limit: ReturnType<typeof setTimeout> | undefined;
     let stopped = false;
     function stop() {
       stopped = true;
       clearTimeout(limit);
-      if (worker) {
-        worker.onerror = null;
-        worker.onmessage = null;
-        worker.terminate();
-      }
+      job?.dispose();
+      job = undefined;
     }
     function finish(value: Match[] | string) {
       if (stopped) return;
@@ -76,15 +75,10 @@ export function Files({
     }
     const timer = setTimeout(() => {
       try {
-        const current = new Worker(new URL("../../workers/search.worker.ts", import.meta.url), {
-          type: "module",
-        });
-        worker = current;
-        // Cold downloads must not consume the bounded expression execution time.
-        limit = setTimeout(
-          () => finish("Search could not start. Check your connection and try again."),
-          20000,
-        );
+        job = createSearchWorker();
+        const current = job.worker;
+        // Guard a stalled browser separately from the expression execution budget.
+        limit = setTimeout(() => finish("Local search could not start."), 20000);
         current.onerror = () => finish("Search unavailable.");
         current.onmessage = ({ data }: MessageEvent<SearchReply>) => {
           if (stopped) return;

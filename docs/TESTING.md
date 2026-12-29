@@ -152,7 +152,7 @@ Use `npm run test -- tests/unit/scene.test.ts` for projections, traversal, place
 
 ## Phase 8 · Imported source
 
-Run npm run test -- tests/unit/source.test.ts tests/unit/ingestion.test.ts for alias resolution, duplicate names, bounded search and editor partition checks. Run npm run test:e2e -- source.spec.ts semantic.spec.ts ingestion.spec.ts map.spec.ts with Chrome for ZIP, keyboard, map and local link navigation. The public fixture flag from Phase 7 enables p-limit and TriageDesk. Review desktop and phone captures. Search returns the first non-empty match per matching line up to 100 lines. The query limit is 120 UTF-16 units and worker timeout is 1.8 seconds.
+Run npm run test -- tests/unit/source.test.ts tests/unit/ingestion.test.ts for alias resolution, duplicate names, bounded search and editor partition checks. Run npm run test:e2e -- source.spec.ts semantic.spec.ts ingestion.spec.ts map.spec.ts with Chrome for ZIP, keyboard, map and local link navigation. The public fixture flag from Phase 7 enables p-limit and TriageDesk. Review desktop and phone captures. Search returns the first non-empty match per matching line up to 100 lines. The query limit is 120 UTF-16 units and search execution is limited to 1.8 seconds after worker readiness. ZIP and public GitHub checks disconnect the browser after opening Code Explorer and before the first search. The initial app load and fetching GitHub files still require connectivity.
 
 ## Phase 9 · Change impact
 

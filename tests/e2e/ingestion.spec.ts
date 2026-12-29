@@ -149,14 +149,20 @@ if (process.env.LIVE_GITHUB === "1")
         await expect(def).toBeVisible();
       }
       if (await def.isVisible()) await def.click();
-      await page.getByLabel("Search repository text").fill("export");
-      await page
+      const result = page
         .locator(".real-code section")
         .first()
         .locator("button.row")
         .filter({ hasText: /:\d+ · / })
-        .first()
-        .click();
+        .first();
+      await page.context().setOffline(true);
+      try {
+        await page.getByLabel("Search repository text").fill("export");
+        await expect(result).toBeVisible({ timeout: 10000 });
+      } finally {
+        await page.context().setOffline(false);
+      }
+      await result.click();
       await expect(page.locator(".monaco-editor").first()).toBeVisible({ timeout: 30000 });
       await page.goto("/workspace/repositories");
       await page.reload();
