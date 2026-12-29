@@ -1,3 +1,4 @@
+import { Invitation } from "@/features/tour/entry";
 import type { Metadata } from "next";
 import { ArrowRight, CirclePlay, Globe } from "lucide-react";
 import { MarketingNavbar } from "@/components/landing/navigation";
@@ -53,6 +54,7 @@ export default function Home() {
                 How it works
               </a>
             </div>
+            <Invitation />
             <small>
               <Globe size={14} /> Browser-based analysis. No setup required for the demo.
             </small>

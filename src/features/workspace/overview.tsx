@@ -39,7 +39,7 @@ export function Overview() {
           Compare A → B
         </Link>
       </div>
-      <div className="metrics">
+      <div data-tour="overview" className="metrics">
         {metrics.map(([label, num, id]) => (
           <Link key={label} href={demoHref(id)}>
             <strong>{num}</strong>
@@ -59,7 +59,7 @@ export function Overview() {
               </Link>
             ))}
           </div>
-          <div className="box">
+          <div className="box" data-tour="structure">
             <h2>Source structure</h2>
             {Array.from(new Set(A.files.map((f) => f.language))).map((l) => (
               <div key={l} className="row">

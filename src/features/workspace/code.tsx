@@ -214,7 +214,7 @@ export default function Code({ s, id, line }: ToolProps) {
         {files && <Tree s={s} current={file.id} open={open} />}
         {!mobile && tree && <Splitter side="files" width={left} resize={leftWidth} />}
         {(!mobile || pane === "source") && (
-          <section className="editor-panel">
+          <section data-tour="source" className="editor-panel">
             <div className="file-tabs">
               {openTabs.map((x) => (
                 <div key={x} data-active={x === file.id}>

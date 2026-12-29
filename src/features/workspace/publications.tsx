@@ -103,7 +103,7 @@ function Publication({ s, id, compare, report }: ToolProps & { report: boolean }
         )}
       </section>
       <section className="stack">
-        <div className="bar">
+        <div data-tour="documentation" className="bar">
           <div className="seg">
             {["Preview", "Markdown"].map((t, i) => (
               <button key={t} aria-pressed={raw === !!i} onClick={() => source(!!i)}>

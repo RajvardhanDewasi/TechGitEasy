@@ -66,3 +66,9 @@ The production build, lint, types, formatting, 114 unit tests and four focused C
 Reviewed all 14 worker entry points. ZIP import, semantic analysis and the layout worker shared by architecture and impact previously counted asset downloads against execution limits. Their timers now follow worker readiness. The other workers have no equivalent network startup deadline. See [architecture](ARCHITECTURE.md#worker-startup-and-execution-budgets).
 
 Production build, lint, types, formatting, 118 unit tests and 51 Chrome scenarios passed locally. These included ZIP and public p-limit imports with worker requests held while the browser clock advanced 95 seconds per start. The optional TriageDesk check was excluded.
+
+## Interactive PaperTrade tour
+
+The home page and workspace Help launch a [ten-step walkthrough](ARCHITECTURE.md#guided-papertrade-tour). The tour uses the existing graph, source, snapshot diff, impact paths, test priorities, offline assistant citations and local Markdown export. No credentials are required.
+
+Local production verification covered 52 Chrome scenarios in the full run. After focus and alignment adjustments the rebuilt app passed all four [tour checks](../tests/e2e/tour.spec.ts), including an added unsaved ZIP and missing-target recovery case. Desktop and mobile screenshots were inspected at 1366 and 390 CSS pixels. The tests checked the downloaded Markdown and observed no AI requests. Lint, typecheck, production build and 118 unit and integration tests passed. Hosting remains unchanged.

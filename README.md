@@ -4,6 +4,8 @@
 
 [Open workspace](https://techgiteasy.vercel.app/workspace) · [Try PaperTrade](https://techgiteasy.vercel.app/workspace/papertrade/overview) · [Import a repository](https://techgiteasy.vercel.app/workspace/import) · [Run locally](#run-locally)
 
+Choose **Take Interactive Tour** on the home page or **Help → Start Product Tour** in the workspace. Follow a PaperTrade valuation change from the graph to its tests, check a cited offline answer and export Markdown. Use Tab to reach highlighted actions, the arrow keys in the guide to move between steps, and Escape to return to your workspace.
+
 [![PaperTrade function graph with getSummary selected and its incoming and outgoing calls in the inspector](docs/screenshots/architecture.png)](https://techgiteasy.vercel.app/workspace/papertrade/architecture?v=A&id=summary)
 
 *PaperTrade, snapshot A. Select a function to inspect callers, open its definition, or trace the potential impact of a change. All screenshots use this bundled, hand-authored example.*

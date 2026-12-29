@@ -1,5 +1,13 @@
 # System architecture
 
+## Guided PaperTrade tour
+
+The landing action and workspace Help open one lazy [guide](../src/features/tour/tour.tsx). Its [step registry](../src/features/tour/steps.ts) pairs Next.js demo routes with stable `data-tour` targets, readiness checks and interaction results. The modal loads a fresh same-origin frame per guided view. This leaves the original page mounted, including unsaved local work. Only sample identifiers enter the frame URL. The frame cannot resume the parent tour recursively.
+
+The guide measures targets while active, including transformed graph nodes. Its non-intercepting ring follows the target and the instruction card has reserved space outside the frame. After ten seconds without a target the visitor can reload the view or continue. Navigating to a citation also offers a return action. Graph selection, snapshot comparison and the offline question use existing PaperTrade handlers.
+
+Session storage holds the step number. Refresh restarts that step and resets temporary interactions. Local storage remembers dismissal or completion. With storage disabled the tour still runs in memory. A browser reload retains normal workspace limitations for unsaved imports. The tour adds no server endpoint, AI calls or third-party assets.
+
 ## Phase 4 ingestion
 
 The [controller](../src/features/workspace/intake.tsx) previews public metadata directly with GitHub. A [single-use worker](../src/workers/import.worker.ts) receives an immutable public revision or a local File. The [shared pipeline](../src/ingestion) produces Project with virtual tree, accepted files and evidence. An explicit save publishes one complete Dexie transaction. Text search uses another temporary worker. The inspector opens within the existing route and keeps paths out of URLs. PaperTrade retains its own evidence model. No private source reaches a server. Read [ingestion](REPOSITORY_INGESTION.md) and [analysis interfaces](SEMANTIC_ANALYSIS.md). Future source retrieval proposals below are superseded by this direct-browser approach.

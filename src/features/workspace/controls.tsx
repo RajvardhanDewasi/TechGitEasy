@@ -1,4 +1,5 @@
 "use client";
+import { startTour } from "../tour/entry";
 import { Session } from "./session";
 import { device } from "./device";
 import type { Imported } from "@/storage/local";
@@ -77,6 +78,17 @@ export function HelpDialog({
       onCloseAutoFocus={restore}
       className="ws-dialog"
     >
+      <button
+        data-tour-launch=""
+        className="button"
+        data-variant="primary"
+        onClick={() => {
+          close();
+          startTour();
+        }}
+      >
+        Start Product Tour
+      </button>
       <Shortcuts />
       <div className="help-topics">
         {[

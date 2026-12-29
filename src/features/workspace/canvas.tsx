@@ -54,7 +54,12 @@ function GraphCard({ data: d }: NodeProps<Card>) {
           : tone(d.kind)) +
     ")";
   return (
-    <div className="graph-card" data-active={d.active} style={{ opacity: d.dim ? 0.48 : 1 }}>
+    <div
+      className="graph-card"
+      data-tour={d.name === "calculatePortfolioValue" ? "valuation" : undefined}
+      data-active={d.active}
+      style={{ opacity: d.dim ? 0.48 : 1 }}
+    >
       <Handle type="target" position={d.horizontal ? Position.Left : Position.Top} />
       <Icon size={20} style={{ color }} />
       <div>

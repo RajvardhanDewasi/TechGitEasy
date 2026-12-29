@@ -37,7 +37,7 @@ function Findings({ s, id, depth }: { s: Snapshot; id: string; depth: number }) 
         effects require verification.{" "}
         {all.length > hits.length && "Partial result · depth limit reached."}
       </p>
-      <div className="facts">
+      <div className="facts" data-tour="counts">
         {[
           ["Direct", hits.filter((h) => !h.inferred && h.path.length === 1)],
           ["Indirect", hits.filter((h) => !h.inferred && h.path.length > 1)],
@@ -52,7 +52,7 @@ function Findings({ s, id, depth }: { s: Snapshot; id: string; depth: number }) 
       </div>
       {hits.length ? (
         <>
-          <div className="impact-map">
+          <div data-tour="impact" className="impact-map">
             <Canvas
               s={s}
               selected={focus}
@@ -138,7 +138,7 @@ function Comparison() {
         ))}
         <p>{files.filter((c) => c.status === "Added").length} files added</p>
       </div>
-      <div className="diff">
+      <div data-tour="change" className="diff">
         {[before, after].map((lines, i) => (
           <div key={i}>
             <h3>{i ? "After · B" : "Before · A"}</h3>
@@ -202,6 +202,7 @@ export default function Impact({ s, id, compare }: ToolProps) {
         {["Analyze a component", "Compare snapshots"].map((x, i) => (
           <button
             key={x}
+            data-tour={i ? "compare" : undefined}
             aria-pressed={comparison === !!i}
             onClick={() => {
               mode(!!i);

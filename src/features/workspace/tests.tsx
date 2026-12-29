@@ -65,7 +65,7 @@ export default function Tests({ s, id, compare }: ToolProps) {
           ))}
         </Select>
       </div>
-      <div className="box">
+      <div className="box" data-tour="tests">
         {rows
           .filter((r) => filter === "All priorities" || filter === r.priority)
           .map((r) => (

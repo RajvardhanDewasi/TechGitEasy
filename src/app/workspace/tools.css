@@ -1023,3 +1023,42 @@ html:has(.ws-shell[data-reduce="true"]) * {
 .flow-wrap:has([data-graph-scale="medium"]) .graph-card b[data-long="true"] {
   font-size: 13px;
 }
+
+/* Only the guided PaperTrade frame opts into these annotations. */
+html[data-walkthrough]
+  [data-tour="source"]
+  :is(.view-line, .source-lines > span):nth-child(n + 2):nth-child(-n + 5) {
+  background: color-mix(in srgb, var(--primary) 11%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-walkthrough] [data-tour="impact"] .react-flow__edge-path {
+    animation: trace-impact 1s linear 5;
+  }
+  @keyframes trace-impact {
+    0%,
+    95% {
+      stroke-dasharray: 12 4;
+    }
+    to {
+      stroke-dasharray: 12 4;
+      stroke-dashoffset: 32;
+    }
+  }
+}
+
+@media (max-width: 760px) {
+  html[data-walkthrough] [data-tour="change"] pre {
+    max-height: min(31dvh, 12rem);
+    font-size: 12px;
+    line-height: 1.6;
+  }
+  html[data-walkthrough] .flow-wrap:has([data-graph-scale="small"]) [data-tour="valuation"] b {
+    font-size: 20px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.05;
+  }
+}
+html[data-embedded-demo] [data-tour-launch] {
+  display: none;
+}

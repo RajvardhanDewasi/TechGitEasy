@@ -178,7 +178,7 @@ export default function Assistant() {
             </div>
             <div aria-live="polite">
               {thread.map(({ text, reply }, i) => (
-                <article className="box mb-3" key={thread.length - i}>
+                <article data-tour="answer" className="box mb-3" key={thread.length - i}>
                   <h3>{text}</h3>
                   {reply ? (
                     <>
@@ -226,7 +226,16 @@ export default function Assistant() {
               {examples
                 .filter((x) => thread[0]?.reply !== x)
                 .map((x) => (
-                  <button className="pill" key={x.question} onClick={() => send(x.question)}>
+                  <button
+                    className="pill"
+                    data-tour={
+                      x.question === "Where is portfolio value calculated?"
+                        ? "question"
+                        : undefined
+                    }
+                    key={x.question}
+                    onClick={() => send(x.question)}
+                  >
                     {x.question}
                   </button>
                 ))}
