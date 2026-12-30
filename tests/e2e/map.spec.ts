@@ -42,10 +42,14 @@ test("imported architecture, layout, source navigation, local deep links and exp
   await expect(canvas.locator(".react-flow__minimap-node").first()).toBeVisible();
   await map.scrollIntoViewIfNeeded();
   await map.screenshot({ path: info.outputPath("map.png") });
+  await button("Detailed").click();
+  await button("Files + APIs").click();
+  await button("Filters").click();
   await map.getByLabel("Edge labels").selectOption("Off");
-  await expect(canvas.locator(".map-wire text")).toHaveCount(0);
+  await expect(canvas.locator(".arc-label text")).toHaveCount(0);
   await map.getByLabel("Edge labels").selectOption("On");
-  await expect(canvas.locator(".map-wire text").first()).toBeVisible();
+  await expect(canvas.locator(".arc-label text").first()).toBeVisible();
+  await button("Hide filters").click();
   await canvas.getByText("leaf.ts", { exact: true }).dblclick();
   await expect(map.locator("aside strong")).toContainText("leaf.ts");
   await button("Clear selection").click();
@@ -64,6 +68,7 @@ test("imported architecture, layout, source navigation, local deep links and exp
   await canvas.locator(".react-flow__controls-zoomin").click();
   await expect.poll(() => viewport.getAttribute("style")).not.toBe(original);
   await canvas.locator(".react-flow__controls-fitview").click();
+  await button("Filters").click();
   await map.getByLabel("Map relationship").selectOption("IMPORTS");
   await expect(canvas.locator(".react-flow__edge")).toHaveCount(5);
   await map.getByRole("button", { name: /Hide isolated/ }).click();
@@ -72,17 +77,22 @@ test("imported architecture, layout, source navigation, local deep links and exp
   await expect(canvas.locator(".graph-card")).toHaveCount(6);
   await map.getByLabel("Map node type").selectOption("File");
   await expect(canvas.locator(".graph-card")).toHaveCount(4);
+  await button("Hide filters").click();
   await button("API").click();
   await expect(canvas.getByText("GET /api/items")).toBeVisible();
   await button("Tests").click();
-  await expect(canvas.getByText("entry.test.ts")).toBeVisible();
+  await expect(canvas.getByText("entry.test.ts", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Use light theme" }).first().click();
   await map.getByLabel("Map layout").selectOption("Horizontal");
   await expect(map.getByText(/Arranging graph/)).toHaveCount(0);
   await button("Directories").click();
-  await canvas.getByText("core", { exact: true }).click();
+  await canvas
+    .locator(".graph-card b")
+    .filter({ hasText: /^core$/ })
+    .click();
   await map.getByText(/Expand directory/).click();
   await canvas.getByText("middle.ts", { exact: true }).click();
+  await expect(map.locator("aside strong")).toContainText("middle.ts");
   await button("Expand module").click();
   await expect(canvas.getByText("middle", { exact: true })).toBeVisible();
   await button("Functions").click();
@@ -96,6 +106,7 @@ test("imported architecture, layout, source navigation, local deep links and exp
   await button("Fullscreen").click();
   await expect(button("Exit fullscreen")).toBeVisible();
   await page.keyboard.press("Escape");
+  await map.locator(".arc-menu summary").click();
   for (const ext of ["JSON", "SVG", "PNG"]) {
     const event = page.waitForEvent("download", { timeout: 8000 });
     await button(ext).click();
@@ -126,10 +137,14 @@ test("imported architecture, layout, source navigation, local deep links and exp
   await expect(map.getByLabel("Map layout")).toHaveValue("Vertical");
   await expect(map.locator("aside strong")).toHaveText("privateMapLeaf");
   await page.goto(url);
+  // The hash resolves asynchronously. The previous Functions view has the same selection.
+  await expect(map.getByLabel("Graph view")).toHaveValue("All");
   await expect(map.locator("aside strong")).toHaveText("privateMapLeaf");
+  await button("Filters").click();
   await button("Cycles").click();
   await expect(canvas.locator(".graph-card")).toHaveCount(4);
   await button("Reset map").click();
+  await button("Hide filters").click();
   await map.getByLabel("Search map").fill("privateMapLeaf");
   await map
     .getByRole("button", { name: /privateMapLeaf · Function/ })

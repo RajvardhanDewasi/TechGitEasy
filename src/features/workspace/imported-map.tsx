@@ -1,8 +1,20 @@
 "use client";
+import { classify } from "@/analysis/graph/architecture";
 import { useOptions } from "./options";
 import { getViewportForBounds } from "@xyflow/react";
 import { useCallback, useEffect, useState, useMemo, useRef } from "react";
-import { Maximize2, Minimize2, RotateCcw, LocateFixed } from "lucide-react";
+import {
+  UnfoldVertical,
+  FoldVertical,
+  PanelLeft,
+  PanelRight,
+  Presentation,
+  Download,
+  Maximize2,
+  Minimize2,
+  RotateCcw,
+  LocateFixed,
+} from "lucide-react";
 import type { Graph } from "@/analysis/graph/build";
 import type { Result } from "@/analysis/semantic/model";
 import type { Index } from "@/analysis/semantic";
@@ -24,6 +36,7 @@ import { card, lines, overlaps, exportMap, drawingBounds } from "./map-art";
 import { schema, initial, useLayout, type State } from "./map-state";
 import "./imported-map.css";
 type Props = {
+  name?: string;
   saved: boolean;
   result: Result;
   graph: Graph;
@@ -47,15 +60,33 @@ export default function ImportedMap(p: Props) {
       const parsed = schema.safeParse(row?.state);
       let state =
         row?.completed === result.completed && parsed.success
-          ? parsed.data
-          : { ...initial, options: { ...defaults, horizontal: layout === "Horizontal" } };
+          ? parsed.data.options.view === "Architecture" &&
+            !parsed.data.options.limit &&
+            !parsed.data.options.selected &&
+            !parsed.data.options.expanded.length
+            ? {
+                ...parsed.data,
+                options: { ...parsed.data.options, view: "System" as const, limit: 36 },
+                viewport: undefined,
+              }
+            : parsed.data
+          : {
+              ...initial,
+              options: { ...initial.options, horizontal: layout === "Horizontal" },
+            };
       let message = "";
       if (link) {
         if (link.completed === result.completed) {
           const group = link.node.startsWith("d");
           state = {
             ...initial,
-            options: { ...defaults, view: group ? "Directories" : "All", selected: link.node },
+            savedViews: state.savedViews,
+            options: {
+              ...defaults,
+              limit: 36,
+              view: group ? "Directories" : "All",
+              selected: link.node,
+            },
           };
         } else message = "This link belongs to an older analysis. Showing the current graph.";
       }
@@ -75,6 +106,7 @@ export default function ImportedMap(p: Props) {
   );
 }
 function Workspace({
+  name = "Repository",
   graph: g,
   go,
   index,
@@ -94,7 +126,6 @@ function Workspace({
     [message, tell] = useState(loaded.message),
     [list, showList] = useState(false),
     [filters, toggleFilters] = useState(false),
-    [labels, setLabels] = useState(prefs.labels ? "Auto" : "Off"),
     [full, fullscreen] = useState(false),
     [term, search] = useState(""),
     [edge, inspect] = useState<number>(),
@@ -105,8 +136,45 @@ function Workspace({
   useEffect(() => {
     if (active) root.current?.scrollIntoView({ block: "start" });
   }, [active]);
+  const labels = state.labels ?? (prefs.labels ? "Auto" : "Off"),
+    mini = state.mini ?? prefs.map,
+    heat = state.heat ?? false;
+  function setLabels(value: string) {
+    update((old) => ({ ...old, labels: value === "Off" || value === "On" ? value : "Auto" }));
+  }
+  function minimap(value: boolean) {
+    update((old) => ({ ...old, mini: value }));
+  }
+  function heatmap(value: boolean) {
+    update((old) => ({ ...old, heat: value }));
+  }
   const o = state.options;
-  const { scene, pending, retry } = useLayout(g, o, active);
+
+  const arch = useMemo(() => classify(g, result), [g, result]);
+  const groups = useMemo(() => Object.values(arch.groups), [arch]);
+  const [right, panel] = useState(true),
+    [present, presentation] = useState(false),
+    [label, rename] = useState(""),
+    [leftWidth, leftSize] = useState(228),
+    [rightWidth, rightSize] = useState(286);
+  const [columns, resizeColumns] = useState(4);
+  const narrow = columns === 1;
+  useEffect(() => {
+    const el = root.current;
+    if (!active || !el) return;
+    const resize = new ResizeObserver(() => {
+      const count =
+        el.clientWidth < 540 ? 1 : el.clientWidth < 760 ? 2 : el.clientWidth < 1030 ? 3 : 4;
+      if (count !== columns) {
+        refit.current = true;
+        resizeColumns(count);
+      }
+    });
+    resize.observe(el);
+    return () => resize.disconnect();
+  }, [active, columns]);
+  const projection = useMemo(() => ({ ...o, columns }), [o, columns]);
+  const { scene, pending, retry } = useLayout(g, projection, active, arch);
   const s = useMemo(() => {
     if (!scene) return;
     if (!Object.keys(state.moved).length) return scene;
@@ -119,25 +187,34 @@ function Workspace({
   }, [scene, state.moved]);
   const art = useMemo(() => {
     if (!s) return [];
-    const dense = s.wires.length > 16;
+    const dense = s.wires.length > 12;
     return lines(g, s, o.horizontal, (i) => {
       const wire = s.wires[i]!;
       return (
         labels !== "Off" &&
-        (labels === "On" || !dense || wire.path || wire.distance === 1 || i === edge)
+        (labels === "On" ||
+          (wire.ids.length > 1 && o.view === "System" && wire.ids.length >= 5 && !narrow) ||
+          !dense ||
+          wire.path ||
+          wire.distance === 1 ||
+          i === edge)
       );
     });
-  }, [s, g, o.horizontal, labels, edge]);
+  }, [s, g, o.horizontal, o.view, labels, edge, narrow]);
   const bounds = useMemo(() => (s?.items.length ? drawingBounds(s, art) : undefined), [s, art]);
-  const fit = useCallback(() => {
-    const el = root.current?.querySelector(".flow-wrap");
-    if (bounds && flow && el?.clientWidth && el.clientHeight)
-      void flow.setViewport(
-        getViewportForBounds(bounds, el.clientWidth, el.clientHeight, 0.025, 1.18, 0.08),
-      );
-  }, [bounds, flow]);
+  const fit = useCallback(
+    (readable = false) => {
+      const el = root.current?.querySelector(".flow-wrap");
+      if (bounds && flow && el?.clientWidth && el.clientHeight)
+        void flow.setViewport(viewport(bounds, el.clientWidth, el.clientHeight, readable));
+    },
+    [bounds, flow],
+  );
   const selected = s?.items.find((m) => m.id === o.selected);
-  const node = selected && !selected.dir ? g.nodes[selected.members[0]!] : undefined;
+  const node =
+    selected && !selected.component && !selected.dir
+      ? g.nodes[selected.members[0]!]
+      : undefined;
   const symbol = node && index.getSymbolById(node.key);
   const kinds = useMemo(() => [...new Set(g.nodes.map((n) => n.kind))].sort(), [g]);
   const types = useMemo(() => [...new Set(g.edges.map((e) => e.type))].sort(), [g]);
@@ -155,7 +232,15 @@ function Workspace({
     const members = new Set(selected?.members);
     if (edge !== undefined && s?.wires[edge]) return s.wires[edge]!.ids;
     return selected
-      ? g.edges.flatMap((e, i) => (members.has(e.from) || members.has(e.to) ? [i] : []))
+      ? g.edges.flatMap((e, i) =>
+          (
+            selected.component
+              ? members.has(e.from) !== members.has(e.to)
+              : members.has(e.from) || members.has(e.to)
+          )
+            ? [i]
+            : [],
+        )
       : [];
   }, [selected, edge, s, g]);
   useEffect(() => {
@@ -164,13 +249,16 @@ function Workspace({
       void device(scope)
         .then((db) => db.saveMap(result, state))
         .catch(() => tell("Unable to save map settings."));
-    }, 200);
+    }, 100);
     return () => clearTimeout(timer);
   }, [scope, saved, result, state]);
   useEffect(() => {
     if (!full) return;
     const escape = (e: KeyboardEvent) => {
-      if (e.key === "Escape") fullscreen(false);
+      if (e.key === "Escape") {
+        fullscreen(false);
+        presentation(false);
+      }
     };
     window.addEventListener("keydown", escape);
     return () => window.removeEventListener("keydown", escape);
@@ -189,7 +277,7 @@ function Workspace({
         refit.current = false;
       } else if (refit.current) {
         refit.current = false;
-        fit();
+        fit(true);
       }
     });
     return () => cancelAnimationFrame(frame);
@@ -200,25 +288,62 @@ function Workspace({
     if (layout) refit.current = true;
     update((old) => ({
       ...old,
-      ...(layout ? { moved: {}, viewport: undefined } : {}),
+      ...(layout
+        ? {
+            moved:
+              patch.horizontal !== undefined || patch.view !== undefined || patch.expanded
+                ? {}
+                : old.moved,
+            viewport: undefined,
+          }
+        : {}),
       options: { ...old.options, ...patch },
     }));
   }
   function select(id: string) {
+    if (narrow) toggleFilters(false);
+    panel(true);
     change({ selected: id, target: "" }, o.focus);
   }
   function reveal(i: number) {
+    if (narrow) toggleFilters(false);
     const id = vertex(i);
     center.current = id;
+    panel(true);
     search("");
     if (s?.items.some((m) => m.id === id)) {
       select(id);
       return;
     }
-    change({ ...defaults, view: "All", horizontal: o.horizontal, selected: id }, true);
+    change(
+      {
+        ...defaults,
+        branch: undefined,
+        leaf: undefined,
+        category: "",
+        connected: false,
+        view: "All",
+        limit: 36,
+        horizontal: o.horizontal,
+        selected: id,
+      },
+      true,
+    );
   }
   function expand(id: string) {
     const open = o.expanded.includes(id);
+    if (arch.groups[id]) {
+      change(
+        {
+          expanded: open ? o.expanded.filter((x) => x !== id) : [...o.expanded, id],
+          selected: "",
+          target: "",
+          focus: false,
+        },
+        true,
+      );
+      return;
+    }
     change(
       {
         expanded: open ? o.expanded.filter((k) => k !== id) : [...o.expanded, id],
@@ -245,6 +370,7 @@ function Workspace({
     update((old) => ({ ...old, moved: { ...old.moved, [id]: p } }));
   }
   function leave(fn: () => void) {
+    presentation(false);
     fullscreen(false);
     fn();
   }
@@ -270,7 +396,11 @@ function Workspace({
         <span className="min-w-0">
           {name} · {kind}
           <small className="block text-muted-foreground">
-            {m.dir ? m.members.length + " files" : g.nodes[m.members[0]!]!.at.path}
+            {m.component
+              ? m.component.files + " files"
+              : m.dir
+                ? m.members.length + " files"
+                : g.nodes[m.members[0]!]!.at.path}
           </small>
         </span>
         {m.cycle ? " · Cycle" : ""}
@@ -285,566 +415,981 @@ function Workspace({
       if (!el.clientWidth || el.clientWidth === previous) return;
       previous = el.clientWidth;
       const p = flow.getNode(o.selected)?.position;
-      if (p)
-        void flow.setCenter(p.x + 118, p.y + 32, { zoom: Math.min(1.1, el.clientWidth / 268) });
-      else fit();
+      if (p) void flow.setCenter(p.x + 118, p.y + 32, { zoom: flow.getZoom() });
+      else fit(true);
     });
     resize.observe(el);
     return () => resize.disconnect();
-  }, [flow, active, o.selected, list, fit]);
+  }, [flow, active, o.selected, list, fit, state.viewport]);
+  const summary = useMemo(() => {
+    if (!selected) return;
+    const ids = new Set(selected.members),
+      links = new Set<number>();
+    let incoming = 0,
+      outgoing = 0;
+    for (const i of related) {
+      const e = g.edges[i]!;
+      if (ids.has(e.from) !== ids.has(e.to)) {
+        if (ids.has(e.from)) {
+          outgoing++;
+          links.add(e.to);
+        } else {
+          incoming++;
+          links.add(e.from);
+        }
+      }
+    }
+    return {
+      incoming,
+      outgoing,
+      functions: selected.members.filter((i) =>
+        ["Method", "Function", "Arrow", "Constructor"].includes(g.nodes[i]!.kind),
+      ).length,
+      related: [...new Set([...links, ...selected.members])].filter((i) =>
+        ["API", "Test"].includes(g.nodes[i]!.kind),
+      ),
+    };
+  }, [selected, related, g]);
   if (!active) return null;
-
+  function mode(view: Options["view"], branch?: string, leaf?: string) {
+    search("");
+    if (narrow) toggleFilters(false);
+    change(
+      {
+        ...defaults,
+        category: "",
+        connected: false,
+        limit: 36,
+        view,
+        horizontal: o.horizontal,
+        branch,
+        leaf,
+      },
+      true,
+    );
+  }
+  function drill(id: string) {
+    const group = arch.groups[id];
+    if (group) {
+      if (group.parent) mode("Detailed", group.parent, id);
+      else mode("Module", id);
+    } else if (id.startsWith("d")) expand(id);
+    else {
+      center.current = id;
+      select(id);
+    }
+  }
+  function showWire(i: number) {
+    panel(true);
+    if (narrow) toggleFilters(false);
+    inspect(i);
+  }
+  function resetLayout() {
+    refit.current = true;
+    update((old) => ({ ...old, moved: {}, viewport: undefined, options: { ...old.options } }));
+  }
+  function guide(step: number) {
+    if (!s?.items.length) return;
+    const now = s.items.findIndex((m) => m.id === o.selected);
+    const item = s.items[(Math.max(-1, now) + step + s.items.length) % s.items.length]!;
+    center.current = item.id;
+    select(item.id);
+  }
+  function resize(side: "left" | "right") {
+    const current = side === "left" ? leftWidth : rightWidth,
+      set = side === "left" ? leftSize : rightSize;
+    const shift = (delta: number) =>
+      set(Math.max(208, Math.min(410, current + delta * (side === "left" ? 1 : -1))));
+    return (
+      <div
+        className={"arc-resize " + side}
+        role="separator"
+        aria-orientation="vertical"
+        aria-label={"Resize " + side + " panel"}
+        aria-valuenow={current}
+        aria-valuemin={208}
+        aria-valuemax={410}
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+            e.preventDefault();
+            shift(e.key === "ArrowLeft" ? -15 : 15);
+          }
+        }}
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          e.currentTarget.dataset.start = String(
+            e.clientX - current * (side === "left" ? 1 : -1),
+          );
+        }}
+        onPointerMove={(e) => {
+          if (e.currentTarget.hasPointerCapture(e.pointerId))
+            set(
+              Math.max(
+                208,
+                Math.min(
+                  410,
+                  (e.clientX - Number(e.currentTarget.dataset.start)) *
+                    (side === "left" ? 1 : -1),
+                ),
+              ),
+            );
+        }}
+      />
+    );
+  }
+  const modes = ["System", "Module", "Detailed"] as const;
+  const detail = o.view !== "System" && o.view !== "Module";
+  const variants = views.filter((v) => !["System", "Module", "Detailed"].includes(v));
+  const component = selected?.component;
+  const showInspector = right && (!!selected || edge !== undefined) && !present;
   return (
     <div
       ref={root}
-      data-filters={filters}
-      className={"import-map stack" + (full ? " map-full" : "")}
+      data-present={present}
+      data-narrow={narrow}
+      className={"import-map" + (full ? " map-full" : "")}
     >
-      <div className="bar spread">
-        <h2>Architecture map</h2>
-        <button
-          className="pill mobile-map-toggle"
-          aria-expanded={filters}
-          onClick={() => toggleFilters(!filters)}
-        >
-          {filters ? "Hide filters" : "Filters"}
-        </button>
-        <div className="bar">
+      {present ? (
+        <div className="arc-tools">
+          <strong>{name}</strong>
+          <span>{selected ? card(g, selected).name : o.view}</span>
+          <button onClick={() => guide(-1)}>Previous</button>
+          <button onClick={() => guide(1)}>Next</button>
           <button
-            className="pill"
-            aria-pressed={list}
             onClick={() => {
-              refit.current = true;
-              showList(!list);
+              presentation(false);
+              fullscreen(false);
             }}
           >
-            {list ? "Canvas view" : "List view"}
-          </button>
-          <button
-            className="pill"
-            onClick={() => {
-              refit.current = true;
-              inspect(undefined);
-              search("");
-              setLabels(prefs.labels ? "Auto" : "Off");
-              update({
-                ...initial,
-                options: { ...defaults, horizontal: prefs.layout === "Horizontal" },
-              });
-            }}
-          >
-            <RotateCcw size={14} /> Reset map
-          </button>
-          <button
-            className="pill"
-            aria-label={full ? "Exit fullscreen" : "Fullscreen"}
-            onClick={() => fullscreen(!full)}
-          >
-            {full ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+            Exit presentation
           </button>
         </div>
-      </div>
-      <div className="bar map-toolbar">
-        <select
-          className="pill mobile-map-toggle"
-          aria-label="Graph view"
-          value={o.view}
-          onChange={(event) =>
-            change(
-              {
-                ...defaults,
-                view: views.find((v) => v === event.target.value) ?? defaults.view,
-                horizontal: o.horizontal,
-              },
-              true,
-            )
-          }
-        >
-          {views.map((view) => (
-            <option key={view}>{view}</option>
-          ))}
-        </select>
-        <div className="seg">
-          {views.map((view) => (
+      ) : (
+        <>
+          <div className="arc-tools">
             <button
-              key={view}
-              aria-pressed={o.view === view}
-              onClick={() => change({ ...defaults, view, horizontal: o.horizontal }, true)}
+              title="Navigator and filters"
+              aria-label={filters ? "Hide filters" : "Filters"}
+              aria-expanded={filters}
+              onClick={() => toggleFilters(!filters)}
             >
-              {view}
+              <PanelLeft size={17} />
             </button>
-          ))}
-        </div>
-        <select
-          aria-label="Map layout"
-          className="pill"
-          value={o.horizontal ? "Horizontal" : "Vertical"}
-          onChange={(e) => change({ horizontal: e.target.value === "Horizontal" }, true)}
-        >
-          <option>Horizontal</option>
-          <option>Vertical</option>
-        </select>
-        <div className="map-advanced">
-          <select
-            aria-label="Map node type"
-            className="pill"
-            value={o.kind}
-            onChange={(e) => change({ kind: e.target.value, selected: "", target: "" }, true)}
-          >
-            <option value="">All node types</option>
-            {kinds.map((k) => (
-              <option key={k}>{k}</option>
-            ))}
-          </select>
-          <select
-            aria-label="Map relationship"
-            className="pill"
-            value={o.relation}
-            onChange={(e) => change({ relation: e.target.value }, true)}
-          >
-            <option value="">All relationships</option>
-            {types.map((t) => (
-              <option key={t}>{t}</option>
-            ))}
-          </select>
-        </div>
-      </div>
-      <div className="bar map-toolbar">
-        <Input
-          aria-label="Search map"
-          placeholder="Find a file, function or API…"
-          value={term}
-          onChange={(e) => search(e.target.value)}
-        />
-        <div className="map-advanced">
-          <select
-            className="pill"
-            aria-label="Highlight direction"
-            value={o.direction}
-            onChange={(e) => change({ direction: e.target.value as Options["direction"] })}
-          >
-            <option value="both">Both directions</option>
-            <option value="out">Outgoing</option>
-            <option value="in">Incoming</option>
-          </select>
-          <select
-            className="pill"
-            aria-label="Map depth"
-            value={o.depth}
-            onChange={(e) => change({ depth: Number(e.target.value) })}
-          >
-            {[1, 2, 3, 4, 5, 8, 12].map((n) => (
-              <option key={n} value={n}>
-                {n} hop{n === 1 ? "" : "s"}
-              </option>
-            ))}
-          </select>
-          <button
-            className="pill"
-            aria-pressed={o.cycles}
-            onClick={() =>
-              change(
-                {
-                  cycles: !o.cycles,
-                  view: o.cycles ? "Architecture" : "All",
-                  selected: "",
-                  target: "",
-                  relation: "",
-                  kind: "",
-                },
-                true,
-              )
-            }
-          >
-            Cycles
-          </button>
-          <button
-            className="pill"
-            aria-pressed={o.focus}
-            disabled={!selected && !o.focus}
-            onClick={() => change({ focus: !o.focus }, true)}
-          >
-            Focus mode
-          </button>
-          <label>
-            <input
-              type="checkbox"
-              checked={state.dim}
-              onChange={() => update({ ...state, dim: !state.dim })}
-            />{" "}
-            Dim unrelated
-          </label>
-          <label className="bar">
-            Labels
+            <div className="arc-modes">
+              {modes.map((v) => (
+                <button
+                  key={v}
+                  aria-pressed={v === "Detailed" ? detail : o.view === v}
+                  onClick={() => mode(v)}
+                >
+                  {v}
+                </button>
+              ))}
+            </div>
             <select
-              aria-label="Edge labels"
-              className="pill"
-              value={labels}
-              onChange={(e) => setLabels(e.target.value)}
+              aria-label="Graph view"
+              className="arc-mobile"
+              value={o.view}
+              onChange={(e) => mode(e.target.value as Options["view"])}
             >
-              <option>Auto</option>
-              <option>On</option>
-              <option>Off</option>
+              {views
+                .filter((v) => v !== "Architecture")
+                .map((v) => (
+                  <option key={v}>{v}</option>
+                ))}
             </select>
-          </label>
-          {(!!s?.isolated || o.connected) && (
+            <Input
+              aria-label="Search map"
+              placeholder="Find a file, function or API…"
+              value={term}
+              onChange={(e) => search(e.target.value)}
+            />{" "}
+            <select
+              aria-label="Map layout"
+              className="pill"
+              value={o.horizontal ? "Horizontal" : "Vertical"}
+              onChange={(e) => change({ horizontal: e.target.value === "Horizontal" }, true)}
+            >
+              <option>Horizontal</option>
+              <option>Vertical</option>
+            </select>{" "}
             <button
               className="pill"
-              aria-pressed={!!o.connected}
-              onClick={() =>
+              aria-pressed={o.focus}
+              disabled={!selected && !o.focus}
+              onClick={() => change({ focus: !o.focus }, true)}
+            >
+              Focus mode
+            </button>{" "}
+            <button
+              className="pill"
+              aria-pressed={list}
+              onClick={() => {
+                refit.current = true;
+                showList(!list);
+              }}
+            >
+              {list ? "Canvas view" : "List view"}
+            </button>
+            <details className="arc-menu">
+              <summary title="Export graph" aria-label="Export">
+                <Download size={16} /> Export
+              </summary>{" "}
+              {s && s.items.length > 0 && (
+                <div className="bar map-exports">
+                  {["PNG", "SVG", "JSON"].map((f) => (
+                    <button
+                      key={f}
+                      className="pill"
+                      onClick={() =>
+                        void exportMap(f, g, s, art, root.current!).catch(() =>
+                          tell("Export failed. Try SVG or a smaller view."),
+                        )
+                      }
+                    >
+                      {f}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </details>
+            <button
+              title="Presentation"
+              aria-label="Presentation"
+              onClick={() => {
+                showList(false);
+                fullscreen(true);
+                presentation(true);
+                if (!selected) guide(1);
+              }}
+            >
+              <Presentation size={16} />
+            </button>
+            <button
+              className="pill"
+              aria-label={full ? "Exit fullscreen" : "Fullscreen"}
+              onClick={() => fullscreen(!full)}
+            >
+              {full ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+            </button>
+            <button
+              title="Inspector"
+              aria-label="Inspector"
+              aria-expanded={showInspector}
+              onClick={() => panel(!right)}
+              disabled={!selected && edge === undefined}
+            >
+              <PanelRight size={17} />
+            </button>
+          </div>
+          <div className="arc-crumb">
+            <button onClick={() => mode("System")}>{name}</button>
+            {o.branch && (
+              <>
+                <span>/</span>
+                <button onClick={() => mode("Module", o.branch)}>
+                  {arch.groups[o.branch]?.name}
+                </button>
+              </>
+            )}
+            {o.leaf && <> / {arch.groups[o.leaf]?.name}</>}
+            {o.selected && selected && <> / {card(g, selected).name}</>}
+            {o.selected && (
+              <button
+                className="pill"
+                onClick={() => change({ selected: "", target: "", focus: false }, o.focus)}
+              >
+                Clear selection
+              </button>
+            )}
+            {(component || selected?.dir) && (
+              <button
+                className="arc-expand"
+                title="Expand selected group"
+                aria-label="Expand selected group"
+                onClick={() => expand(selected!.id)}
+              >
+                <UnfoldVertical size={15} />
+                Expand
+              </button>
+            )}
+            {!!o.expanded.length && (
+              <button
+                aria-label="Collapse all groups"
+                onClick={() =>
+                  change({ expanded: [], selected: "", target: "", focus: false }, true)
+                }
+              >
+                <FoldVertical size={15} />
+                Collapse all
+              </button>
+            )}
+            {detail && (
+              <div className="arc-variants">
+                {variants.map((v) => (
+                  <button key={v} aria-pressed={o.view === v} onClick={() => mode(v)}>
+                    {v === "Architecture" ? "Files + APIs" : v}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          {term && (
+            <div className="arc-search">
+              {groups
+                .filter((c) => c.name.toLowerCase().includes(query))
+                .slice(0, 6)
+                .map((c) => (
+                  <button className="row" key={c.id} onClick={() => drill(c.id)}>
+                    {c.name} · {c.path || c.category}
+                  </button>
+                ))}{" "}
+              {term && (
+                <div className="box">
+                  <p>{results.length} matches across this snapshot</p>
+                  <List
+                    items={results}
+                    render={({ i, n }) => (
+                      <div className="bar">
+                        <button className="row text-left" onClick={() => reveal(i)}>
+                          {n.label} · {n.kind} · {n.at.path}
+                        </button>
+                        {node && o.selected !== vertex(i) && (
+                          <button
+                            className="pill"
+                            onClick={() => {
+                              search("");
+                              change(
+                                {
+                                  ...defaults,
+                                  view: "All",
+                                  limit: 36,
+                                  horizontal: o.horizontal,
+                                  selected: o.selected,
+                                  target: vertex(i),
+                                  focus: true,
+                                },
+                                true,
+                              );
+                            }}
+                          >
+                            Trace path to {n.label}
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  />
+                </div>
+              )}
+            </div>
+          )}
+        </>
+      )}
+      <div className="arc-work">
+        {filters && !present && (
+          <div className="arc-side" style={{ width: leftWidth }}>
+            <header>
+              Navigator
+              <button onClick={() => toggleFilters(false)} aria-label="Close navigator">
+                ×
+              </button>
+            </header>
+            <select
+              aria-label="Component category"
+              value={o.category ?? ""}
+              onChange={(e) =>
                 change(
-                  { connected: !o.connected, selected: "", target: "", focus: false },
+                  {
+                    category: e.target.value,
+                    branch: undefined,
+                    leaf: undefined,
+                    selected: "",
+                    target: "",
+                  },
                   true,
                 )
               }
             >
-              {o.connected ? "Show isolated" : "Hide isolated"} ({s?.isolated ?? 0})
-            </button>
-          )}
-        </div>
-        {o.selected && (
-          <button
-            className="pill"
-            onClick={() => change({ selected: "", target: "", focus: false }, o.focus)}
-          >
-            Clear selection
-          </button>
-        )}
-      </div>
-      {term && (
-        <div className="box">
-          <p>{results.length} matches across this snapshot</p>
-          <List
-            items={results}
-            render={({ i, n }) => (
-              <div className="bar">
-                <button className="row text-left" onClick={() => reveal(i)}>
-                  {n.label} · {n.kind} · {n.at.path}
-                </button>
-                {node && o.selected !== vertex(i) && (
-                  <button
-                    className="pill"
-                    onClick={() => {
-                      search("");
-                      change(
-                        {
-                          ...defaults,
-                          view: "All",
-                          horizontal: o.horizontal,
-                          selected: o.selected,
-                          target: vertex(i),
-                          focus: true,
-                        },
-                        true,
-                      );
-                    }}
-                  >
-                    Trace path to {n.label}
-                  </button>
-                )}
-              </div>
-            )}
-          />
-        </div>
-      )}
-      {o.expanded.length > 0 && (
-        <div className="bar">
-          {o.expanded.map((id) => {
-            const n = g.nodes[Number(id.slice(1))];
-            return (
-              n && (
-                <button key={id} className="pill" onClick={() => expand(id)}>
-                  Collapse{" "}
-                  {id.startsWith("d")
-                    ? n.at.path.split("/").slice(0, -1).join("/") || "(root)"
-                    : n.label}
-                </button>
-              )
-            );
-          })}
-        </div>
-      )}
-      <div className="bar spread">
-        <p role="status">
-          {pending
-            ? "Arranging graph…"
-            : s
-              ? s.items.length +
-                " of " +
-                s.total +
-                " nodes · " +
-                s.wires.length +
-                " of " +
-                s.links +
-                " links · " +
-                result.status
-              : "Layout unavailable"}{" "}
-          {message}
-        </p>
-        {s && s.items.length > 0 && (
-          <div className="bar map-exports">
-            {["PNG", "SVG", "JSON"].map((f) => (
-              <button
-                key={f}
+              <option value="">All categories</option>
+              {[...new Set(groups.map((c) => c.category))].sort().map((x) => (
+                <option key={x}>{x}</option>
+              ))}
+            </select>
+            <select
+              aria-label="Map node type"
+              className="pill"
+              value={o.kind}
+              onChange={(e) => change({ kind: e.target.value, selected: "", target: "" }, true)}
+            >
+              <option value="">All node types</option>
+              {kinds.map((k) => (
+                <option key={k}>{k}</option>
+              ))}
+            </select>
+            <select
+              aria-label="Map relationship"
+              className="pill"
+              value={o.relation}
+              onChange={(e) => change({ relation: e.target.value }, true)}
+            >
+              <option value="">All relationships</option>
+              {types.map((t) => (
+                <option key={t}>{t}</option>
+              ))}
+            </select>{" "}
+            <select
+              className="pill"
+              aria-label="Highlight direction"
+              value={o.direction}
+              onChange={(e) => change({ direction: e.target.value as Options["direction"] })}
+            >
+              <option value="both">Both directions</option>
+              <option value="out">Outgoing</option>
+              <option value="in">Incoming</option>
+            </select>
+            <label>
+              Depth · {o.depth} hops
+              <input
+                type="range"
+                aria-label="Map depth"
+                min={1}
+                max={12}
+                value={o.depth}
+                onChange={(e) => change({ depth: Number(e.target.value) }, o.focus)}
+              />
+            </label>
+            <button
+              className="pill"
+              aria-pressed={o.cycles}
+              onClick={() =>
+                change(
+                  {
+                    cycles: !o.cycles,
+                    branch: undefined,
+                    leaf: undefined,
+                    category: "",
+                    view: o.cycles ? "System" : "All",
+                    selected: "",
+                    target: "",
+                    relation: "",
+                    kind: "",
+                  },
+                  true,
+                )
+              }
+            >
+              Cycles
+            </button>{" "}
+            <label>
+              <input
+                type="checkbox"
+                checked={state.dim}
+                onChange={() => update({ ...state, dim: !state.dim })}
+              />{" "}
+              Dim unrelated
+            </label>
+            <label className="bar">
+              Labels
+              <select
+                aria-label="Edge labels"
                 className="pill"
+                value={labels}
+                onChange={(e) => setLabels(e.target.value)}
+              >
+                <option>Auto</option>
+                <option>On</option>
+                <option>Off</option>
+              </select>
+            </label>
+            {(!!s?.isolated || o.connected) && (
+              <button
+                className="pill"
+                aria-pressed={!!o.connected}
                 onClick={() =>
-                  void exportMap(f, g, s, art, root.current!).catch(() =>
-                    tell("Export failed. Try SVG or a smaller view."),
+                  change(
+                    { connected: !o.connected, selected: "", target: "", focus: false },
+                    true,
                   )
                 }
               >
-                {f}
+                {o.connected ? "Show isolated" : "Hide isolated"} ({s?.isolated ?? 0})
               </button>
-            ))}
-          </div>
-        )}
-      </div>
-      {!pending && !s && (
-        <button className="pill" onClick={retry}>
-          Retry layout
-        </button>
-      )}
-      {s && !s.items.length && (
-        <p className="box">No matching nodes in this view. Choose All or reset the map.</p>
-      )}
-      {s && s.items.length > 0 && (
-        <div className="map-grid">
-          <section className="map-stage">
-            {list ? (
-              <div className="stack">
-                <h3>Visible nodes</h3>
-                <List items={s.items} render={itemRow} />
-                <h3>Visible relationships</h3>
-                <List
-                  items={s.wires.map((w, i) => ({ w, i }))}
-                  render={({ w, i }) => {
-                    const e = g.edges[w.ids[0]!]!;
-                    return (
-                      <button className="row text-left" onClick={() => inspect(i)}>
-                        {g.nodes[e.from]!.label} → {e.type} → {g.nodes[e.to]!.label} · {e.layer}{" "}
-                        · {w.ids.length} links
-                      </button>
-                    );
-                  }}
-                />
-              </div>
-            ) : (
-              <MapFlow
-                g={g}
-                s={s}
-                o={o}
-                art={art}
-                init={init}
-                select={select}
-                move={move}
-                save={(v) => update((old) => ({ ...old, viewport: v }))}
-                view={state.viewport}
-                fit={fit}
-                dim={state.dim}
-                zoomNode={(id) => {
-                  center.current = id;
-                  select(id);
-                }}
-                showEdge={inspect}
-              />
             )}
-            <div className="bar map-key">
-              <span>Source → target</span>
-              <span>━ Runtime</span>
-              <span>┄ Inferred</span>
-              <span>··· Type</span>
-              <span>┅ Structure</span>
-              <span style={{ color: "var(--node-directory)" }}>Cycle</span>
-              <span style={{ color: "var(--primary)" }}>Direct / path</span>
-              <span style={{ color: "var(--node-file)" }}>Indirect</span>
-            </div>
-          </section>
-          <aside className="box stack map-inspector">
-            <h3>{edge !== undefined ? "Selected relationship" : "Node inspector"}</h3>
-            {edge !== undefined ? (
-              <button className="pill" onClick={() => inspect(undefined)}>
-                Back to nodes
-              </button>
-            ) : !selected ? (
-              <>
-                <p>
-                  Follow arrows from a source to its target. Select a node for evidence or
-                  double-click to zoom in.
-                </p>
-                {o.view === "Architecture" && s.items.some((m) => m.dir) && (
-                  <p>Directories group files. Expand one to inspect individual modules.</p>
-                )}
-                {labels === "Auto" && s.wires.length > 16 && (
-                  <p>
-                    Labels appear on direct connections and traced paths. Choose On for all
-                    labels that fit.
-                  </p>
-                )}
-                <List items={s.items} render={itemRow} />
-              </>
-            ) : (
-              <>
-                <strong>{selected.dir ?? node?.label}</strong>
-                {selected.dir && (
-                  <>
-                    <button className="pill" onClick={() => expand(selected.id)}>
-                      Expand directory · {selected.members.length}
-                    </button>
-                    <List
-                      items={selected.members}
-                      render={(i) => (
-                        <button className="row text-left" onClick={() => reveal(i)}>
-                          {g.nodes[i]!.label}
-                        </button>
-                      )}
-                    />
-                  </>
-                )}
-                {node && (
-                  <>
-                    <p>
-                      {node.kind} · {node.at.path}:{node.at.line}
-                    </p>
-                    <p>
-                      {node.incoming} incoming · {node.outgoing} outgoing
-                    </p>
-                    {symbol && (
-                      <>
-                        <code>{symbol.signature}</code>
-                        <p>
-                          {symbol.roles.join(" · ")} {symbol.exported ? "Exported" : "Local"}
-                        </p>
-                      </>
-                    )}
-                    <div className="bar">
-                      <button className="pill" onClick={() => leave(() => go(node.at, symbol))}>
-                        View source
+            <button aria-pressed={heat} onClick={() => heatmap(!heat)}>
+              Heatmap
+            </button>
+            <button
+              className="pill"
+              onClick={() => {
+                refit.current = true;
+                inspect(undefined);
+                search("");
+                setLabels(prefs.labels ? "Auto" : "Off");
+                update({
+                  ...initial,
+                  savedViews: state.savedViews,
+                  options: { ...initial.options, horizontal: prefs.layout === "Horizontal" },
+                });
+              }}
+            >
+              <RotateCcw size={14} /> Reset map
+            </button>
+            <h3>Components</h3>
+            {groups
+              .filter((c) => !c.parent)
+              .map((c) => (
+                <details key={c.id}>
+                  <summary>
+                    {c.name} · {c.files}
+                  </summary>
+                  <button onClick={() => drill(c.id)}>Open {c.name}</button>
+                  {groups
+                    .filter((m) => m.parent === c.id)
+                    .map((m) => (
+                      <button key={m.id} title={m.path} onClick={() => drill(m.id)}>
+                        {m.name} · {m.endpoints || m.files}
                       </button>
-                      <button
-                        className="pill"
-                        onClick={() => leave(() => dependencies(selected.members[0]!))}
-                      >
-                        Show dependencies
-                      </button>
-                      {ask && (
-                        <button
-                          className="pill"
-                          onClick={() => leave(() => ask(selected.members[0]!))}
-                        >
-                          Ask AI
-                        </button>
-                      )}
-                      {impact && (
-                        <button
-                          className="pill"
-                          onClick={() => leave(() => impact(selected.members[0]!))}
-                        >
-                          Analyze impact
-                        </button>
-                      )}
-                      {["File", "Test"].includes(node.kind) &&
-                        ["Files", "Architecture", "Directories"].includes(o.view) && (
-                          <button className="pill" onClick={() => expand(selected.id)}>
-                            {o.expanded.includes(selected.id)
-                              ? "Collapse module"
-                              : "Expand module"}
-                          </button>
-                        )}
-                      {saved && (
-                        <button className="pill" onClick={copy}>
-                          Copy local link
-                        </button>
-                      )}
-                    </div>
-                  </>
-                )}
+                    ))}
+                </details>
+              ))}
+            {saved && (
+              <>
+                <h3>Saved views</h3>
+                <input
+                  placeholder="Name this view"
+                  aria-label="View name"
+                  value={label}
+                  maxLength={50}
+                  onChange={(e) => rename(e.target.value)}
+                />
                 <button
-                  className="pill"
+                  disabled={
+                    !label.trim() ||
+                    (state.savedViews?.length ?? 0) >= 12 ||
+                    state.savedViews?.some((v) => v.name === label.trim())
+                  }
                   onClick={() => {
-                    center.current = selected.id;
-                    showList(false);
-                    change({});
+                    const snap: Omit<State, "savedViews"> = {
+                      options: o,
+                      moved: state.moved,
+                      viewport: state.viewport,
+                      dim: state.dim,
+                      labels,
+                      heat,
+                      mini,
+                    };
+                    const next = {
+                      ...state,
+                      savedViews: [
+                        ...(state.savedViews ?? []),
+                        { name: label.trim(), state: snap },
+                      ],
+                    };
+                    update(next);
+                    void device(scope)
+                      .then((db) => db.saveMap(result, next))
+                      .then(
+                        () => tell("View saved locally."),
+                        () => tell("Could not save view."),
+                      );
+                    rename("");
                   }}
                 >
-                  <LocateFixed size={14} /> Focus node
+                  Save view
                 </button>
-                <label>
-                  Shortest path to
-                  <select
-                    className="pill w-full"
-                    aria-label="Shortest path to"
-                    value={o.target}
-                    onChange={(e) => change({ target: e.target.value })}
-                  >
-                    <option value="">Choose destination</option>
-                    {s.items
-                      .filter((m) => m.id !== selected.id)
-                      .map((m) => (
-                        <option key={m.id} value={m.id}>
-                          {m.dir ?? g.nodes[m.members[0]!]!.label}
-                        </option>
-                      ))}
-                  </select>
-                </label>
-                {o.target && (
-                  <p>
-                    {s.path
-                      ? "Directed path · " + s.path.length + " hops"
-                      : "No directed path in this projection"}
-                  </p>
-                )}
-                {!!s.path?.length && (
+                {state.savedViews?.map((v) => (
+                  <div key={v.name} className="bar">
+                    <button
+                      onClick={() => {
+                        inspect(undefined);
+                        refit.current = !v.state.viewport;
+                        if (v.state.viewport) void flow?.setViewport(v.state.viewport);
+                        update({ ...v.state, savedViews: state.savedViews });
+                      }}
+                    >
+                      {v.name}
+                    </button>
+                    <button
+                      aria-label={"Remove " + v.name}
+                      onClick={() =>
+                        update({
+                          ...state,
+                          savedViews: state.savedViews?.filter((w) => w !== v),
+                        })
+                      }
+                    >
+                      ×
+                    </button>
+                  </div>
+                ))}
+              </>
+            )}
+          </div>
+        )}
+        {filters && !present && resize("left")}
+        <section className="map-stage">
+          {!pending && !s && (
+            <button className="pill" onClick={retry}>
+              Retry layout
+            </button>
+          )}
+          {s && !s.items.length && (
+            <p className="box">No matching nodes in this view. Choose All or reset the map.</p>
+          )}
+          {s && s.items.length > 0 && (
+            <>
+              {" "}
+              {list ? (
+                <div className="stack">
+                  <h3>Visible nodes</h3>
+                  <List items={s.items} render={itemRow} />
+                  <h3>Visible relationships</h3>
                   <List
-                    items={s.path}
-                    render={(i) => {
-                      const e = g.edges[i]!,
-                        at = e.sites[0]!.at;
+                    items={s.wires.map((w, i) => ({ w, i }))}
+                    render={({ w, i }) => {
+                      const e = g.edges[w.ids[0]!]!;
                       return (
-                        <button className="row text-left" onClick={() => leave(() => go(at))}>
+                        <button className="row text-left" onClick={() => showWire(i)}>
                           {g.nodes[e.from]!.label} → {e.type} → {g.nodes[e.to]!.label} ·{" "}
-                          {at.path}:{at.line}
+                          {e.layer} · {w.ids.length} links
                         </button>
                       );
                     }}
                   />
-                )}
-                {o.target && s.items.some((m) => m.dir) && (
-                  <p>Grouped hops can use different files within a directory.</p>
-                )}
-              </>
-            )}
-            {(selected || edge !== undefined) && (
-              <h3>
-                {edge !== undefined ? "Link evidence" : "Relationships"} · {related.length}
-              </h3>
-            )}
-            <List
-              items={related}
-              render={(i) => {
-                const e = g.edges[i]!;
-                return (
-                  <div className="stack">
+                </div>
+              ) : (
+                <MapFlow
+                  heat={heat}
+                  mini={mini && !present}
+                  reset={resetLayout}
+                  toggleMini={() => minimap(!mini)}
+                  toggleLabels={() => setLabels(labels === "Off" ? "Auto" : "Off")}
+                  frames={arch.groups}
+                  g={g}
+                  s={s}
+                  o={o}
+                  art={art}
+                  init={init}
+                  select={select}
+                  move={move}
+                  save={(v) => update((old) => ({ ...old, viewport: v }))}
+                  view={state.viewport}
+                  fit={() => fit(false)}
+                  dim={state.dim}
+                  zoomNode={drill}
+                  showEdge={showWire}
+                />
+              )}
+            </>
+          )}
+          {!present && (
+            <div className="arc-foot">
+              {" "}
+              <p role="status">
+                {pending
+                  ? "Arranging graph…"
+                  : s
+                    ? s.items.length +
+                      " of " +
+                      s.total +
+                      " nodes · " +
+                      s.wires.length +
+                      " of " +
+                      s.links +
+                      " links · " +
+                      result.status
+                    : "Layout unavailable"}{" "}
+                {message}
+              </p>
+              {s && s.total > s.items.length && (
+                <button
+                  onClick={() => change({ limit: Math.min(300, (o.limit ?? 36) + 36) }, true)}
+                  disabled={o.limit === 300}
+                >
+                  Show more
+                </button>
+              )}
+              {heat ? (
+                <span>
+                  Incoming links · blue ≤30% · orange ≤65% · red &gt;65% of visible peak
+                </span>
+              ) : (
+                <span>━ Runtime · ┄ Inferred · ··· Type · ┅ Structure</span>
+              )}
+            </div>
+          )}
+        </section>
+        {showInspector && s && (
+          <>
+            {resize("right")}
+            <aside className="map-inspector arc-side" style={{ width: rightWidth }}>
+              <header>
+                Inspector
+                <button aria-label="Close inspector" onClick={() => panel(false)}>
+                  ×
+                </button>
+              </header>
+              <h3>{edge !== undefined ? "Selected relationship" : "Node inspector"}</h3>
+              {edge !== undefined ? (
+                <button className="pill" onClick={() => inspect(undefined)}>
+                  Back to nodes
+                </button>
+              ) : !selected ? null : (
+                <>
+                  <strong>{component?.name ?? selected.dir ?? node?.label}</strong>
+                  {summary && (
                     <p>
-                      {g.nodes[e.from]!.label} → {e.type} → {g.nodes[e.to]!.label} · {e.layer}
+                      {summary.incoming} incoming · {summary.outgoing} outgoing
                     </p>
-                    <List
-                      items={e.sites}
-                      render={(site) => (
+                  )}
+                  {component && (
+                    <>
+                      <p>
+                        {component.category} · {component.files} files · {summary?.functions}{" "}
+                        functions
+                      </p>
+                      {component.path && <code>{component.path}</code>}
+                      <button onClick={() => drill(component.id)}>Drill into group</button>
+                      {component.files === 1 && (
                         <button
-                          className="jump text-left"
-                          onClick={() => leave(() => go(site.at))}
+                          onClick={() => leave(() => go(g.nodes[selected.members[0]!]!.at))}
                         >
-                          {site.at.path}:{site.at.line} · {site.rule}
+                          View source
                         </button>
                       )}
+                      <button onClick={() => expand(component.id)}>Expand module</button>
+                      <details open>
+                        <summary>Classification evidence</summary>
+                        <List items={component.proof} render={(p) => <p>{p}</p>} />
+                      </details>
+                      <details>
+                        <summary>Source members</summary>
+                        <List
+                          items={selected.members}
+                          render={(i) => (
+                            <button onClick={() => reveal(i)}>{g.nodes[i]!.label}</button>
+                          )}
+                        />
+                      </details>
+                    </>
+                  )}
+                  {(component?.path || node || selected.dir) && (
+                    <button
+                      onClick={() =>
+                        void navigator.clipboard
+                          .writeText(component?.path ?? selected.dir ?? node!.at.path)
+                          .then(
+                            () => tell("Path copied"),
+                            () => tell("Clipboard unavailable"),
+                          )
+                      }
+                    >
+                      Copy path
+                    </button>
+                  )}
+                  {!!summary?.related.length && (
+                    <details>
+                      <summary>Related APIs and tests · {summary.related.length}</summary>
+                      <List
+                        items={summary.related}
+                        render={(i) => (
+                          <button onClick={() => reveal(i)}>{g.nodes[i]!.label}</button>
+                        )}
+                      />
+                    </details>
+                  )}
+                  {selected.dir && (
+                    <>
+                      <button className="pill" onClick={() => expand(selected.id)}>
+                        Expand directory · {selected.members.length}
+                      </button>
+                      <List
+                        items={selected.members}
+                        render={(i) => (
+                          <button className="row text-left" onClick={() => reveal(i)}>
+                            {g.nodes[i]!.label}
+                          </button>
+                        )}
+                      />
+                    </>
+                  )}
+                  {node && (
+                    <>
+                      <p>
+                        {node.kind} · {node.at.path}:{node.at.line}
+                      </p>
+                      <p>
+                        {node.incoming} incoming · {node.outgoing} outgoing
+                      </p>
+                      {symbol && (
+                        <>
+                          <code>{symbol.signature}</code>
+                          <p>
+                            {symbol.roles.join(" · ")} {symbol.exported ? "Exported" : "Local"}
+                          </p>
+                        </>
+                      )}
+                      <div className="bar">
+                        <button
+                          className="pill"
+                          onClick={() => leave(() => go(node.at, symbol))}
+                        >
+                          View source
+                        </button>
+                        <button
+                          className="pill"
+                          onClick={() => leave(() => dependencies(selected.members[0]!))}
+                        >
+                          Show dependencies
+                        </button>
+                        {ask && (
+                          <button
+                            className="pill"
+                            onClick={() => leave(() => ask(selected.members[0]!))}
+                          >
+                            Ask AI
+                          </button>
+                        )}
+                        {impact && (
+                          <button
+                            className="pill"
+                            onClick={() => leave(() => impact(selected.members[0]!))}
+                          >
+                            Analyze impact
+                          </button>
+                        )}
+                        {["File", "Test"].includes(node.kind) &&
+                          ["Files", "Architecture", "Directories"].includes(o.view) && (
+                            <button className="pill" onClick={() => expand(selected.id)}>
+                              {o.expanded.includes(selected.id)
+                                ? "Collapse module"
+                                : "Expand module"}
+                            </button>
+                          )}
+                        {saved && (
+                          <button className="pill" onClick={copy}>
+                            Copy local link
+                          </button>
+                        )}
+                      </div>
+                    </>
+                  )}
+                  <button
+                    className="pill"
+                    onClick={() => {
+                      center.current = selected.id;
+                      showList(false);
+                      change({});
+                    }}
+                  >
+                    <LocateFixed size={14} /> Focus node
+                  </button>
+                  <label>
+                    Shortest path to
+                    <select
+                      className="pill w-full"
+                      aria-label="Shortest path to"
+                      value={o.target}
+                      onChange={(e) => change({ target: e.target.value })}
+                    >
+                      <option value="">Choose destination</option>
+                      {s.items
+                        .filter((m) => m.id !== selected.id)
+                        .map((m) => (
+                          <option key={m.id} value={m.id}>
+                            {m.component?.name ?? m.dir ?? g.nodes[m.members[0]!]!.label}
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+                  {o.target && (
+                    <p>
+                      {s.path
+                        ? "Directed path · " + s.path.length + " hops"
+                        : "No directed path in this projection"}
+                    </p>
+                  )}
+                  {!!s.path?.length && (
+                    <List
+                      items={s.path}
+                      render={(i) => {
+                        const e = g.edges[i]!,
+                          at = e.sites[0]!.at;
+                        return (
+                          <button className="row text-left" onClick={() => leave(() => go(at))}>
+                            {g.nodes[e.from]!.label} → {e.type} → {g.nodes[e.to]!.label} ·{" "}
+                            {at.path}:{at.line}
+                          </button>
+                        );
+                      }}
                     />
-                  </div>
-                );
-              }}
-            />
-          </aside>
+                  )}
+                  {o.target && s.items.some((m) => m.component || m.dir) && (
+                    <p>Grouped hops can use different files within a group.</p>
+                  )}
+                </>
+              )}
+              {(selected || edge !== undefined) && (
+                <h3>
+                  {edge !== undefined ? "Link evidence" : "Relationships"} · {related.length}
+                </h3>
+              )}
+              <List
+                items={related}
+                render={(i) => {
+                  const e = g.edges[i]!;
+                  return (
+                    <div className="stack">
+                      <p>
+                        {g.nodes[e.from]!.label} → {e.type} → {g.nodes[e.to]!.label} · {e.layer}
+                      </p>
+                      <List
+                        items={e.sites}
+                        render={(site) => (
+                          <button
+                            className="jump text-left"
+                            onClick={() => leave(() => go(site.at))}
+                          >
+                            {site.at.path}:{site.at.line} · {site.rule}
+                          </button>
+                        )}
+                      />
+                    </div>
+                  );
+                }}
+              />
+            </aside>
+          </>
+        )}
+      </div>
+      {!present && o.expanded.length > 0 && (
+        <div className="arc-crumb">
+          {o.expanded.map((id) => (
+            <button key={id} onClick={() => expand(id)}>
+              Collapse {arch.groups[id]?.name ?? g.nodes[Number(id.slice(1))]?.label}
+            </button>
+          ))}
         </div>
       )}
     </div>
   );
+}
+function viewport(
+  bounds: { x: number; y: number; width: number; height: number },
+  w: number,
+  h: number,
+  readable: boolean,
+) {
+  const v = getViewportForBounds(bounds, w, h, 0.025, 1.12, 0.08);
+  if (!readable || v.zoom >= 0.83) return v;
+  const zoom = w < 480 ? Math.min(1, (w - 52) / 236) : 0.83;
+  return {
+    zoom,
+    x:
+      w < 480
+        ? (w - 236 * zoom) / 2
+        : Math.max(24, (w - (bounds.width + bounds.x * 2) * zoom) / 2),
+    y: Math.max(w > 600 ? 100 : 48, (h - (bounds.height + bounds.y * 2) * zoom) / 2),
+  };
 }

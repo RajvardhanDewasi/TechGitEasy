@@ -1,3 +1,4 @@
+import type { Architecture } from "@/analysis/graph/architecture";
 import type { LayoutReply } from "@/workers/map.worker";
 import { executionBudget } from "./execution-budget";
 import { z } from "zod";
@@ -5,11 +6,15 @@ import { defaults, views, type Options, type Scene } from "@/analysis/graph/scen
 import { useEffect, useRef, useState } from "react";
 import { source } from "@/analysis/graph/scene";
 import type { Graph } from "@/analysis/graph/build";
-const id = z.string().regex(/^[nd]\d{1,8}$/);
+const id = z.string().regex(/^[ndsm]\d{1,8}$/);
 const position = { x: z.number().min(-1e7).max(1e7), y: z.number().min(-1e7).max(1e7) };
-export const schema = z.object({
+const base = z.object({
   options: z.object({
     view: z.enum(views),
+    category: z.string().max(100).optional(),
+    branch: id.optional(),
+    leaf: id.optional(),
+    limit: z.int().min(1).max(300).optional(),
     expanded: z.array(id).max(1000),
     kind: z.string().max(40),
     relation: z.string().max(40),
@@ -25,15 +30,34 @@ export const schema = z.object({
   viewport: z.object({ ...position, zoom: z.number().min(0.025).max(2.5) }).optional(),
   moved: z.record(id, z.object(position)),
   dim: z.boolean(),
+  mini: z.boolean().optional(),
+  heat: z.boolean().optional(),
+  labels: z.enum(["Off", "Auto", "On"]).optional(),
+});
+export const schema = base.extend({
+  savedViews: z
+    .array(z.object({ name: z.string().min(1).max(50), state: base }))
+    .max(12)
+    .optional(),
 });
 export type State = z.infer<typeof schema>;
-export const initial: State = { options: defaults, moved: {}, dim: true };
-export function useLayout(g: Graph, options: Options, active: boolean) {
+export const initial: State = {
+  options: { ...defaults, view: "System", limit: 36 },
+  moved: {},
+  dim: true,
+};
+export function useLayout(
+  g: Graph,
+  options: Options,
+  active: boolean,
+  architecture?: Architecture,
+) {
   const [reply, set] = useState<{ options: Options; scene?: Scene }>(),
     [retry, bump] = useState(0);
   const request = useRef<((options: Options) => void) | null>(null);
   useEffect(() => {
     if (!active) return;
+    let cancel: ReturnType<typeof setTimeout> | undefined;
     let worker: Worker | undefined,
       ready = false,
       failed = false,
@@ -63,6 +87,14 @@ export function useLayout(g: Graph, options: Options, active: boolean) {
     }
     request.current = (next) => {
       latest = next;
+      if (running && !cancel)
+        cancel = setTimeout(() => {
+          if (running && !disposed && !failed) {
+            budget?.stop();
+            worker?.terminate();
+            bump((x) => x + 1);
+          }
+        }, 180);
       if (failed) set({ options: next });
       else dispatch();
     };
@@ -80,25 +112,28 @@ export function useLayout(g: Graph, options: Options, active: boolean) {
         }
         if (!running || data.id !== seq) return;
         budget?.stop();
+        clearTimeout(cancel);
+        cancel = undefined;
         const completed = running;
         running = undefined;
         if (completed === latest) set({ options: completed, scene: data.scene });
         else dispatch();
       };
-      worker.postMessage({ graph: source(g) });
+      worker.postMessage({ graph: { ...source(g), architecture } });
     } catch {
       fail();
     }
     return () => {
       disposed = true;
+      clearTimeout(cancel);
       request.current = null;
       budget?.stop();
       worker?.terminate();
     };
-  }, [g, retry, active]);
+  }, [g, retry, active, architecture]);
   useEffect(() => {
     if (active) request.current?.(options);
-  }, [options, g, retry, active]);
+  }, [options, g, retry, active, architecture]);
   return {
     scene: reply?.scene,
     pending: reply?.options !== options,

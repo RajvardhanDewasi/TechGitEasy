@@ -475,6 +475,7 @@ export function Inspect({
       {loaded && r?.graph && index && (
         <div hidden={!map} className="min-w-0">
           <ImportedMap
+            name={projectLabel}
             key={JSON.stringify([r.completed, destination, jumpId])}
             saved={saved}
             result={r}

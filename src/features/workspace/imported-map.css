@@ -1,187 +1,523 @@
 .import-map {
   min-width: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  container-type: inline-size;
+  font-size: 13px;
+  line-height: 1.5;
   overflow-wrap: anywhere;
+  background: var(--canvas);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  scroll-margin-top: 8px;
+  height: clamp(550px, calc(100dvh - 88px), 960px);
+}
+.ws-page.lab:has(.import-map) {
+  max-width: none;
+  padding-inline: clamp(10px, 1.4vw, 28px);
 }
 .import-map.map-full {
   position: fixed;
   inset: 0;
+  height: 100dvh;
+  width: 100%;
   z-index: 1000;
+  border-radius: 0;
   background: var(--background);
-  overflow: auto;
-  padding: 20px;
 }
-.map-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(255px, 27%);
-  gap: 14px;
-  align-items: start;
+.arc-tools,
+.arc-crumb,
+.arc-foot,
+.arc-modes,
+.arc-side header {
+  display: flex;
+  gap: 6px;
+  align-items: center;
 }
-.map-stage {
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  overflow: hidden;
-  min-width: 0;
-  background: var(--canvas);
-}
-.map-stage > .stack,
-.map-key {
-  padding: 12px;
-}
-.map-key {
-  font-size: 12px;
-  gap: 14px;
+.arc-tools,
+.arc-crumb,
+.arc-foot {
+  flex-wrap: wrap;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--border);
   background: var(--surface);
+}
+.arc-tools {
+  border-radius: 12px 12px 0 0;
+}
+.arc-tools .control {
+  flex: 1;
+  min-width: 128px;
+  width: 145px;
+  max-width: 340px;
+  height: 34px;
+  min-height: 0;
+  font-size: 13px;
+  margin-right: auto;
+}
+.arc-crumb,
+.arc-foot {
+  gap: 9px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+  padding-block: 5px;
+}
+.arc-crumb button:first-child,
+.arc-foot button {
+  color: var(--primary);
+}
+.arc-variants {
+  display: flex;
+  gap: 3px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+.arc-foot {
+  justify-content: space-between;
   border-top: 1px solid var(--border);
+  border-bottom: 0;
+  min-height: 34px;
 }
-.map-stage .flow-wrap {
-  height: clamp(450px, 62vh, 800px);
+.arc-work {
+  min-height: 0;
+  display: flex;
+  flex: 1;
+  position: relative;
 }
-.map-full .map-stage .flow-wrap {
-  height: max(420px, calc(100dvh - 270px));
+.arc-modes {
+  padding: 2px;
+  gap: 1px;
+  background: var(--background);
+  border-radius: 8px;
+  border: 1px solid var(--border);
 }
-.import-map .map-inspector {
-  min-width: 0;
-  max-height: clamp(500px, 68vh, 880px);
+.import-map
+  :is(.arc-tools, .arc-crumb, .arc-side, .arc-search, .arc-foot)
+  :is(button, select, summary),
+.arc-side input:not([type="checkbox"]) {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 31px;
+  max-width: 100%;
+  font-size: 12px;
+  line-height: 1.4;
+  padding: 6px 9px;
+  color: var(--foreground);
+  font-weight: 500;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+}
+.import-map .arc-crumb button {
+  min-height: 26px;
+  padding: 3px 6px;
+}
+.import-map .arc-tools .arc-mobile {
+  display: none;
+}
+.import-map :is(.arc-tools, .arc-side) :is(select, .pill),
+.arc-side input:not([type="checkbox"]) {
+  background: var(--surface);
+  border-color: var(--border);
+}
+.import-map button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.import-map
+  :is(.arc-tools, .arc-side, .arc-crumb, .arc-search)
+  :is(button, summary):not(:disabled):hover {
+  background: var(--hover);
+}
+.import-map :is(.arc-tools, .arc-side, .arc-crumb, .arc-search) [aria-pressed="true"] {
+  color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 11%, var(--surface));
+}
+.arc-search,
+.arc-menu > div {
+  position: absolute;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 10px;
+  box-shadow: var(--shadow);
+  border-radius: 9px;
+  z-index: 22;
+  max-height: 70%;
   overflow: auto;
+}
+.arc-menu {
+  position: relative;
+}
+.arc-menu > div {
+  top: 100%;
+  right: 0;
+  max-height: none;
+  display: flex;
+  flex-wrap: nowrap;
+}
+.arc-search {
+  left: 18%;
+  right: 18%;
+  top: 54px;
+}
+.arc-search .bar {
+  display: flex;
+  flex-wrap: wrap;
+}
+.arc-side {
+  padding: 12px;
+  min-width: 0;
+  flex: none;
   display: flex;
   flex-direction: column;
-  align-items: stretch;
+  gap: 10px;
+  overflow: auto;
+  background: var(--surface);
 }
-.map-inspector > * {
+.arc-side > * {
   flex: none;
-}
-.import-map .pill {
   max-width: 100%;
 }
+.arc-side header {
+  justify-content: space-between;
+  font-size: 15px;
+  font-weight: 600;
+}
+.arc-side :is(h3, summary) {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+.arc-side :is(p, code) {
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.arc-side strong {
+  font-size: 16px;
+}
+.arc-side .bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.arc-side details {
+  border-top: 1px solid var(--border);
+  padding-top: 6px;
+}
+.arc-side details summary::before {
+  content: "›";
+  color: var(--primary);
+}
+.arc-side details[open] summary::before {
+  transform: rotate(90deg);
+}
+.arc-side details button,
 .import-map .row {
   width: 100%;
-  word-break: normal;
-  padding: 8px 4px;
-  border-bottom: 1px solid var(--border);
+  text-align: left;
+  justify-content: flex-start;
 }
-.import-map .row:hover,
-.import-map .row[aria-pressed="true"] {
-  background: var(--hover);
+.arc-side input[type="range"],
+.arc-side select {
+  width: 100%;
+}
+.arc-side input {
+  accent-color: var(--primary);
+}
+.arc-side input[type="checkbox"] {
+  margin-right: 6px;
+}
+.arc-resize {
+  width: 5px;
+  background: var(--border);
+  border-inline: 2px solid var(--surface);
+  cursor: col-resize;
+  touch-action: none;
+  flex: none;
+}
+.arc-resize:hover,
+.arc-resize:focus {
+  background: var(--primary);
+}
+.map-stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+}
+.map-stage > .stack {
+  flex: 1;
+  overflow: auto;
+  padding: 12px;
+}
+.map-stage > .flow-wrap {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+.import-map .flow-wrap .graph-card {
+  background: var(--surface);
+  border: 1px solid var(--input);
+  gap: 9px;
+  box-shadow: var(--raised);
+  padding: 10px 12px;
+}
+.import-map .graph-card > div.min-w-0 {
+  flex: 1;
+}
+.import-map .flow-wrap .graph-card[data-active="true"],
+.import-map .flow-wrap .graph-card:hover {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 13%, transparent);
+}
+.import-map .flow-wrap .graph-card b {
+  font: 600 15px/1.45 var(--font-sans, sans-serif);
+  letter-spacing: -0.02em;
+}
+.import-map .flow-wrap .graph-card small {
+  font: 12px/1.55 var(--font-mono);
+  color: var(--muted-foreground);
+  direction: rtl;
+  text-align: left;
+  unicode-bidi: plaintext;
+}
+.import-map .flow-wrap .graph-card .react-flow__handle {
+  width: 7px;
+  height: 7px;
+}
+.arc-degree {
+  font: 12px var(--font-mono);
+}
+.arc-frame {
+  position: absolute;
+  border: 1px dashed var(--input);
+  border-radius: 15px;
+  background: color-mix(in srgb, var(--primary) 4%, transparent);
+  padding: 6px 15px;
+  color: var(--primary);
+  pointer-events: none;
 }
 .import-map .react-flow__edge {
   cursor: pointer;
 }
-.import-map .react-flow__controls button {
-  background: var(--surface);
-  color: var(--foreground);
-}
-.import-map .react-flow__controls button svg {
-  fill: currentColor;
-}
-@media (max-width: 1000px) {
-  .map-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .import-map .map-inspector {
-    max-height: none;
-  }
-  .map-stage .flow-wrap {
-    height: 420px;
-  }
-}
-
-.import-map .map-toolbar {
-  gap: 8px;
-}
-.map-toolbar label {
-  display: inline-flex;
-  gap: 6px;
-  align-items: center;
-  font-size: 13px;
-  accent-color: var(--primary);
-}
-.import-map .map-grid {
-  grid-template-columns: minmax(0, 1fr) minmax(244px, 24%);
-}
-.import-map .map-inspector {
-  margin: 0;
-  padding: 16px;
-  gap: 12px;
-}
-.map-inspector .row {
-  background: transparent;
-}
-.map-wire:hover .react-flow__edge-path {
+.import-map .map-wire:hover .react-flow__edge-path {
   stroke: var(--primary) !important;
-  stroke-width: 3px !important;
+  stroke-width: 3 !important;
 }
 .map-wire text {
-  font-weight: 550;
+  pointer-events: none;
 }
-.import-map .map-key {
-  gap: 10px;
-  color: var(--muted-foreground);
+.import-map .flow-wrap .react-flow__controls {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  box-shadow: var(--raised);
+  padding: 3px;
+  max-width: calc(100% - 22px);
 }
-.map-key span:first-child {
+.import-map .flow-wrap .react-flow__controls button {
+  display: grid;
+  place-items: center;
+  min-height: 30px;
+  width: 30px;
   color: var(--foreground);
-  font-weight: 550;
+  border: 0;
+  background: var(--surface);
+  cursor: pointer;
+  border-radius: 5px;
 }
-.import-map .map-stage .flow-wrap {
-  height: clamp(510px, 66vh, 880px);
+.import-map .flow-wrap .react-flow__controls button:hover {
+  background: var(--hover);
 }
-.import-map.map-full .map-stage .flow-wrap {
-  height: max(440px, calc(100dvh - 300px));
+.import-map .react-flow__controls button svg {
+  width: 15px;
+  height: 15px;
 }
-@media (max-width: 1000px) {
-  .import-map .map-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .import-map .map-stage .flow-wrap {
-    height: clamp(380px, 57dvh, 600px);
+.import-map .react-flow__controls .react-flow__controls-button svg:not(.lucide) {
+  fill: currentColor;
+}
+.arc-percent {
+  width: 49px;
+  text-align: center;
+  font: 12px var(--font-mono);
+}
+.import-map .react-flow__minimap {
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  overflow: hidden;
+}
+.import-map[data-present="true"] .graph-card b {
+  font-size: 18px;
+}
+.import-map[data-present="true"] .react-flow__controls {
+  display: none;
+}
+.import-map[data-present="true"] .arc-tools strong {
+  margin-right: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ws-shell[data-reduce="false"] .import-map .map-wire[data-lit="true"] path:first-of-type {
+    animation: arcPulse 1.8s ease-in-out infinite alternate;
   }
 }
-@media (max-width: 620px) {
-  .map-toolbar .pill {
-    flex: 1 1 auto;
-    min-height: 36px;
+@keyframes arcPulse {
+  to {
+    opacity: 0.64;
   }
-  .map-toolbar input.control {
-    flex-basis: 100%;
+}
+@container (max-width:940px) {
+  .arc-resize {
+    display: none;
   }
-  .import-map.map-full {
-    padding: 10px;
+  .arc-side {
+    position: absolute;
+    inset: 0 auto 0 0;
+    max-width: 85%;
+    z-index: 12;
+    box-shadow: var(--shadow);
+  }
+  .arc-side.map-inspector {
+    inset: 0 0 0 auto;
+    z-index: 11;
+  }
+  .arc-tools .control {
+    order: 5;
+    max-width: none;
+  }
+  .arc-search {
+    top: 104px;
+    left: 3%;
+    right: 3%;
+  }
+}
+@container (max-width:640px) {
+  .arc-modes,
+  .arc-variants {
+    display: none;
+  }
+  .import-map .arc-tools .arc-mobile {
+    display: block;
+  }
+  .arc-tools {
+    padding: 5px;
+    gap: 3px;
+  }
+  .import-map .arc-tools :is(button, select, summary) {
+    font-size: 12px;
+    padding-inline: 6px;
+  }
+  .arc-menu > div {
+    right: -40px;
+  }
+  .arc-foot > span {
+    display: none;
+  }
+  .arc-foot {
+    font-size: 11px;
+  }
+  .arc-crumb {
+    gap: 4px;
+  }
+  .arc-side.map-inspector {
+    inset: auto 0 0;
+    width: 100% !important;
+    max-width: 100%;
+    max-height: 52%;
+    border-top: 1px solid var(--border);
+  }
+  .arc-side.map-inspector header {
+    position: sticky;
+    top: -12px;
+    background: var(--surface);
+    z-index: 3;
+  }
+  .import-map .react-flow__attribution {
+    top: 0;
+    bottom: auto;
+    right: 0;
   }
 }
 
-.map-advanced {
-  display: contents;
+.import-map .flow-wrap .graph-card {
+  padding: 5px 11px;
+  gap: 8px;
 }
-.import-map {
-  scroll-margin-top: 12px;
+.import-map .flow-wrap .graph-card small {
+  font: 500 11px/1.25 var(--font-sans, sans-serif);
+  text-align: left;
+  direction: ltr;
+  color: var(--muted-foreground);
 }
-.import-map .mobile-map-toggle {
+.arc-path {
+  display: block;
+  font: 11px/1.45 var(--font-mono);
+  color: var(--muted-foreground);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.import-map .graph-card[data-active="true"] small {
+  color: var(--primary);
+}
+.arc-label rect {
+  fill: var(--surface);
+  stroke: var(--border);
+  stroke-width: 1;
+}
+.arc-label:hover text {
+  fill: var(--primary);
+}
+.arc-label:hover rect {
+  stroke: var(--primary);
+}
+.arc-tools .arc-menu > div {
+  z-index: 25;
+}
+.arc-crumb .arc-expand {
+  color: var(--primary);
+}
+.import-map[data-present="true"] .graph-card small {
   display: none;
 }
-@media (max-width: 620px) {
-  .import-map.stack {
-    gap: 10px;
+.import-map .react-flow__minimap {
+  max-width: 16%;
+}
+@container (max-width:940px) {
+  .arc-tools .control {
+    flex-basis: 65%;
   }
-  .import-map .map-toolbar .seg {
-    display: none;
+  .arc-tools > button:last-child {
+    order: 6;
   }
-  .import-map .mobile-map-toggle {
-    display: inline-flex;
+  .arc-tools .pill {
+    padding-inline: 6px;
   }
-  .import-map[data-filters="false"] .map-advanced {
-    display: none;
+}
+@container (max-width:640px) {
+  .arc-tools .control {
+    flex-basis: 70%;
   }
-  .map-exports .pill {
-    padding: 4px 8px;
+  .arc-tools .arc-menu > div {
+    right: auto;
+    left: -36px;
   }
-  .map-toolbar select {
-    max-width: 100%;
+  .import-map .arc-search {
+    top: 132px;
   }
-  .import-map .flow-wrap .react-flow__controls {
-    flex-direction: row;
-    margin: 8px;
+  .arc-tools .arc-mobile {
+    max-width: 105px;
   }
-  .import-map .react-flow__controls button {
-    width: 36px;
-    height: 36px;
+  .import-map .arc-side.map-inspector {
+    box-shadow: var(--shadow);
   }
 }

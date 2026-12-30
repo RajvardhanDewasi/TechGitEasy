@@ -25,9 +25,10 @@ export function card(g: Graph, item: Item) {
   const n = g.nodes[item.members[0]!]!;
   return {
     name:
-      item.dir ??
+      item.component?.name ??
+      item.dir?.split("/").at(-1) ??
       (n.kind === "File" || n.kind === "Test" ? n.at.path.split("/").at(-1)! : n.label),
-    kind: item.dir ? "Directory" : n.kind,
+    kind: item.component?.category ?? (item.dir ? "Directory" : n.kind),
   };
 }
 type Rect = Point & { w: number; h: number };
@@ -58,12 +59,15 @@ export function lines(
   labelVisible: (index: number) => boolean = () => true,
 ) {
   const boxes: Rect[] = Object.values(s.positions).map((p) => ({ ...p, w: 236, h: 64 }));
+  const obstacles = boxes.slice();
   const counts = new Map<string, number>();
   return s.wires.map((w, i) => {
     const a = s.positions[w.from]!,
       b = s.positions[w.to]!,
       edge = g.edges[w.ids[0]!]!;
-    const label = edge.type + (w.ids.length > 1 ? " ×" + w.ids.length : "");
+    const label = w.ids.some((id) => g.edges[id]!.type !== edge.type)
+      ? w.ids.length + " links"
+      : edge.type + (w.ids.length > 1 ? " ×" + w.ids.length : "");
     const k = w.from + "-" + w.to,
       offset = (counts.get(k) ?? 0) * 28;
     counts.set(k, (counts.get(k) ?? 0) + 1);
@@ -96,6 +100,62 @@ export function lines(
         ? `M${x} ${y} C${cx} ${y} ${cx} ${cy} ${cx} ${cy} S${cx} ${v} ${u} ${v}`
         : `M${x} ${y} C${x} ${cy} ${cx} ${cy} ${cx} ${cy} S${u} ${cy} ${u} ${v}`;
     }
+    if (s.arc) {
+      // Plan in top-to-bottom coordinates, transposing for horizontal layouts.
+      const [a, b, c, d] = horizontal ? [y, x, v, u] : [x, y, u, v];
+      const pad = horizontal ? 32 : 118;
+      const lane = Math.min(offset / 3, 18) + ((i % 3) - 1) * 5;
+      const p = b + 36 + lane,
+        q = d - 36 - lane;
+      let pts: number[][];
+      if (d - b >= 75 && d - b < 145) {
+        const mid = (b + d) / 2 + lane;
+        pts = [
+          [a, b],
+          [a, mid],
+          [c, mid],
+          [c, d],
+        ];
+        cx = (a + c) / 2;
+        cy = mid;
+      } else {
+        const lo = Math.min(p, q),
+          hi = Math.max(p, q);
+        const intervals = obstacles.flatMap((box) => {
+          const y = horizontal ? box.x : box.y,
+            x = horizontal ? box.y : box.x;
+          return y < hi + 8 && y + (horizontal ? 236 : 64) > lo - 8
+            ? [[x - 10, x + 2 * pad + 10] as const]
+            : [];
+        });
+        const center = (a + c) / 2;
+        const candidates = [
+          center,
+          a + pad + 22 + lane,
+          a - pad - 22 - lane,
+          c + pad + 20,
+          c - pad - 20,
+          ...intervals.flatMap((z) => [z[0] - 2, z[1] + 2]),
+        ];
+        const channel =
+          candidates
+            .sort((x, y) => Math.abs(x - center) - Math.abs(y - center))
+            .find((x) => intervals.every(([l, r]) => x < l || x > r)) ?? a + pad + 30;
+        pts = [
+          [a, b],
+          [a, p],
+          [channel, p],
+          [channel, q],
+          [c, q],
+          [c, d],
+        ];
+        cx = channel;
+        cy = (p + q) / 2;
+      }
+      if (horizontal) [cx, cy] = [cy, cx];
+      const points = pts.map(([r, t]) => (horizontal ? { x: t!, y: r! } : { x: r!, y: t! }));
+      path = rounded(points);
+    }
     const rect = { x: cx - 61, y: cy - 10, w: 122, h: 20 };
     const show =
       labelVisible(i) && label.length <= 17 && !boxes.some((box) => overlaps(box, rect));
@@ -103,7 +163,7 @@ export function lines(
     const color = w.path
       ? "primary"
       : w.cycle
-        ? "node-directory"
+        ? "destructive"
         : w.distance === 1
           ? "primary"
           : w.distance
@@ -144,7 +204,7 @@ export function drawingBounds(s: Scene, art: Line[]) {
   const right = Math.max(...points.map((p) => p.x + 236), ...art.map((l) => l.cx + 62)) + 12;
   const bottom = Math.max(...points.map((p) => p.y + 64), ...art.map((l) => l.cy + 11)) + 12;
   const returnArc = art.some((l) => l.back);
-  const pad = returnArc ? 48 : 0;
+  const pad = returnArc || s.items.some((m) => m.frame) ? 48 : 0;
   return {
     x: left - pad,
     y: top - pad,
@@ -203,7 +263,27 @@ export async function exportMap(
   const scale = Math.min(2, 8192 / w, 8192 / h, Math.sqrt(16000000 / (w * h)));
   const width = Math.max(1, Math.round(w * scale)),
     height = Math.max(1, Math.round(h * scale));
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${x} ${y} ${w} ${h}" font-family="monospace"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${color("canvas")}"/>${art.map((l) => `<path d="${l.path}" fill="none" stroke="${color(l.color)}" stroke-width="${l.width}" stroke-dasharray="${l.dash || "none"}"/><polygon points="${l.arrow}" fill="${color(l.color)}"/>`).join("")}${art
+  const frames = [...new Set(s.items.flatMap((m) => (m.frame ? [m.frame] : [])))]
+    .map((id) => {
+      const points = s.items.filter((m) => m.frame === id).map((m) => s.positions[m.id]!);
+      const x = Math.min(...points.map((p) => p.x)),
+        y = Math.min(...points.map((p) => p.y));
+      return (
+        '<rect x="' +
+        (x - 15) +
+        '" y="' +
+        (y - 33) +
+        '" width="' +
+        (Math.max(...points.map((p) => p.x)) - x + 266) +
+        '" height="' +
+        (Math.max(...points.map((p) => p.y)) - y + 112) +
+        '" rx="15" stroke="' +
+        color("input") +
+        '" stroke-dasharray="5 4" fill="none"/>'
+      );
+    })
+    .join("");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${x} ${y} ${w} ${h}" font-family="monospace"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${color("canvas")}"/>${frames}${art.map((l) => `<path d="${l.path}" fill="none" stroke="${color(l.color)}" stroke-width="${l.width}" stroke-dasharray="${l.dash || "none"}"/><polygon points="${l.arrow}" fill="${color(l.color)}"/>`).join("")}${art
     .filter((l) => l.show)
     .map(
       (l) =>
@@ -213,7 +293,7 @@ export async function exportMap(
     .map((m) => {
       const p = s.positions[m.id]!,
         { kind, name } = card(g, m);
-      return `<g transform="translate(${p.x},${p.y})"><rect width="236" height="64" rx="10" stroke="${color("node-" + tone(kind))}" fill="${color("elevated")}"/><text x="14" y="24" font-size="12" fill="${color("node-" + tone(kind))}">${escapeXml(kind)}</text><text x="14" y="46" font-size="12" fill="${color("foreground")}">${escapeXml(Array.from(name).slice(0, 26).join(""))}</text></g>`;
+      return `<g transform="translate(${p.x},${p.y})"><title>${escapeXml(name + " · " + (m.component?.path ?? m.dir ?? g.nodes[m.members[0]!]!.at.path))}</title><rect width="236" height="64" rx="10" stroke="${color("node-" + tone(kind))}" fill="${color("elevated")}"/><text x="14" y="24" font-size="12" fill="${color("node-" + tone(kind))}">${escapeXml(m.component ? (m.component.endpoints ? m.component.endpoints + " routes" : m.component.files + " files") + " · " + kind : kind)}</text><text x="14" y="46" font-size="12" fill="${color("foreground")}">${escapeXml(short(name, 26))}</text></g>`;
     })
     .join("")}</svg>`;
   const blob = new Blob([svg], { type: "image/svg+xml" });
@@ -236,4 +316,31 @@ export async function exportMap(
   } finally {
     URL.revokeObjectURL(url);
   }
+}
+
+export function short(text: string, size = 24) {
+  return text.length <= size
+    ? text
+    : text.slice(0, Math.floor(size * 0.3)) +
+        "…" +
+        text.slice(1 + Math.floor(size * 0.3) - size);
+}
+
+function rounded(points: Point[]) {
+  let path = "M" + points[0]!.x + " " + points[0]!.y;
+  for (let i = 1; i < points.length - 1; i++) {
+    const a = points[i - 1]!,
+      b = points[i]!,
+      c = points[i + 1]!;
+    const r = Math.min(
+      9,
+      Math.hypot(a.x - b.x, a.y - b.y) / 2,
+      Math.hypot(c.x - b.x, c.y - b.y) / 2,
+    );
+    const toward = (p: Point) =>
+      b.x + Math.sign(p.x - b.x) * r + " " + (b.y + Math.sign(p.y - b.y) * r);
+    path += " L" + toward(a) + " Q" + b.x + " " + b.y + " " + toward(c);
+  }
+  const end = points.at(-1)!;
+  return path + " L" + end.x + " " + end.y;
 }

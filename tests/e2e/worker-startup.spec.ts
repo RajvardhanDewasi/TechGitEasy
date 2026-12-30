@@ -79,6 +79,7 @@ for (const input of inputs) {
         async () => {
           await expect(main.getByText(/Arranging graph/)).toBeVisible();
           await expect(button("Retry layout")).toHaveCount(0);
+          await button("Detailed").click();
           await button("Files").click();
           await button("Directories").click();
         },

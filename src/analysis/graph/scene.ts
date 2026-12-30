@@ -1,7 +1,11 @@
+import type { Architecture, Component } from "./architecture";
 import { network } from "./network";
 import type { Graph, Vertex } from "./build";
 import { topology, type Topology } from "./service";
 export const views = [
+  "System",
+  "Module",
+  "Detailed",
   "Architecture",
   "Directories",
   "Files",
@@ -13,6 +17,11 @@ export const views = [
 export type View = (typeof views)[number];
 export type Options = {
   view: View;
+  category?: string;
+  branch?: string;
+  leaf?: string;
+  limit?: number;
+  columns?: number;
   expanded: string[];
   kind: string;
   relation: string;
@@ -40,6 +49,7 @@ export const defaults: Options = {
 };
 export type Point = { x: number; y: number };
 export type Source = Topology & {
+  architecture?: Architecture;
   nodes: { kind: Vertex["kind"]; file: string; dir: string }[];
   cycles: Graph["cycles"];
 };
@@ -57,6 +67,9 @@ export function source(g: Graph): Source {
 export type Item = {
   id: string;
   members: number[];
+  component?: Component;
+  frame?: string;
+  incoming?: number;
   dir?: string;
   distance?: number;
   cycle: boolean;
@@ -78,6 +91,7 @@ export type Scene = {
   positions: Record<string, Point>;
   routes?: Record<string, Point[]>;
   isolated?: number;
+  arc?: boolean;
 };
 export const vertex = (i: number) => "n" + i;
 function prepare(data: Source, o: Options) {
@@ -141,11 +155,44 @@ function prepare(data: Source, o: Options) {
     m.cycle ||= cyclic.has(i);
     mapping.set(i, id);
   }
+  const visibleCore = Object.values(data.architecture?.groups ?? {}).some(
+    (c) => !c.parent && !["Utilities", "Tests"].includes(c.category),
+  );
   nodes.forEach((n, i) => {
+    const arch = data.architecture;
+    if (arch) {
+      const system = arch.system[i]!,
+        unit = arch.modules[i]!,
+        c = arch.groups[system]!;
+      if (o.category && c.category !== o.category && arch.groups[unit]?.category !== o.category)
+        return;
+      if ((o.branch && o.branch !== system) || (o.leaf && o.leaf !== unit)) return;
+      if (o.view === "System" || o.view === "Module") {
+        if (
+          o.view === "System" &&
+          !o.category &&
+          ["Utilities", "Tests"].includes(c.category) &&
+          visibleCore
+        )
+          return;
+        const group =
+          o.view === "System" && (!o.category || c.category === o.category) ? system : unit;
+        const expanded = open.has(group);
+        const id = expanded ? (group === system && !open.has(unit) ? unit : vertex(i)) : group;
+        include(i, id);
+        const m = members.get(id);
+        if (m) {
+          m.component = arch.groups[id];
+          if (expanded) m.frame = group;
+        }
+        return;
+      }
+    }
     const f = files.get(n.file)!,
       file = i === f,
       dir = dirs.get(n.dir)!;
     if (
+      o.view === "Detailed" ||
       o.view === "All" ||
       ((api || tests) && allowed.has(i)) ||
       (o.view === "Functions" &&
@@ -171,11 +218,18 @@ function prepare(data: Source, o: Options) {
     const from = mapping.get(e.from),
       to = mapping.get(e.to);
     if (!from || !to || (from === to && e.from !== e.to)) return;
-    const key = [from, to, e.type, e.layer].join("-");
+    const grouped = members.get(from)?.component || members.get(to)?.component;
+    if (grouped && (from === to || e.layer === "structure" || e.type === "DEFINES")) return;
+    const key = [from, to, grouped ? "" : e.type, e.layer].join("-");
     if (!wires.has(key)) wires.set(key, { from, to, ids: [], cycle: isCycle(i), path: false });
     wires.get(key)!.ids.push(i);
+    wires.get(key)!.cycle ||= isCycle(i);
   });
   const rows = [...wires.values()];
+  for (const w of rows) {
+    const m = members.get(w.to)!;
+    m.incoming = (m.incoming ?? 0) + w.ids.length;
+  }
   const g = network(
     all.length,
     rows.map((w) => ({ from: idx.get(w.from)!, to: idx.get(w.to)! })),
@@ -190,6 +244,9 @@ export function projector(data: Source) {
   return (options: Options) => {
     const key = JSON.stringify([
       options.view,
+      options.category,
+      options.branch,
+      options.leaf,
       options.expanded,
       options.kind,
       options.relation,
@@ -240,9 +297,16 @@ function highlight(
       (!o.focus || start === undefined || priority.has(m.id)) &&
       (!o.connected || connected.has(m.id) || priority.has(m.id)),
   );
+  const limit = o.limit ?? 300;
   const visible =
-    filtered.length > 300
-      ? new Set([...priority, ...filtered.map((x) => x.id)].slice(0, 300))
+    filtered.length > limit
+      ? new Set(
+          [
+            ...priority,
+            ...filtered.filter((m) => m.frame).map((m) => m.id),
+            ...filtered.map((x) => x.id),
+          ].slice(0, limit),
+        )
       : new Set(filtered.map((m) => m.id));
   const items = filtered.filter((m) => visible.has(m.id));
   const links = rows.filter((w) => visible.has(w.from) && visible.has(w.to));

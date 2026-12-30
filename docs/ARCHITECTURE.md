@@ -190,7 +190,25 @@ The imported [Dependency Explorer](../src/features/workspace/graph-explorer.tsx)
 
 ## Phase 7 · Imported architecture
 
-[Inspect](../src/features/workspace/inspect.tsx) loads the React Flow map on demand. Only a validated graph enables the tab. [The worker](../src/workers/map.worker.ts) receives a compact snapshot projection once, builds filtered scenes and reuses the existing Dagre layout when node IDs, ordered endpoints and orientation match. Each response carries a sequence number. Superseded replies are ignored. Leaving the tab terminates the worker and removes the canvas while retaining state. A 20-second timeout offers retry. The list and canvas share one scene and original evidence IDs.
+### ARC-1 and ARC-2 · Projection and navigation
+
+[Inspect](../src/features/workspace/inspect.tsx) loads React Flow only for a validated graph. [Classification](../src/analysis/graph/architecture.ts) annotates the snapshot without rewriting any graph record. File and symbol kinds, React and hook roles, Next and Express route registrations, handler and request edges, framework imports, and path segments provide evidence. A matching directory is a naming heuristic. Ambiguous files fall back to a source subtree or Modules. A database operation marks its own vertex. A test file takes precedence over other hints. External integration groups represent local adapters, never invented package vertices.
+
+System hides tests and utilities by default when application code is present. Above 24 source files, UI roles roll up into Frontend and application-specific configuration joins its host. Module separates responsibilities by directory and router. The first literal resource segment after API and version prefixes distinguishes endpoints. File-system route handlers with the same resource can share a group. Computed routes retain router context. Detailed exposes original nodes and the existing file, directory, function, API and test lenses. Drill-down restricts scope, while expansion replaces just the chosen group with framed children. The component tree, search and breadcrumbs also work without double-clicking.
+
+[Projection](../src/analysis/graph/scene.ts) maps each visible endpoint to one item. Grouped wires exclude containment, structural edges and within-group hops. Every ordered pair and evidence layer keeps its original edge indices. Detailed wires additionally distinguish relationship types. Counts are graph records, not call frequency. A grouped shortest path describes connectivity between groups and can pass through different members at consecutive hops. Use Detailed to verify symbol continuity. Heat shows incoming edge counts in the filtered projection relative to the highest count among displayed items.
+
+### ARC-3 and ARC-4 · Layout and rendering
+
+The [map worker](../src/workers/map.worker.ts) feeds ordered endpoints to [Dagre](../src/features/workspace/layout.ts). The renderer and layout share fixed 236 × 64 CSS pixel cards. Ranks fold onto bounded rows, with 56 px between columns and 88 px between vertical layers. Horizontal layout transposes rank order with 112 px between layers. Expanded groups reserve separate rows. Narrow vertical canvases use one column. Rounded orthogonal paths look for unoccupied channels between ranks. Parallel routes may still share segments, especially after dragging. Labels are tested against node rectangles and earlier labels. Initial fit favors readable text, so larger views can require panning. Explicit Fit shows all displayed nodes.
+
+### ARC-5 and ARC-6 · Interaction and storage
+
+Hover temporarily highlights neighbors. Selection locks the highlight. Focus and shortest paths reuse the graph network traversal before display limits. New views start with up to 36 items and can show up to 300 nodes and 600 wires. Search still covers the snapshot. Node and edge lists provide an accessible alternative. Enter selects a focused node and Shift+Enter drills in. Presentation steps through visible items. Escape exits fullscreen.
+
+Projection and BFS are linear in vertices and edges for a fixed view, excluding path parsing, layout and sorting. Cached projection excludes transient selection. A ten-entry worker cache keys positions by direction, screen class, membership and ordered endpoints. Superseded requests coalesce or terminate after a short grace period. Replies carry sequence IDs. Closing the map terminates its worker. The 20-second execution budget begins after worker readiness.
+
+[Map state](../src/features/workspace/map-state.ts) validates filters, position overrides, viewport and up to 12 named views in the existing account, repository and snapshot scoped map record. The analysis completion stamp rejects outdated layouts. Only explicitly saved imports persist view data. Memory-only imports have no saved-view writes. No schema migration or provider request is needed.
 
 [Local exports](../src/features/workspace/map-art.ts) draw a standalone vector diagram or rasterize it using browser canvas. PNG is bounded by 8,192 pixels per side and 16 million pixels total. JSON includes displayed groups and their original records. Exports can include identifying names and evidence. Nothing is uploaded. [Source navigation](../src/features/workspace/source.tsx).
 

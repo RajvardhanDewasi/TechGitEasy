@@ -84,3 +84,79 @@ export function arrange(
   }
   return positions;
 }
+
+import type { Item } from "@/analysis/graph/scene";
+// Use Dagre's rank and crossing order, folding wide or sparse ranks onto a bounded grid.
+// All channels between grid cells are clear across the whole drawing.
+export function compact(
+  items: Item[],
+  wires: { from: string; to: string }[],
+  horizontal: boolean,
+  columns = 4,
+) {
+  const positions: Record<string, Point> = {};
+  if (!items.length) return positions;
+  const ids = items.map((m) => m.id);
+  const skeleton = new Graph()
+    .setGraph({ rankdir: "TB", ranksep: 96, nodesep: 48, ranker: "tight-tree" })
+    .setDefaultEdgeLabel(() => ({}));
+  for (const id of ids) skeleton.setNode(id, { width: 236, height: 64 });
+  const connected = new Set<string>();
+  for (const e of wires)
+    if (e.from !== e.to) {
+      skeleton.setEdge(e.from, e.to);
+      connected.add(e.from);
+      connected.add(e.to);
+    }
+  layout(skeleton);
+  const groups = new Map<string, Item[]>();
+  for (const item of items) {
+    const key = item.frame ?? "";
+    const row = groups.get(key) ?? [];
+    row.push(item);
+    groups.set(key, row);
+  }
+  let rank = 0;
+  for (const [frame, group] of [...groups].sort(([a], [b]) => Number(!a) - Number(!b))) {
+    const width = Math.min(
+      horizontal ? 5 : Math.min(columns, items.length <= 12 ? 3 : 4),
+      Math.max(2, Math.ceil(Math.sqrt(group.length))),
+    );
+    const sorted = group.sort((a, b) => {
+      const p = skeleton.node(a.id),
+        q = skeleton.node(b.id);
+      return (
+        Number(connected.has(b.id)) - Number(connected.has(a.id)) || p.y - q.y || p.x - q.x
+      );
+    });
+    const rows: string[][] = [];
+    let prev = -1;
+    const maxRanks = Math.ceil(group.length / width) + 1;
+    const fold =
+      frame ||
+      items.length > 8 ||
+      new Set(sorted.map((m) => skeleton.node(m.id).y)).size > maxRanks;
+    for (const item of sorted) {
+      const y = skeleton.node(item.id).y;
+      if (
+        !rows.length ||
+        rows.at(-1)!.length >= width ||
+        (!fold && y !== prev && connected.has(item.id))
+      )
+        rows.push([]);
+      rows.at(-1)!.push(item.id);
+      prev = y;
+    }
+    const span = Math.max(...rows.map((row) => row.length));
+    for (const row of rows) {
+      row.forEach((id, k) => {
+        const cross = k + (span - row.length) / 2;
+        positions[id] = horizontal
+          ? { x: rank * 348, y: cross * 120 }
+          : { x: cross * 292, y: rank * 152 };
+      });
+      rank++;
+    }
+  }
+  return positions;
+}
