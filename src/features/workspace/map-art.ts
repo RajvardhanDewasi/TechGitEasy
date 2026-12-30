@@ -65,9 +65,17 @@ export function lines(
     const a = s.positions[w.from]!,
       b = s.positions[w.to]!,
       edge = g.edges[w.ids[0]!]!;
-    const label = w.ids.some((id) => g.edges[id]!.type !== edge.type)
-      ? w.ids.length + " links"
-      : edge.type + (w.ids.length > 1 ? " ×" + w.ids.length : "");
+    const layer = w.layers?.includes("runtime")
+      ? "runtime"
+      : w.layers?.includes("inferred")
+        ? "inferred"
+        : edge.layer;
+    const label =
+      w.layers && w.layers.length > 1
+        ? w.ids.length + " links · mixed"
+        : w.ids.some((id) => g.edges[id]!.type !== edge.type)
+          ? w.ids.length + " links"
+          : edge.type + (w.ids.length > 1 ? " ×" + w.ids.length : "");
     const k = w.from + "-" + w.to,
       offset = (counts.get(k) ?? 0) * 28;
     counts.set(k, (counts.get(k) ?? 0) + 1);
@@ -168,15 +176,15 @@ export function lines(
           ? "primary"
           : w.distance
             ? "node-file"
-            : edge.layer === "type"
+            : layer === "type"
               ? "node-class"
               : "edge";
     const dash =
-      edge.layer === "inferred"
+      layer === "inferred"
         ? "7 5"
-        : edge.layer === "type"
+        : layer === "type"
           ? "2 4"
-          : edge.layer === "structure"
+          : layer === "structure"
             ? "10 3 2 3"
             : "";
     const arrow = horizontal

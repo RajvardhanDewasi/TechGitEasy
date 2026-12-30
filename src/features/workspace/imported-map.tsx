@@ -60,13 +60,11 @@ export default function ImportedMap(p: Props) {
       const parsed = schema.safeParse(row?.state);
       let state =
         row?.completed === result.completed && parsed.success
-          ? parsed.data.options.view === "Architecture" &&
-            !parsed.data.options.limit &&
-            !parsed.data.options.selected &&
-            !parsed.data.options.expanded.length
+          ? parsed.data.projection !== 2
             ? {
                 ...parsed.data,
-                options: { ...parsed.data.options, view: "System" as const, limit: 36 },
+                ...initial,
+                options: { ...initial.options, horizontal: layout === "Horizontal" },
                 viewport: undefined,
               }
             : parsed.data
@@ -130,6 +128,8 @@ function Workspace({
     [term, search] = useState(""),
     [edge, inspect] = useState<number>(),
     [flow, init] = useState<Flow>();
+  const trail = useRef<{ state: State; right: boolean }[]>([]);
+  const restore = useRef<State["viewport"]>(undefined);
   const root = useRef<HTMLDivElement>(null),
     center = useRef(link?.node ?? ""),
     refit = useRef(!state.viewport);
@@ -267,7 +267,11 @@ function Workspace({
     if (!active || !flow || pending || !s?.items.length || list) return;
     const frame = requestAnimationFrame(() => {
       const p = s.positions[center.current];
-      if (p) {
+      if (restore.current) {
+        void flow.setViewport(restore.current);
+        restore.current = undefined;
+        refit.current = false;
+      } else if (p) {
         void flow.setCenter(p.x + 118, p.y + 32, {
           zoom: 1.05,
           duration:
@@ -332,18 +336,7 @@ function Workspace({
   }
   function expand(id: string) {
     const open = o.expanded.includes(id);
-    if (arch.groups[id]) {
-      change(
-        {
-          expanded: open ? o.expanded.filter((x) => x !== id) : [...o.expanded, id],
-          selected: "",
-          target: "",
-          focus: false,
-        },
-        true,
-      );
-      return;
-    }
+    if (arch.groups[id]) return drill(id);
     change(
       {
         expanded: open ? o.expanded.filter((k) => k !== id) : [...o.expanded, id],
@@ -452,6 +445,7 @@ function Workspace({
   }, [selected, related, g]);
   if (!active) return null;
   function mode(view: Options["view"], branch?: string, leaf?: string) {
+    if (!branch) trail.current = [];
     search("");
     if (narrow) toggleFilters(false);
     change(
@@ -468,10 +462,38 @@ function Workspace({
       true,
     );
   }
+  function back(root = false) {
+    const entry = root ? trail.current.shift() : trail.current.pop();
+    if (root) trail.current = [];
+    if (!entry) {
+      if (!root && o.leaf) mode("Module", o.branch);
+      else mode("System");
+      return;
+    }
+    center.current = "";
+    restore.current = entry.state.viewport;
+    refit.current = !restore.current;
+    inspect(undefined);
+    panel(entry.right);
+    update({ ...entry.state, savedViews: state.savedViews });
+  }
   function drill(id: string) {
     const group = arch.groups[id];
     if (group) {
-      if (group.parent) mode("Detailed", group.parent, id);
+      if (group.parent && group.endpoints && s?.items.some((item) => item.id === id)) {
+        select(id);
+        return;
+      }
+      trail.current.push({
+        state: { ...state, viewport: flow?.getViewport() ?? state.viewport },
+        right,
+      });
+      panel(false);
+      if (group.parent && group.endpoints) {
+        mode("Module", group.parent);
+        select(id);
+        center.current = id;
+      } else if (group.parent) mode("Files", group.parent, id);
       else mode("Module", id);
     } else if (id.startsWith("d")) expand(id);
     else {
@@ -684,11 +706,33 @@ function Workspace({
             </button>
           </div>
           <div className="arc-crumb">
+            {o.branch && <button onClick={() => back()}>← Back</button>}
             <button onClick={() => mode("System")}>{name}</button>
             {o.branch && (
               <>
                 <span>/</span>
-                <button onClick={() => mode("Module", o.branch)}>
+                <button
+                  aria-label="Return to System"
+                  onClick={() =>
+                    trail.current[0]?.state.options.view === "System"
+                      ? back(true)
+                      : mode("System")
+                  }
+                >
+                  System
+                </button>
+              </>
+            )}
+            {o.branch && (
+              <>
+                <span>/</span>
+                <button
+                  onClick={() =>
+                    o.leaf && trail.current.at(-1)?.state.options.branch === o.branch
+                      ? back()
+                      : mode("Module", o.branch)
+                  }
+                >
                   {arch.groups[o.branch]?.name}
                 </button>
               </>
@@ -703,7 +747,7 @@ function Workspace({
                 Clear selection
               </button>
             )}
-            {(component || selected?.dir) && (
+            {((component && !(component.parent && component.endpoints)) || selected?.dir) && (
               <button
                 className="arc-expand"
                 title="Expand selected group"
@@ -971,6 +1015,7 @@ function Workspace({
                   }
                   onClick={() => {
                     const snap: Omit<State, "savedViews"> = {
+                      projection: 2,
                       options: o,
                       moved: state.moved,
                       viewport: state.viewport,
@@ -1005,7 +1050,8 @@ function Workspace({
                         inspect(undefined);
                         refit.current = !v.state.viewport;
                         if (v.state.viewport) void flow?.setViewport(v.state.viewport);
-                        update({ ...v.state, savedViews: state.savedViews });
+                        trail.current = [];
+                        update({ ...v.state, projection: 2, savedViews: state.savedViews });
                       }}
                     >
                       {v.name}
@@ -1052,7 +1098,7 @@ function Workspace({
                       return (
                         <button className="row text-left" onClick={() => showWire(i)}>
                           {g.nodes[e.from]!.label} → {e.type} → {g.nodes[e.to]!.label} ·{" "}
-                          {e.layer} · {w.ids.length} links
+                          {w.layers?.join(" + ") ?? e.layer} · {w.ids.length} links
                         </button>
                       );
                     }}
@@ -1150,7 +1196,24 @@ function Workspace({
                         functions
                       </p>
                       {component.path && <code>{component.path}</code>}
-                      <button onClick={() => drill(component.id)}>Drill into group</button>
+                      {component.parent && component.endpoints ? (
+                        <details open>
+                          <summary>Endpoints · {component.endpoints}</summary>
+                          <List
+                            items={selected.members.filter((i) => g.nodes[i]!.kind === "API")}
+                            render={(i) => (
+                              <button
+                                className="row text-left"
+                                onClick={() => leave(() => go(g.nodes[i]!.at))}
+                              >
+                                {g.nodes[i]!.label} · line {g.nodes[i]!.at.line}
+                              </button>
+                            )}
+                          />
+                        </details>
+                      ) : (
+                        <button onClick={() => drill(component.id)}>Drill into group</button>
+                      )}
                       {component.files === 1 && (
                         <button
                           onClick={() => leave(() => go(g.nodes[selected.members[0]!]!.at))}
@@ -1158,8 +1221,8 @@ function Workspace({
                           View source
                         </button>
                       )}
-                      <button onClick={() => expand(component.id)}>Expand module</button>
-                      <details open>
+
+                      <details open={!component.parent || !component.endpoints}>
                         <summary>Classification evidence</summary>
                         <List items={component.proof} render={(p) => <p>{p}</p>} />
                       </details>

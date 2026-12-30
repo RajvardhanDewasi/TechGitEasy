@@ -26,7 +26,7 @@ for (const name of ["TechGitEasy", "SnapShare"]) {
       ? ["src"]
       : ["backend/src", "backend/tests", "frontend/src"])
       await collect(dir);
-    await page.setViewportSize({ width: 1366, height: 800 });
+    await page.setViewportSize({ width: 1366, height: 768 });
     await page.goto("/workspace/import?source=zip");
     await page.getByLabel("Select archive").setInputFiles({
       name: name + ".zip",
@@ -37,6 +37,7 @@ for (const name of ["TechGitEasy", "SnapShare"]) {
       page.locator("main").getByRole("button", { name, exact: true });
     await btn("Import ZIP").click();
     await btn("Explore in memory").click({ timeout: 30000 });
+    console.log(name, await page.getByTestId("graph-stats").innerText({ timeout: 90000 }));
     await btn("Architecture").click({ timeout: 90000 });
     const map = page.locator(".import-map");
     const start = Date.now();
@@ -48,7 +49,10 @@ for (const name of ["TechGitEasy", "SnapShare"]) {
       await map.locator(".arc-percent").innerText(),
     );
     for (const width of [1366, 1440, 1920, 820, 390]) {
-      await page.setViewportSize({ width, height: width > 1500 ? 1080 : 900 });
+      await page.setViewportSize({
+        width,
+        height: width === 1366 ? 768 : width > 1500 ? 1080 : 900,
+      });
       await map.scrollIntoViewIfNeeded();
       await expect(map.locator(".arc-foot")).not.toContainText("Arranging graph");
       const cards = await map.locator(".graph-card").evaluateAll((nodes) =>
@@ -75,6 +79,19 @@ for (const name of ["TechGitEasy", "SnapShare"]) {
             ),
         ),
       ).toBe(false);
+      if (width === 1366) {
+        const bounds = await map.locator(".flow-wrap").boundingBox();
+        expect(
+          cards.every(
+            (c) =>
+              c.left >= bounds!.x &&
+              c.right <= bounds!.x + bounds!.width &&
+              c.top >= bounds!.y &&
+              c.bottom <= bounds!.y + bounds!.height,
+          ),
+        ).toBe(true);
+        console.log(name, "minimum title px", Math.min(...cards.map((c) => c.font)));
+      }
       await map.screenshot({
         path: "playwright-report/" + name + width + ".png",
         animations: "disabled",
@@ -87,6 +104,8 @@ for (const name of ["TechGitEasy", "SnapShare"]) {
     await page.getByRole("button", { name: "Use light theme" }).first().click();
     await btn("Module").click();
     await expect(map.getByText("Arranging graph…")).toHaveCount(0);
+    await expect(map.locator(".graph-card").first()).toBeVisible();
+    console.log(name, "Module", await map.locator(".arc-foot").innerText());
     await map.screenshot({ path: "playwright-report/" + name + "Module.png" });
   });
 }
@@ -113,8 +132,8 @@ test("group evidence, drill-down, heat, presentation and named views", async ({ 
   await btn("Architecture").click();
   const map = page.locator(".import-map"),
     canvas = map.getByTestId("import-canvas");
-  await expect(canvas.locator(".graph-card")).toHaveCount(4, { timeout: 20000 });
-  const api = canvas.getByText("API Routes", { exact: true });
+  await expect(canvas.locator(".graph-card")).toHaveCount(3, { timeout: 20000 });
+  const api = canvas.getByText("API Layer", { exact: true });
   const coords = () =>
     canvas
       .locator(".react-flow__node")
@@ -127,14 +146,21 @@ test("group evidence, drill-down, heat, presentation and named views", async ({ 
   await expect(map.locator("aside")).toContainText("35 files");
   await expect(map.locator("aside")).toContainText("Next App");
   expect(await coords()).toEqual(start);
-  await btn("Expand module").click();
-  await expect(map.locator(".arc-frame")).toBeVisible();
-  await btn("Collapse API Routes").click();
+  await btn("Drill into group").click();
+  await expect(canvas.locator(".graph-card")).toHaveCount(1);
+  await expect(canvas.locator(".graph-card")).toContainText("Events API");
+  await btn("← Back").click();
+  await expect(map.locator("aside strong")).toHaveText("API Layer");
+  await expect(canvas.locator(".graph-card")).toHaveCount(3);
+  await btn("Close inspector").click();
   await api.dblclick();
   await expect(btn("Module")).toHaveAttribute("aria-pressed", "true");
   await expect(canvas.locator(".graph-card")).toHaveCount(1);
   await expect(canvas.locator(".graph-card")).toContainText("35 routes");
-  await btn("System").click();
+  await canvas.getByText("Events API", { exact: true }).dblclick();
+  await expect(map.locator("aside")).toContainText("Endpoints · 35");
+  await expect(canvas.locator(".graph-card")).toHaveCount(1);
+  await btn("Return to System").click();
   await btn("Filters").click();
   await btn("Heatmap").click();
   await expect(map.locator(".arc-degree").first()).toBeVisible();
@@ -153,5 +179,5 @@ test("group evidence, drill-down, heat, presentation and named views", async ({ 
   await btn("Filters").click();
   await btn("Overview one").click();
   await expect(map.locator(".arc-degree").first()).toBeVisible();
-  await expect(canvas.locator(".graph-card")).toHaveCount(4);
+  await expect(canvas.locator(".graph-card")).toHaveCount(3);
 });

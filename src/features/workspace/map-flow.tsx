@@ -22,6 +22,7 @@ import "@xyflow/react/dist/style.css";
 import {
   Box,
   Monitor,
+  Cloud,
   Server,
   Layers,
   ChevronRight,
@@ -74,11 +75,13 @@ const TileCard = memo(function TileCard({ data: d }: NodeProps<Tile>) {
           ? Waypoints
           : /Database|Models/.test(d.kind)
             ? Database
-            : /Backend|Controllers|Services|Middleware/.test(d.kind)
-              ? Server
-              : d.kind === "Tests"
-                ? FlaskConical
-                : Layers
+            : /External/.test(d.kind)
+              ? Cloud
+              : /Backend|Controllers|Services|Middleware/.test(d.kind)
+                ? Server
+                : d.kind === "Tests"
+                  ? FlaskConical
+                  : Layers
       : icons[color];
   return (
     <div
@@ -258,6 +261,7 @@ export function MapFlow({
             ? "Directory · " + m.members.length + " files"
             : undefined,
         context:
+          m.component?.subtitle ||
           m.component?.path ||
           m.dir ||
           (!m.component ? g.nodes[m.members[0]!]!.at.path : undefined),

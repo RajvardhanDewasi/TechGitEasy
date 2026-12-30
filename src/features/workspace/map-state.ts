@@ -9,6 +9,7 @@ import type { Graph } from "@/analysis/graph/build";
 const id = z.string().regex(/^[ndsm]\d{1,8}$/);
 const position = { x: z.number().min(-1e7).max(1e7), y: z.number().min(-1e7).max(1e7) };
 const base = z.object({
+  projection: z.literal(2).optional(),
   options: z.object({
     view: z.enum(views),
     category: z.string().max(100).optional(),
@@ -42,6 +43,7 @@ export const schema = base.extend({
 });
 export type State = z.infer<typeof schema>;
 export const initial: State = {
+  projection: 2,
   options: { ...defaults, view: "System", limit: 36 },
   moved: {},
   dim: true,

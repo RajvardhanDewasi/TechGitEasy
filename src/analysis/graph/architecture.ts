@@ -6,6 +6,7 @@ export type Component = {
   name: string;
   category: string;
   path: string;
+  subtitle?: string;
   proof: string[];
   members: number[];
   parent?: string;
@@ -17,6 +18,51 @@ export type Architecture = {
   system: string[];
   modules: string[];
 };
+
+const subtitles: Record<string, string> = {
+  Frontend: "User interface",
+  Backend: "Server logic",
+  "API Layer": "Request routing",
+  Database: "Models and persistence",
+  Models: "Data structures",
+  "External Services": "Integration adapters",
+  "Shared Libraries": "Shared code",
+  Configuration: "Project settings",
+  Application: "Source modules",
+  Tests: "Test suite",
+  "API Clients": "Network requests",
+};
+function role(category: string, parts: string[], database: boolean) {
+  if (category === "Tests") return "Tests";
+  if (category === "API Routes") return "API Layer";
+  if (category === "Database" || (category === "Models" && database)) return "Database";
+  if (category === "Models") return "Models";
+  if (category === "External Integrations") return "External Services";
+  if (["Frontend", "Pages", "Hooks", "Components"].includes(category)) return "Frontend";
+  if (["Backend", "Middleware", "Controllers"].includes(category)) return "Backend";
+  if (category === "Shared Modules") return "Shared Libraries";
+  const host = parts.findLast((p) =>
+    /^(frontend|client-app|web|browser|backend|server)$/i.test(p),
+  );
+  if (host) return /^(backend|server)$/i.test(host) ? "Backend" : "Frontend";
+  if (category === "Utilities") return "Shared Libraries";
+  if (category === "Modules" || category === "Services") return "Application";
+  return category;
+}
+function domain(raw: string) {
+  const key = raw.replace(
+    /(?:[._-]?(?:controllers?|services?|validators?|routes?|routers?|models?|handlers?))$/i,
+    "",
+  );
+  if (
+    !key ||
+    /^(index|src|app|api|main|server|client|pages?|components?|lib|utils?|packages|apps|routes?|v\d+)$/i.test(
+      key,
+    )
+  )
+    return "";
+  return /^auth$/i.test(key) ? "Authentication" : title(key);
+}
 const rules: [RegExp, string][] = [
   [/^(tests?|__tests__|specs?)$/i, "Tests"],
   [/^(pages?|views?|screens?)$/i, "Pages"],
@@ -60,16 +106,25 @@ export function classify(g: Graph, r?: Result): Architecture {
   for (const i of r?.imports ?? []) {
     const pkg = i.package ?? i.specifier;
     if (!pkg || i.status !== "external") continue;
-    const kind = /^(react|react-dom|vue|next\/navigation)$/.test(pkg)
-      ? "Frontend"
-      : /^(express|fastify|koa)$/.test(pkg)
-        ? "Backend"
-        : /^(mongoose|pg|@prisma\/client)$/.test(pkg)
-          ? "Database"
-          : pkg === "axios"
-            ? "API Clients"
-            : "";
-    if (kind) hint(i.at.file, 2, kind, "Imports " + pkg + " at line " + i.at.line);
+    const kind =
+      /^(?:(?:cloudinary|stripe|razorpay|twilio|nodemailer)$|@(?:aws-sdk|sendgrid)\/)/.test(pkg)
+        ? "External Integrations"
+        : /^(react|react-dom|vue|next\/navigation)$/.test(pkg)
+          ? "Frontend"
+          : /^(express|fastify|koa)$/.test(pkg)
+            ? "Backend"
+            : /^(mongoose|pg|@prisma\/client)$/.test(pkg)
+              ? "Database"
+              : pkg === "axios"
+                ? "API Clients"
+                : "";
+    if (kind)
+      hint(
+        i.at.file,
+        kind === "External Integrations" ? 8 : kind === "Database" ? 3 : 2,
+        kind,
+        "Imports " + pkg + " at line " + i.at.line,
+      );
   }
   const resources = new Map<string, string>(),
     routers = new Map<string, Set<string>>();
@@ -130,11 +185,39 @@ export function classify(g: Graph, r?: Result): Architecture {
     return id;
   }
   const tests = new Set(g.nodes.filter((n) => n.kind === "Test").map((n) => n.at.file));
-  const large = g.nodes.filter((n) => n.kind === "File").length > 24;
+
+  const domains = new Set<string>();
+  for (const n of g.nodes)
+    if (n.kind === "API") {
+      const file = n.at.path.split("/").at(-1)!;
+      const key = domain(file.split(".")[0]!);
+      if (key) domains.add(key);
+    }
+  const persistence = new Set(
+    [...evidence].filter(([, h]) => h[1] === "Database").map(([id]) => id),
+  );
+  for (const n of g.nodes) if (n.kind === "Database") persistence.add(n.at.file);
+  const dataFolders = new Set(
+    g.nodes
+      .filter((n) => persistence.has(n.at.file))
+      .map((n) => n.at.path.split("/").slice(0, -1).join("/")),
+  );
+  // Only resolved file imports contribute routing evidence. Never infer a wire from a name.
+  const owners = new Set<string>();
+  for (const e of g.edges)
+    if (e.type === "IMPORTS" && e.layer === "runtime") {
+      const a = g.nodes[e.from]!,
+        b = g.nodes[e.to]!;
+      if (evidence.get(b.at.file)?.[1] === "API Routes") owners.add(a.at.file);
+      if (
+        (evidence.get(a.at.file)?.[1] === "Controllers" || /controllers?\//i.test(a.at.path)) &&
+        /service[s]?[./]/i.test(b.at.path)
+      )
+        hint(b.at.file, 4, "Services", "Imported by handler " + a.at.path);
+    }
   g.nodes.forEach((n, i) => {
     const parts = n.at.path.split("/"),
-      filename = parts.pop()!,
-      dir = parts.join("/");
+      filename = parts.pop()!;
     const stem = filename
       .replace(/\.[^.]+$/, "")
       .split(/[.-]/)
@@ -177,51 +260,59 @@ export function classify(g: Graph, r?: Result): Architecture {
       category = "Tests";
       proof = "Test file classification";
     }
-    const top = parts.find((p) => !["src", "apps", "packages", "app"].includes(p));
-    const app = parts.find((p) => /^(frontend|backend|server|web)$/i.test(p));
-    const generic = category === "Modules" && top ? title(top) : category;
-    const client = ["Frontend", "Components", "Hooks", "Pages"].includes(category);
-    const layer =
-      large &&
-      (client || (app === "frontend" && ["Services", "Shared Modules"].includes(category)))
-        ? "Frontend"
-        : large && app && category === "Configuration"
-          ? title(app)
-          : generic;
-    const parent = (system[i] = add(
-      "system:" + layer,
-      i,
-      layer,
-      layer === generic ? category : layer,
-      proof,
-    ));
+
+    if (category === "Modules" && owners.has(n.at.file)) {
+      category = "Backend";
+      proof = "Imports a registered router";
+    }
+    if (
+      category === "Services" &&
+      !parts.some((p) => /^(web|frontend|browser|client-app)$/i.test(p)) &&
+      evidence.get(n.at.file)?.[1] === "Services"
+    ) {
+      category = "Backend";
+      proof += " · " + evidence.get(n.at.file)![2];
+    }
+    const dataModule =
+      category === "Models" &&
+      /^models?$/i.test(parts.at(-1) ?? "") &&
+      dataFolders.has(parts.join("/"));
+    if (dataModule) proof += " · model directory with database evidence";
+    const layer = role(category, parts, persistence.has(n.at.file) || dataModule);
+    const parent = (system[i] = add("system:" + layer, i, layer, layer, proof));
+    groups[parent]!.subtitle = subtitles[layer];
     const routeFile = routers.get(n.at.file);
     const resource =
       resources.get(n.key) ?? (routeFile?.size === 1 ? [...routeFile][0] : undefined);
-    const router = filename.split(".")[0]!.replace(/Routes?$/i, "");
-    const moduleName =
-      category === "API Routes"
-        ? resource
-          ? title(resource)
-          : title(router || "API") + " router"
-        : !parts.length || /^(src|app)$/i.test(parts.at(-1)!)
-          ? category
-          : title(parts.at(-1)!);
-    const next = category === "API Routes" && /^route\./.test(filename) && resource;
-    modules[i] = add(
-      JSON.stringify([
-        parent,
-        next ? dir.split("/" + resource)[0] : dir,
-        category,
-        category === "API Routes" ? filename : "",
-        resource,
-      ]),
+    const base = domain(filename.split(".")[0]!);
+    const directory = parts
+      .filter(
+        (p) =>
+          !/^(src|app|apps|packages|lib|dist|source|frontend|backend|server|web)$/i.test(p),
+      )
+      .at(-1);
+    const router = category === "API Routes";
+    const functional = ["Controllers", "Services", "Middleware", "Backend"].includes(category);
+    const feature =
+      functional &&
+      (domains.has(base) || (!domains.size && /controller|service/i.test(n.at.path)))
+        ? base
+        : "";
+    const moduleName = router
+      ? (base || (resource && domain(resource)) || "Registered") + " API"
+      : feature ||
+        (directory ? title(directory) : category === "Modules" ? "Application" : category);
+    const moduleId = (modules[i] = add(
+      JSON.stringify([parent, moduleName]),
       i,
       moduleName,
       category,
       proof,
       parent,
-    );
+    ));
+    const mod = groups[moduleId]!;
+    if (mod.category !== category) mod.category = layer;
+    mod.subtitle = router ? "Route handlers" : mod.category;
   });
   for (const c of Object.values(groups)) {
     const set = paths.get(c.id)!;
@@ -235,27 +326,5 @@ export function classify(g: Graph, r?: Result): Architecture {
       first.pop();
     c.path = first.join("/");
   }
-  const seen = new Map<string, Component[]>();
-  for (const c of Object.values(groups)) {
-    if (!c.parent) continue;
-    const key = c.name.toLowerCase();
-    const entries = seen.get(key) ?? [];
-    entries.push(c);
-    seen.set(key, entries);
-  }
-  for (const same of seen.values())
-    if (same.length > 1)
-      for (const c of same) {
-        const file = c.path.split("/").at(-1)?.split(".")[0];
-        const detail =
-          c.category === "API Routes" && file && file !== "route"
-            ? file.replace(/Routes?$/i, "")
-            : c.path
-                .split("/")
-                .filter((p) => p.toLowerCase() !== c.name.toLowerCase() && p !== "src")
-                .at(-1);
-        if (detail && detail.toLowerCase() !== c.name.toLowerCase())
-          c.name += " · " + title(detail);
-      }
   return { groups, system, modules };
 }

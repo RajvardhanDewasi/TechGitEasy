@@ -4,7 +4,7 @@ See [project status](PROGRESS.md) for completed milestones, [requirements](PRD.m
 
 ## Phase 16 · Deployment and production readiness
 
-- [x] ARC-1 through ARC-6 · [Evidence-backed architecture explorer](ARCHITECTURE.md#phase-7--imported-architecture) with three levels, worker layout, responsive navigation and local views.
+- [x] ARC-1 through ARC-6 · [Evidence-backed architecture explorer](ARCHITECTURE.md#phase-7--imported-architecture) with role-only System projection, scoped module drill-down, endpoint inspection, worker layout and local views.
 
 - [x] Consolidate workspace navigation, retain API Explorer under Explore and provide searchable, responsive Settings with local previews.
 - [ ] Reassess Code Quality, Documentation Generator and Reports separately before reactivation. Require an explicit release decision and successful feature-specific browser checks. Keep existing storage readable.

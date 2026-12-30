@@ -78,6 +78,7 @@ export type Wire = {
   from: string;
   to: string;
   ids: number[];
+  layers?: Graph["edges"][number]["layer"][];
   cycle: boolean;
   path: boolean;
   distance?: number;
@@ -151,13 +152,28 @@ function prepare(data: Source, o: Options) {
         cycle: false,
       });
     const m = members.get(id)!;
+    if (mapping.has(i)) return;
     m.members.push(i);
     m.cycle ||= cyclic.has(i);
     mapping.set(i, id);
   }
-  const visibleCore = Object.values(data.architecture?.groups ?? {}).some(
-    (c) => !c.parent && !["Utilities", "Tests"].includes(c.category),
-  );
+  // Open small families in the unscoped module overview. Prefer router groups.
+  // Bigger families stay as one drillable parent, never a truncated set of children.
+  const folded = new Set<string>();
+  if (data.architecture && o.view === "Module" && !o.branch && !o.category) {
+    const families = new Map<string, number>();
+    for (const c of Object.values(data.architecture.groups))
+      if (c.parent && c.category !== "Tests")
+        families.set(c.parent, (families.get(c.parent) ?? 0) + 1);
+    let free = 14 - families.size;
+    const api = (id: string) => Number(data.architecture!.groups[id]!.category === "API Layer");
+    for (const [id, count] of [...families].sort(
+      ([a, x], [b, y]) => api(b) - api(a) || x - y,
+    )) {
+      if (count - 1 > free) folded.add(id);
+      else free -= count - 1;
+    }
+  }
   nodes.forEach((n, i) => {
     const arch = data.architecture;
     if (arch) {
@@ -168,23 +184,19 @@ function prepare(data: Source, o: Options) {
         return;
       if ((o.branch && o.branch !== system) || (o.leaf && o.leaf !== unit)) return;
       if (o.view === "System" || o.view === "Module") {
-        if (
-          o.view === "System" &&
-          !o.category &&
-          ["Utilities", "Tests"].includes(c.category) &&
-          visibleCore
-        )
-          return;
-        const group =
-          o.view === "System" && (!o.category || c.category === o.category) ? system : unit;
-        const expanded = open.has(group);
-        const id = expanded ? (group === system && !open.has(unit) ? unit : vertex(i)) : group;
+        // The two architectural lenses are partitions, never expanded raw vertices.
+        // This also applies to stale expansion IDs in stored preferences.
+        if (c.category === "Tests" && o.category !== "Tests") return;
+        const id = o.view === "System" || folded.has(system) ? system : unit;
         include(i, id);
         const m = members.get(id);
-        if (m) {
-          m.component = arch.groups[id];
-          if (expanded) m.frame = group;
-        }
+        if (m) m.component = arch.groups[id];
+        return;
+      }
+      // Leaf drill shows source owners. Endpoints remain inspectable through the group.
+      if (o.leaf && n.kind === "API") {
+        const owner = files.get(n.file);
+        if (o.view === "Files" && owner !== undefined && !mapping.has(owner)) include(owner);
         return;
       }
     }
@@ -220,8 +232,12 @@ function prepare(data: Source, o: Options) {
     if (!from || !to || (from === to && e.from !== e.to)) return;
     const grouped = members.get(from)?.component || members.get(to)?.component;
     if (grouped && (from === to || e.layer === "structure" || e.type === "DEFINES")) return;
-    const key = [from, to, grouped ? "" : e.type, e.layer].join("-");
+    const key = grouped ? from + "-" + to : [from, to, e.type, e.layer].join("-");
     if (!wires.has(key)) wires.set(key, { from, to, ids: [], cycle: isCycle(i), path: false });
+    if (grouped) {
+      const layers = (wires.get(key)!.layers ??= []);
+      if (!layers.includes(e.layer)) layers.push(e.layer);
+    }
     wires.get(key)!.ids.push(i);
     wires.get(key)!.cycle ||= isCycle(i);
   });
