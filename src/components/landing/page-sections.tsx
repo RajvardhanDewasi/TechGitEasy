@@ -11,15 +11,12 @@ import {
   Cpu,
   TextSelect,
   MessagesSquare,
-  Blocks,
   Braces,
   Atom,
   Hexagon,
   CodeXml,
 } from "lucide-react";
 import { Collapsible } from "@/components/ui/display";
-import { Logo } from "@/components/logo";
-import { ThemeToggle } from "@/components/theme-toggle";
 import Link from "next/link";
 export function Technologies() {
   return (
@@ -206,54 +203,5 @@ export function FAQ() {
         ))}
       </div>
     </section>
-  );
-}
-export function Closing() {
-  return (
-    <section className="closing">
-      <div className="bound">
-        <Logo variant="mark" />
-        <h2>Make your next change with confidence.</h2>
-        <p>
-          Explore the connections behind your code and understand what your changes could
-          affect.
-        </p>
-        <Link className="button" data-variant="primary" href="/workspace/import">
-          Analyze Repository <ArrowRight size={17} />
-        </Link>
-      </div>
-    </section>
-  );
-}
-export function MarketingFooter() {
-  return (
-    <footer className="bound marketing-footer">
-      <div>
-        <div>
-          <Logo />
-          <p>
-            Understand your codebase.
-            <br />
-            Before you change it.
-          </p>
-        </div>
-        <nav aria-label="Footer">
-          <a href="#features">Features</a>
-          <a href="#preview">Product preview</a>
-          <a href="#how">How it works</a>
-          <a href="#faq">FAQ</a>
-        </nav>
-        <ThemeToggle />
-      </div>
-      <div>
-        <span>© {new Date().getFullYear()} TechGitEasy</span>
-        {process.env.NODE_ENV === "development" && (
-          <Link href="/design-system" prefetch={false}>
-            <Blocks size={14} /> Design system
-          </Link>
-        )}
-        <span>Built by Rajvardhan Dewasi</span>
-      </div>
-    </footer>
   );
 }

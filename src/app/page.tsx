@@ -3,15 +3,9 @@ import type { Metadata } from "next";
 import { ArrowRight, CirclePlay, Globe } from "lucide-react";
 import { MarketingNavbar } from "@/components/landing/navigation";
 import { HeroDependencyGraph } from "@/components/landing/dependency-map";
-import {
-  Closing,
-  MarketingFooter,
-  FAQ,
-  HowItWorks,
-  Privacy,
-  Technologies,
-} from "@/components/landing/page-sections";
+import { FAQ, HowItWorks, Privacy, Technologies } from "@/components/landing/page-sections";
 import { Experiences } from "@/components/landing/experiences";
+import { Closing, MarketingFooter } from "@/components/landing/footer";
 import "./landing.css";
 
 const title = "TechGitEasy — Understand Your Codebase";
@@ -24,7 +18,7 @@ export const metadata: Metadata = {
 };
 export default function Home() {
   return (
-    <div id="top" className="landing">
+    <div id="top" tabIndex={-1} className="landing">
       <a className="landing-skip" href="#content">
         Skip to content
       </a>

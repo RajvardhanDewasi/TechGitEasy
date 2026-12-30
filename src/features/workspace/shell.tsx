@@ -43,6 +43,22 @@ export default function WorkspaceShell({ children }: { children: ReactNode }) {
       else content.current?.focus({ preventScroll: true });
     });
   }
+  // Landing links request a public tool only. Selection stays inside the workspace.
+  useEffect(() => {
+    if (path !== globalPages.repositories.href && path !== globalPages.dashboard.href) return;
+    const frame = requestAnimationFrame(() => {
+      const target =
+        path === globalPages.dashboard.href
+          ? window.location.hash === "#shortcuts"
+            ? "help"
+            : undefined
+          : views.find((view) => window.location.hash === "#tool-" + view.id);
+      if (!target) return;
+      history.replaceState(history.state, "", path + window.location.search);
+      open(target);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [path]);
   const close = () => setOverlay(null);
   const help = () => open("help");
   const toggle = useCallback(() => {

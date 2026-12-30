@@ -96,3 +96,9 @@ Updated graph classification and scene projection, map state, navigation, cards 
 Local production Chrome measured 3,613 nodes and 4,572 edges for the 149-file SnapShare source subset. System showed 5 roles and 5 directional links, Module 14 groups and 21 links. All 73 routes rolled up under API Layer. At 1366 × 768 all cards fit at 103% with 15.4 px titles. First card took 857 ms after opening Architecture. Frontend has no verified cross-layer link in this partial graph. TechGitEasy's 186 source files yielded 6 System roles and 4 links. Screen checks included 390, 820, 1366, 1440 and 1920 px. Mobile can require vertical panning.
 
 Lint, typecheck, formatting, architecture drift, production build and 124 tests passed. Chrome passed 46 scenarios, with two disabled tools skipped. Fixtures cover single-role applications, full-stack routing, old expansion state, mixed evidence and 18 imports aggregated to one connection. Next step is review of the local renders before any release.
+
+## Public landing page and footer
+
+The closing section and responsive footer use the shared branding, theme control and enabled view registry. Public tool links open the existing repository picker. Shortcut help opens the workspace dialog. The [social configuration](../src/config/social.ts) exposes confirmed GitHub destinations only. GitHub requires sign-in to file an issue.
+
+Lint, typecheck, formatting, 124 tests and production build passed. Reviewed both themes on desktop and mobile. The first broad Chrome run exposed a single-link assertion in the closing section. Updated the assertion for both buttons. The broad rerun was interrupted, then all 16 landing and workspace Chrome scenarios passed. Next step is review before publication.

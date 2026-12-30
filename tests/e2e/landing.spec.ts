@@ -103,17 +103,25 @@ test("responsive home, both themes and local links", async ({ page }) => {
     await page.locator("a").evaluateAll((links) =>
       links
         .filter((link): link is HTMLAnchorElement => link instanceof HTMLAnchorElement)
-        .filter((a) =>
-          a.hash
-            ? !document.getElementById(a.hash.slice(1))
-            : ![
-                "/sandbox",
-                "/workspace/import",
-                "/design-system",
-                "/workspace",
-                "/login",
-              ].includes(a.pathname),
-        )
+        .filter((a) => {
+          if (a.origin !== location.origin)
+            return ![
+              "https://github.com/RajvardhanDewasi",
+              "https://github.com/RajvardhanDewasi/TechGitEasy",
+              "https://github.com/RajvardhanDewasi/TechGitEasy/issues/new",
+            ].includes(a.href);
+          if (a.pathname === "/workspace/repositories")
+            return !/^#tool-(architecture|code|dependencies|impact|api)$/.test(a.hash);
+          if (a.pathname === "/workspace" && a.hash === "#shortcuts") return false;
+          if (a.hash) return !document.getElementById(a.hash.slice(1));
+          return ![
+            "/sandbox",
+            "/workspace/import",
+            "/design-system",
+            "/workspace",
+            "/login",
+          ].includes(a.pathname);
+        })
         .map((a) => a.href),
     ),
   ).toEqual([]);
@@ -211,7 +219,15 @@ test("navigate the demo, switch files and views, and explore the capabilities", 
     await expect(page.locator("#faq details[open] p")).toBeVisible();
     await question.press("Enter");
   }
-  await expect(page.locator(".closing a")).toHaveAttribute("href", "/workspace/import");
+  const closing = page.locator(".closing");
+  await expect(closing.getByRole("link", { name: "Analyze Repository" })).toHaveAttribute(
+    "href",
+    "/workspace/import",
+  );
+  await expect(closing.getByRole("link", { name: "Open Workspace" })).toHaveAttribute(
+    "href",
+    "/workspace",
+  );
   expect(errors).toEqual([]);
 });
 
@@ -291,4 +307,90 @@ test("guided animation settles, navigation pauses offscreen motion and returns t
   await expect(hero.locator("h1")).toBeInViewport();
   await expect(hero).not.toHaveAttribute("data-paused", "");
   expect(errors).toEqual([]);
+});
+
+test("footer layout, anchors, theme controls and attribution", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const footer = page.locator("footer");
+  await expect(footer.getByRole("link", { name: /Rajvardhan Dewasi/ })).toHaveAttribute(
+    "href",
+    "https://github.com/RajvardhanDewasi",
+  );
+  await expect(footer.locator("a[target=_blank]:not([rel~=noopener])")).toHaveCount(0);
+  await expect(page.locator("link[rel=icon]").first()).toHaveAttribute("href", /icon.svg/);
+  await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute(
+    "content",
+    "TechGitEasy",
+  );
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [1440, 820, 390, 320]) {
+    await page.setViewportSize({ width, height: width > 900 ? 1000 : 900 });
+    for (const theme of ["light", "dark"]) {
+      await footer.getByRole("button", { name: "Use " + theme + " theme" }).click();
+      await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      const rect = await page.locator(".closing").boundingBox();
+      const bottom = await footer.boundingBox();
+      await page.screenshot({
+        path: "playwright-report/end-" + width + "-" + theme + ".png",
+        fullPage: true,
+        clip: {
+          x: 0,
+          y: Math.round(rect!.y + (await page.evaluate(() => scrollY))),
+          width,
+          height: Math.floor(rect!.height + bottom!.height),
+        },
+        animations: "disabled",
+        style: ".marketing-bar,.landing-skip:not(:focus){visibility:hidden}",
+      });
+    }
+  }
+  await footer.getByRole("button", { name: "Use system theme" }).click();
+  await expect(footer.getByRole("button", { name: "Use system theme" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  for (const id of ["how", "features", "preview", "faq", "top"]) {
+    await footer.locator('a[href="#' + id + '"]').click();
+    await expect(page.locator("#" + id)).toBeInViewport();
+  }
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+});
+test("footer opens the requested tool selector, help and closing destinations", async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const [label, tool] of [
+    ["Architecture Explorer", "Architecture"],
+    ["Code Explorer", "Code Explorer"],
+    ["Dependency Explorer", "Dependencies"],
+    ["Impact Analysis", "Impact Analysis"],
+    ["API Explorer", "API Explorer"],
+    ["Keyboard Shortcuts", "Keyboard shortcuts"],
+  ] as const) {
+    await page.goto("/");
+    await page.locator("footer").getByRole("link", { name: label, exact: true }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toContainText(tool);
+    if (label !== "Keyboard Shortcuts")
+      await expect(dialog.getByRole("link", { name: "Import Repository" })).toHaveAttribute(
+        "href",
+        "/workspace/import",
+      );
+  }
+  for (const [label, path] of [
+    ["Analyze Repository", "/workspace/import"],
+    ["Open Workspace", "/workspace"],
+    ["Import Repository", "/workspace/import"],
+  ] as const) {
+    await page.goto("/");
+    await page
+      .locator(".closing,footer")
+      .getByRole("link", { name: label, exact: true })
+      .click();
+    await expect(page).toHaveURL(path);
+  }
 });

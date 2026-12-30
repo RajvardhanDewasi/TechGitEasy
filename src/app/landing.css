@@ -1,5 +1,6 @@
 @import "./map.css";
 @import "./examples.css";
+@import "./footer.css";
 
 html:has(.landing) {
   scroll-padding-top: 77px;
@@ -47,9 +48,6 @@ html:has(.landing) {
 .marketing-bar nav,
 .hero-links,
 .hero-copy small,
-.marketing-footer > div,
-.marketing-footer nav,
-.marketing-footer a,
 .support-strip .bound,
 .support-strip li,
 .support-strip ul,
@@ -72,7 +70,6 @@ html:has(.landing) {
   margin-left: 5%;
 }
 .marketing-bar nav a,
-.marketing-footer a,
 .mobile-sections a {
   font-weight: 500;
   color: var(--muted-foreground);
@@ -80,7 +77,6 @@ html:has(.landing) {
   padding-block: 10px;
 }
 .marketing-bar nav a:hover,
-.marketing-footer a:hover,
 .mobile-sections a:hover,
 .marketing-bar a[aria-current] {
   color: var(--foreground);
@@ -431,56 +427,6 @@ html:has(.landing) {
   max-width: 64ch;
   animation: rise var(--speed) var(--ease);
 }
-.closing {
-  position: relative;
-  text-align: center;
-  padding-block: var(--section-space);
-  isolation: isolate;
-  border-bottom: 1px solid var(--border);
-}
-.closing:before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  background: radial-gradient(var(--border) 1px, transparent 1px) center/18px 18px;
-  mask-image: linear-gradient(90deg, black, transparent 34%, transparent 66%, black);
-}
-.closing .logo {
-  font-size: 2rem;
-}
-.closing h2 {
-  margin: 20px auto;
-}
-.closing p {
-  max-width: 52ch;
-  margin: 0 auto 30px;
-}
-.marketing-footer {
-  padding-top: 44px;
-}
-.marketing-footer > div {
-  justify-content: space-between;
-  gap: 24px;
-  flex-wrap: wrap;
-  padding-bottom: 32px;
-}
-.marketing-footer p {
-  margin-top: 8px;
-}
-.marketing-footer nav {
-  gap: 24px;
-  flex-wrap: wrap;
-}
-.marketing-footer > div + div {
-  padding-top: 22px;
-  font-size: 0.8rem;
-  color: var(--quiet);
-  border-top: 1px solid var(--border);
-}
-.marketing-footer a {
-  gap: 6px;
-}
 @keyframes hero-in {
   from {
     opacity: 0;
@@ -583,9 +529,6 @@ html:has(.landing) {
   }
   .faq h2 {
     margin-bottom: 0;
-  }
-  .marketing-footer > div {
-    gap: 20px;
   }
 }
 @media (max-width: 680px) {
@@ -696,12 +639,6 @@ html:has(.landing) {
   }
   .pipeline {
     gap: 4px;
-  }
-  .marketing-footer nav {
-    gap: 8px 18px;
-  }
-  .marketing-footer > div + div {
-    gap: 8px;
   }
 }
 

@@ -20,6 +20,7 @@ See [project status](PROGRESS.md) for completed milestones, [requirements](PRD.m
 
 - [x] 16A · [Prepare the controlled guest preview locally](VERCEL_SETUP.md)
 - [x] Record the [guest release and verification evidence](PROGRESS.md)
+- [x] Public closing section and responsive footer with verified GitHub destinations and workspace selection links.
 - [x] 16E · [Production-first workspace and generated homepage architecture](PRODUCTION_EXPERIENCE_AUDIT.md) verified locally
 - [ ] Verify hosted account services and AI eligibility before enabling them
 - [ ] Verify rollback and cost monitoring
